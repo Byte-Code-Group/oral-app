@@ -17,7 +17,8 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json({ ok: true });
     res.cookies.set(SESSION_COOKIE, signSession(user.id, parsed.data.remember ? 30 : 1), { httpOnly: true, path: "/", maxAge: (parsed.data.remember ? 30 : 1) * 86400 });
     return res;
-  } catch {
+  } catch (e) {
+    console.error("login: falha no banco", e);
     return NextResponse.json({ error: "Banco de dados indisponível. Rode docker compose up e npx prisma migrate dev." }, { status: 500 });
   }
 }
