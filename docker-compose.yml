@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: oral
+      POSTGRES_PASSWORD: oral123
+      POSTGRES_DB: oraldents
+    ports:
+      - "5432:5432"
+    volumes:
+      - oral_pgdata:/var/lib/postgresql/data
+volumes:
+  oral_pgdata:

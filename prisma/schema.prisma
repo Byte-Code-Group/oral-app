@@ -1,0 +1,428 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model Unit {
+  id String @id @default(cuid())
+  name String @unique
+  city String?
+  chairs Chair[]
+  clients Client[]
+  professionals Professional[]
+  appointments Appointment[]
+  financialAccounts FinancialAccount[]
+  financialTransactions FinancialTransaction[]
+  leads Lead[]
+  stockProducts StockProduct[]
+  stockSections StockSection[]
+  npsSurveys NpsSurvey[]
+  biValues BiIndicatorValue[]
+  pdvAttendances PdvAttendance[]
+  userUnits UserUnit[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model UserProfile {
+  id String @id @default(cuid())
+  name String @unique
+  permissions String @default("")
+  users User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model User {
+  id String @id @default(cuid())
+  username String @unique
+  passwordHash String
+  displayName String
+  company String @default("Oraldents")
+  email String?
+  profileId String?
+  profile UserProfile? @relation(fields: [profileId], references: [id])
+  units UserUnit[]
+  favorites FavoriteModule[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model UserUnit {
+  id String @id @default(cuid())
+  userId String
+  unitId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([userId, unitId])
+}
+model FavoriteModule {
+  id String @id @default(cuid())
+  userId String
+  module String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([userId, module])
+}
+model Specialty {
+  id String @id @default(cuid())
+  name String @unique
+  professionals Professional[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Professional {
+  id String @id @default(cuid())
+  name String
+  cro String
+  specialtyId String?
+  specialty Specialty? @relation(fields: [specialtyId], references: [id])
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  chair String?
+  appointments Appointment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Chair {
+  id String @id @default(cuid())
+  name String
+  unitId String
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Client {
+  id String @id @default(cuid())
+  name String
+  cpfCnpj String?
+  birthDate DateTime?
+  phone String?
+  email String?
+  address String?
+  city String?
+  agreement String?
+  origin String?
+  notes String?
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  appointments Appointment[]
+  documents Document[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Procedure {
+  id String @id @default(cuid())
+  name String
+  category String?
+  price Decimal @default(0)
+  items ProcedureItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model ProcedureItem {
+  id String @id @default(cuid())
+  name String
+  procedureId String
+  procedure Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
+  price Decimal @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model PriceTable {
+  id String @id @default(cuid())
+  name String
+  procedureName String
+  price Decimal @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Package {
+  id String @id @default(cuid())
+  name String
+  description String?
+  price Decimal @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Evaluation {
+  id String @id @default(cuid())
+  type String
+  name String
+  description String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Appointment {
+  id String @id @default(cuid())
+  date DateTime
+  time String
+  clientId String?
+  client Client? @relation(fields: [clientId], references: [id])
+  professionalId String?
+  professional Professional? @relation(fields: [professionalId], references: [id])
+  specialty String?
+  procedureName String?
+  durationMin Int @default(30)
+  status String @default("Agendado")
+  notes String?
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Agreement {
+  id String @id @default(cuid())
+  name String
+  kind String @default("Cadastro")
+  status String @default("Ativo")
+  value Decimal @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Lead {
+  id String @id @default(cuid())
+  name String
+  phone String?
+  origin String?
+  interest String?
+  status String @default("Novo")
+  notes String?
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model FinancialAccount {
+  id String @id @default(cuid())
+  name String
+  kind String
+  description String?
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model FinancialTransaction {
+  id String @id @default(cuid())
+  kind String
+  description String
+  amount Decimal
+  dueDate DateTime?
+  paidDate DateTime?
+  status String @default("Pendente")
+  payerPayee String?
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Installment {
+  id String @id @default(cuid())
+  description String
+  totalValue Decimal
+  remainingValue Decimal
+  dueDate DateTime?
+  status String @default("Pendente")
+  clientName String?
+  supplierName String?
+  kind String @default("Receber")
+  unitId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Supplier {
+  id String @id @default(cuid())
+  name String
+  cnpj String?
+  phone String?
+  email String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Manufacturer {
+  id String @id @default(cuid())
+  name String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model StockSection {
+  id String @id @default(cuid())
+  code String
+  name String
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model StockProduct {
+  id String @id @default(cuid())
+  code String
+  name String
+  category String?
+  supplier String?
+  manufacturer String?
+  quantity Int @default(0)
+  minStock Int @default(0)
+  price Decimal @default(0)
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model StockMovement {
+  id String @id @default(cuid())
+  productName String
+  kind String
+  quantity Int
+  reason String?
+  unitId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Document {
+  id String @id @default(cuid())
+  title String
+  kind String
+  content String?
+  fileName String?
+  clientId String?
+  client Client? @relation(fields: [clientId], references: [id])
+  status String @default("Ativo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model DocumentTemplate {
+  id String @id @default(cuid())
+  name String
+  kind String
+  content String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model NpsSurvey {
+  id String @id @default(cuid())
+  campaign String
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  month Int @default(12)
+  year Int @default(2026)
+  opinions Int @default(0)
+  emailShots Int @default(0)
+  smsShots Int @default(0)
+  whatsappShots Int @default(0)
+  crcCalls Int @default(0)
+  detractors Int @default(0)
+  neutrals Int @default(0)
+  promoters Int @default(0)
+  nps Int @default(0)
+  responses NpsResponse[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model NpsResponse {
+  id String @id @default(cuid())
+  surveyId String
+  survey NpsSurvey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  participantName String
+  score Int
+  comment String?
+  origin String?
+  category String?
+  treatment String?
+  motive String?
+  date DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model BiIndicator {
+  id String @id @default(cuid())
+  name String
+  slug String @unique
+  groupName String
+  unitMeasure String @default("%")
+  goal Decimal @default(0)
+  maxGoal Decimal?
+  p25 Decimal?
+  p50 Decimal?
+  p75 Decimal?
+  lowerIsBetter Boolean @default(false)
+  values BiIndicatorValue[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model BiIndicatorValue {
+  id String @id @default(cuid())
+  indicatorId String
+  indicator BiIndicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  month Int
+  year Int
+  value Decimal
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model PdvAttendance {
+  id String @id @default(cuid())
+  time String
+  patientName String
+  professionalName String
+  origin String @default("Normal")
+  specialty String @default("Clínica Geral")
+  period String @default("Manhã")
+  date DateTime @default(now())
+  clinicStatus String @default("Pendente")
+  anamnesisStatus String @default("Pendente")
+  indicationsDone Int @default(0)
+  indicationsTotal Int @default(7)
+  q1Status String @default("Pendente")
+  indicatedFriend String @default("Pendente")
+  installmentStatus String @default("Pendente")
+  approvalStatus String @default("Pendente")
+  q2Status String @default("Pendente")
+  rescheduled String @default("Pendente")
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model DigitalSignature {
+  id String @id @default(cuid())
+  documentTitle String
+  signerName String?
+  status String @default("Pendente")
+  signedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model MessageTemplate {
+  id String @id @default(cuid())
+  name String
+  content String
+  context String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model SmsCampaign {
+  id String @id @default(cuid())
+  name String
+  message String?
+  status String @default("Ativa")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Invoice {
+  id String @id @default(cuid())
+  number String
+  clientName String
+  total Decimal @default(0)
+  status String @default("Emitida")
+  isBeta Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

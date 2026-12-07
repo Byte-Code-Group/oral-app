@@ -1,0 +1,23 @@
+
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+export default function BiLogin() {
+  const [u, setU] = useState(""); const [p, setP] = useState(""); const [unit, setUnit] = useState("");
+  const [err, setErr] = useState(""); const router = useRouter();
+  const ready = u && p && unit;
+  async function submit(e: React.FormEvent) { e.preventDefault();
+    const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: p }) });
+    if (r.ok) router.push("/bi/dashboard"); else setErr("Usuário ou senha inválidos.");
+  }
+  return (<div className="min-h-screen bg-slate-100 flex items-center justify-center p-4"><div className="bg-white rounded p-6 w-full max-w-md shadow">
+    <h1 className="text-primary font-bold text-xl">Oraldents | B.I</h1><p className="mt-1 font-semibold">Entre para iniciar sua sessão</p>
+    <form onSubmit={submit} className="mt-4">{err && <p className="text-red-600 text-sm mb-2">{err}</p>}
+      <label className="text-sm block">Usuário<input className="input-box mt-1" value={u} onChange={(e) => setU(e.target.value)} /></label>
+      <label className="text-sm block mt-3">Password<input type="password" className="input-box mt-1" value={p} onChange={(e) => setP(e.target.value)} /></label>
+      <div className="flex gap-2 mt-3"><select className="input-box" defaultValue="Dezembro">{["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map((m) => <option key={m}>{m}</option>)}</select><select className="input-box" defaultValue="2026"><option>2026</option><option>2025</option><option>2024</option></select></div>
+      <select className="input-box mt-3" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">Selecione a unidade</option><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option><option>Todas Unidades</option></select>
+      <button className="btn-primary w-full mt-5" disabled={!ready}>Entrar</button>
+      <p className="text-xs text-muted mt-3">Login de teste: gestao / Admin@123</p>
+    </form></div></div>);
+}
