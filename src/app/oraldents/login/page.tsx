@@ -34,12 +34,6 @@ export default function LoginPage() {
             <a href="#" onClick={(e) => { e.preventDefault(); alert("Fale com o administrador da clínica para redefinir sua senha."); }} className="text-muted">Esqueci minha senha</a>
           </div>
           <div className="text-center mt-8"><button type="submit" className="btn-primary" style={{ width: 230, height: 60 }}>ENTRAR</button></div>
-          <p className="text-center text-muted text-sm mt-8">Siga-nos</p>
-          <div className="flex justify-center gap-3 mt-2">
-            <a aria-label="Facebook" href="https://www.facebook.com/codefysaas" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center">f</a>
-            <a aria-label="Instagram" href="https://www.instagram.com/codefysaas/" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center">◎</a>
-            <a aria-label="LinkedIn" href="https://www.linkedin.com/company/codefysaas" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center">in</a>
-          </div>
           <p className="text-center text-xs text-muted mt-6">Login de teste: gestao / Admin@123 — troque a senha após a instalação.</p>
         </form>
       </div>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1a0b1e,50:2d0a33,100:6A1B6E&height=200&section=header&text=Oraldents&fontSize=68&fontColor=e6efe9&fontAlignY=36&desc=ERP%20Codefy%20recriado%20do%20zero%20%C2%B7%20Next.js%20%2B%20PostgreSQL&descSize=18&descAlignY=56&descColor=E91E63&animation=fadeIn" width="100%" alt="Oraldents" />
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1a0b1e,50:2d0a33,100:6A1B6E&height=200&section=header&text=Oraldents&fontSize=68&fontColor=e6efe9&fontAlignY=36&desc=ERP%20de%20gest%C3%A3o%20odontol%C3%B3gica%20%C2%B7%20Next.js%20%2B%20PostgreSQL&descSize=18&descAlignY=56&descColor=E91E63&animation=fadeIn" width="100%" alt="Oraldents" />
 </p>
 
 <p align="center">
@@ -28,9 +28,9 @@
 
 ## 💡 Sobre
 
-**Oraldents** é a recriação do zero do ERP Codefy / Oraldents em Next.js + TypeScript + Tailwind + PostgreSQL + Prisma, a partir do mapeamento somente leitura do sistema original, feito em 2026-12-07. Do login à seleção de unidade, do menu inicial com os 16 módulos à Agenda, ao Financeiro e aos sistemas com login próprio (NPS, BI e Painel Atendimento): tudo com CRUD real no banco, filtros e paginação — sem telas "em breve" e sem dados fixos no código.
+**Oraldents** é um ERP de gestão odontológica em Next.js + TypeScript + Tailwind + PostgreSQL + Prisma. Do login à seleção de unidade, do menu inicial com os 16 módulos à Agenda, ao Financeiro e aos sistemas com login próprio (NPS, BI e Painel Atendimento): tudo com CRUD real no banco, filtros e paginação — sem telas "em breve" e sem dados fixos no código.
 
-Nenhum dado real de cliente foi copiado — o seed usa apenas dados de exemplo.
+O seed usa apenas dados de exemplo.
 
 ```mermaid
 flowchart LR
@@ -79,7 +79,7 @@ flowchart LR
   <tr>
     <td width="50%" valign="top">
       <h3>📊 Relatórios · Captação · Desempenho <code>/oraldents/relatorios</code></h3>
-      8 abas de relatórios, incluindo os blocos duplicados do original (Agendamentos Bot e Radiografias), funil de leads e KPIs por unidade.
+      8 abas de relatórios, incluindo Agendamentos Bot e Radiografias, que aparecem duas vezes, funil de leads e KPIs por unidade.
     </td>
     <td width="50%" valign="top">
       <h3>📦 Estoque <code>/oraldents/estoque</code></h3>
@@ -199,7 +199,7 @@ prisma/
 ## 🗺️ Rotas principais
 
 - `/` → `/oraldents/login`
-- `/oraldents/login` — login Codefy (Bem-vindo de volta!)
+- `/oraldents/login` — login (Bem-vindo de volta!)
 - `/oraldents/selecionar-unidade` — Arcos (pré-selecionada), Bambui, Formiga, Piumhi
 - `/oraldents/inicio` — Menu inicial com os 16 módulos
 - `/oraldents/agenda` — Agenda 08:00–20:00 por profissional
@@ -209,7 +209,7 @@ prisma/
 - `/oraldents/financeiro` — 15 blocos
 - `/oraldents/financeiro/dashboard` — Recebimentos / Despesas / Saldo em Caixa, Contas a Receber e a Pagar
 - `/oraldents/configuracoes` — 5 abas (Clínica, Agenda, Procedimentos, Sistema, Rotinas Diárias)
-- `/oraldents/relatorios` — 8 abas, incluindo os blocos duplicados do original (Agendamentos Bot e Radiografias)
+- `/oraldents/relatorios` — 8 abas, incluindo Agendamentos Bot e Radiografias, que aparecem duas vezes
 - `/oraldents/captacao` — Cadastro Leads / Painel Controle de Leads
 - `/oraldents/desempenho` — abas Geral / Financeiro, KPIs por unidade
 - `/oraldents/estoque` — Controle Estoque, Cadastro Produto, Movimentação, Fornecedor, Fabricante, Estoque mínimo
@@ -231,8 +231,8 @@ Seed (`prisma/seed.ts`): 4 unidades, usuário gestao, perfis, especialidades, pr
 
 ## ⚠️ Limites honestos
 
-- NF-e, CRM e Assinaturas Digitais são **Beta**, como no original. A NF-e não integra com a SEFAZ nesta versão — gera a nota internamente.
-- NPS, BI e PdV têm **login próprio** e abrem em nova aba, como no original.
+- NF-e, CRM e Assinaturas Digitais são **Beta**. A NF-e não integra com a SEFAZ nesta versão — gera a nota internamente.
+- NPS, BI e PdV têm **login próprio** e abrem em nova aba.
 - O login foi testado contra um PostgreSQL 16 vivo (`gestao` / `Admin@123` → ok; senha errada → erro genérico). Sem banco, as páginas renderizam com estados vazios e o login informa que o banco está indisponível.
 - Se o `npm install` falhar ao baixar os engines do Prisma (proxy/rede), retente o comando ou baixe os binários para o cache do Prisma — no Fedora com Docker o fluxo do README é o caminho esperado.
 
