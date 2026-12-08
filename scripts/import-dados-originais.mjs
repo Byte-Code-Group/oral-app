@@ -109,7 +109,12 @@ async function main() {
     counts.agreements++;
   }
 
-  // Cadeiras (Arcos) — o horário vai sem o nome da profissional
+  // Cadeiras — o horário vai sem o nome do profissional (só no JSON privado).
+  // Remove os "Consultório N" genéricos do seed nas unidades que agora têm cadeiras reais.
+  const chairUnits = [...new Set((data.chairs ?? []).map((c) => c.unit).filter((u) => unitIds[u]))];
+  for (const u of chairUnits) {
+    await prisma.chair.deleteMany({ where: { unitId: unitIds[u], name: { startsWith: "Consultório " } } });
+  }
   for (const c of data.chairs ?? []) {
     const unitId = unitIds[c.unit];
     if (!unitId) {
@@ -117,7 +122,10 @@ async function main() {
       continue;
     }
     let schedule = c.schedule ?? null;
-    if (schedule && c.provider) schedule = schedule.replace(c.provider + ", ", "").replace(c.provider, "").trim() || null;
+    if (schedule) {
+      for (const n of [c.provider, ...(c.providers ?? [])].filter(Boolean)) schedule = schedule.split(n).join("");
+      schedule = schedule.replace(/,\s*,/g, ",").replace(/:\s*,/g, ":").replace(/\s{2,}/g, " ").replace(/^\s*,\s*/, "").replace(/;\s*,/g, ";").trim() || null;
+    }
     const existing = await prisma.chair.findFirst({ where: { name: c.name, unitId } });
     if (existing) {
       await prisma.chair.update({ where: { id: existing.id }, data: { schedule } });

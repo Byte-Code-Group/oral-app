@@ -3,8 +3,8 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 const UNITS = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
-// Cadeiras: Arcos com os nomes e horários reais da extração (1º–4º Consultório);
-// demais unidades mantêm "Consultório N" (não extraídas — só Arcos foi aberta na tela).
+// Cadeiras: nomes e horários reais da extração (agenda semanal 06–12/12/2026);
+// horários sem nome de profissional (os nomes ficam só no JSON privado).
 const CHAIRS: Record<string, Array<{ name: string; schedule?: string }>> = {
   "OralDents - Arcos": [
     { name: "1º Consultório", schedule: "Seg–Qui 08:00–11:00 e 12:00–19:00; Sex 08:00–11:00 e 12:00–19:00; Sáb 08:00–12:00; Dom fechado" },
@@ -12,9 +12,27 @@ const CHAIRS: Record<string, Array<{ name: string; schedule?: string }>> = {
     { name: "3º Consultório" },
     { name: "4º Consultório" },
   ],
-  "OralDents - Bambui": [{ name: "Consultório 1" }, { name: "Consultório 2" }, { name: "Consultório 3" }, { name: "Consultório 4" }],
-  "OralDents - Formiga": [{ name: "Consultório 1" }, { name: "Consultório 2" }, { name: "Consultório 3" }, { name: "Consultório 4" }, { name: "Consultório 5" }],
-  "OralDents - Piumhi": [{ name: "Consultório 1" }, { name: "Consultório 2" }, { name: "Consultório 3" }, { name: "Consultório 4" }, { name: "Consultório 5" }, { name: "Consultório 6" }],
+  "OralDents - Bambui": [
+    { name: "1º Consultório", schedule: "Seg–Sex 08:00–11:00 e 13:00–19:30; Sáb 08:00–11:30; Dom fechado" },
+    { name: "2º Consultório", schedule: "Sem profissional na semana 06–12/12/2026; Seg–Sex livre; Sáb 08:00–11:30 livre; Dom fechado" },
+    { name: "3º Consultório", schedule: "Seg–Sex 08:00–11:00 e 12:00–19:30; Sáb 08:00–12:00; Dom fechado" },
+    { name: "4º Consultório", schedule: "Sem profissional na semana 06–12/12/2026; Seg–Sex livre; Sáb 08:00–11:30 livre; Dom fechado" },
+  ],
+  "OralDents - Formiga": [
+    { name: "1º Consultório", schedule: "Seg 08:00–11:00 e 13:00–19:10; Ter 08:00–12:00 e 13:00–19:10; Qua–Sex 08:00–11:00 e 13:00–19:10; Sáb 08:00–12:00; Dom fechado" },
+    { name: "2º Consultório", schedule: "Seg 09:00–12:00 e 13:00–19:30; Ter 08:00–11:00 e 13:00–19:10; Qua–Qui 09:00–12:00 e 13:00–19:30; Sex livre; Sáb 08:00–11:50 livre; Dom fechado" },
+    { name: "3º Consultório", schedule: "Seg–Sex 08:30–12:00 e 14:00–20:00; Sáb 08:00–12:00; Dom fechado" },
+    { name: "4º Consultório", schedule: "Seg–Qui 09:00–12:00 e 14:00–19:00; Sex livre; Sáb 08:00–11:50 livre; Dom fechado" },
+    { name: "5º Consultório", schedule: "Seg–Qui livre; Sex 08:30–11:00 e 12:00–18:10; Sáb 08:00–11:50 livre; Dom fechado" },
+  ],
+  "OralDents - Piumhi": [
+    { name: "1º Consultório", schedule: "Seg–Sex 08:30–12:00 e 14:00–19:00; Sáb 08:00–12:00; Dom livre; intervalo 12:00–13:00 todos os dias" },
+    { name: "2º Consultório", schedule: "Seg–Sáb 08:00–11:30 e 13:00–18:30; Dom livre; intervalo 12:00–13:00 todos os dias" },
+    { name: "3º Consultório", schedule: "Seg–Qui 08:00–12:00 e 14:00–18:30; Sex–Sáb livre; intervalo 12:00–13:00 todos os dias" },
+    { name: "4º Consultório", schedule: "Seg–Sex 08:00–11:30 e 13:00–18:30; Sáb 08:00–12:00; Dom livre; intervalo 12:00–13:00 todos os dias" },
+    { name: "5º Consultório", schedule: "Sem profissional na semana 06–12/12/2026; livre todos os dias; intervalo 12:00–13:00 todos os dias" },
+    { name: "6º Consultório", schedule: "Sem profissional na semana 06–12/12/2026; livre todos os dias; intervalo 12:00–13:00 todos os dias" },
+  ],
 };
 async function main() {
   const hash = await bcrypt.hash("Admin@123", 10);
