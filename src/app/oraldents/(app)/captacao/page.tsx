@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Send, X } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
@@ -51,9 +52,9 @@ function LeadForm({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 overflow-auto">
-      <div className="bg-white rounded-lg w-full max-w-[1240px] my-6 p-6 relative border border-primary">
-        <button onClick={onClose} aria-label="Fechar" className="absolute top-4 right-5 text-sm"><span className="text-gray-800 text-lg leading-none">✕</span> <span className="text-red-600">Fechar</span></button>
-        <h2 className="text-xl text-navy font-semibold">Cadastro Leads</h2>
+      <div className="bg-white rounded-xl w-full max-w-[1240px] my-6 p-6 relative border border-slate-200 shadow-2xl">
+        <button onClick={onClose} aria-label="Fechar" title="Fechar" className="absolute top-4 right-5 w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={20} /></button>
+        <h2 className="text-xl text-slate-900 font-semibold">Cadastro Leads</h2>
         <div className="flex gap-4 flex-wrap items-end mt-5">
           <label className="text-xs font-bold">QTD Telefones:
             <select className="input-box !w-24 mt-1" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
@@ -93,20 +94,20 @@ function LeadForm({ onClose }: { onClose: () => void }) {
               </label>
             </div>
           ))}
-          {qtd > 10 && <p className="text-xs text-muted">Exibindo 10 de {qtd} telefones.</p>}
+          {qtd > 10 && <p className="text-xs text-slate-500">Exibindo 10 de {qtd} telefones.</p>}
           <label className="text-xs font-bold block">Filial:
             <select className="input-box !w-64 mt-1" value={filial} onChange={(e) => setFilial(e.target.value)}>
               {FILIAIS.map((f) => <option key={f}>{f}</option>)}
             </select>
           </label>
         </div>
-        {msg && <p className="text-sm text-primary mt-4">{msg}</p>}
+        {msg && <p className="text-sm text-blue-600 mt-4">{msg}</p>}
         <div className="mt-6">
-          <button onClick={enviar} disabled={saving} className="px-8 h-11 rounded-md bg-gray-400 text-white font-semibold disabled:opacity-60">
-            {saving ? "Enviando..." : "Enviar"}
+          <button onClick={enviar} disabled={saving} className="btn-primary inline-flex items-center gap-2 disabled:opacity-60">
+            <Send size={16} />{saving ? "Enviando..." : "Enviar"}
           </button>
         </div>
-        <div className="text-right text-xs text-muted mt-4">4096kb | 0.0s</div>
+        <div className="text-right text-xs text-slate-500 mt-4">4096kb | 0.0s</div>
       </div>
     </div>
   );

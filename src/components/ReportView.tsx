@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Printer, FileDown, RefreshCw } from "lucide-react";
 
 export const REPORT_COLUMNS: Record<string, { key: string; label: string }[]> = {
   leads: [
@@ -122,13 +123,13 @@ export default function ReportView({ block, model }: { block: string; model: str
             </select>
           </label>
           <button onClick={gerar} disabled={loading} className="w-full h-11 rounded-md bg-blue-600 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
-            <span aria-hidden="true">↻</span> {loading ? "Gerando..." : "Gerar"}
+            <RefreshCw size={16} aria-hidden="true" /> {loading ? "Gerando..." : "Gerar"}
           </button>
         </div>
 
         {/* checklist de índices */}
         <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-navy mb-2">Tipos de Índice:</h3>
+          <h3 className="font-bold text-slate-900 mb-2">Tipos de Índice:</h3>
           <div className="border border-gray-200 rounded-lg overflow-hidden max-h-[420px] overflow-y-auto">
             {columns.map((c, i) => (
               <label key={c.key} className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${i % 2 === 1 ? "bg-cyan-50" : "bg-white"}`}>
@@ -137,14 +138,14 @@ export default function ReportView({ block, model }: { block: string; model: str
               </label>
             ))}
           </div>
-          {!done && <p className="text-muted mt-4">Ajuste os filtros e clique em Gerar para montar o relatório.</p>}
+          {!done && <p className="text-slate-500 mt-4">Ajuste os filtros e clique em Gerar para montar o relatório.</p>}
         </div>
       </div>
 
       {done && (
         <div className="mt-8">
           <div className="flex justify-center">
-            <button onClick={gerar} className="px-6 h-11 rounded-md bg-green-600 text-white font-bold">ATUALIZAR PÁGINA</button>
+            <button onClick={gerar} className="px-6 h-11 rounded-md bg-blue-600 text-white font-bold inline-flex items-center gap-2"><RefreshCw size={16} />ATUALIZAR PÁGINA</button>
           </div>
           <div className="border border-gray-300 rounded-md text-center py-3 mt-6">
             <span className="font-bold" style={{ fontSize: 24 }}>RELATÓRIO {block.toUpperCase()}</span>
@@ -156,8 +157,8 @@ export default function ReportView({ block, model }: { block: string; model: str
           <div className="flex justify-end items-center gap-3 mt-3 text-sm flex-wrap">
             <span>Impresso em {nowStr}</span>
             <span>Impresso por Gestao</span>
-            <button onClick={() => window.print()} className="text-primary underline">Imprimir</button>
-            <button onClick={downloadXls} className="text-primary underline">Download XLS</button>
+            <button onClick={() => window.print()} className="btn-ghost inline-flex items-center gap-1.5"><Printer size={15} />Imprimir</button>
+            <button onClick={downloadXls} className="btn-ghost inline-flex items-center gap-1.5"><FileDown size={15} />Download XLS</button>
           </div>
           <fieldset className="border border-gray-300 rounded-md p-3 mt-3">
             <legend className="px-2 text-sm font-semibold">Legenda de Cores</legend>
@@ -169,11 +170,11 @@ export default function ReportView({ block, model }: { block: string; model: str
             </div>
           </fieldset>
           {rows.length === 0 ? (
-            <p className="text-muted text-center py-8">Nenhum item encontrado para os filtros aplicados.</p>
+            <p className="text-slate-500 text-center py-8">Nenhum item encontrado para os filtros aplicados.</p>
           ) : (
             <div className="overflow-x-auto mt-4">
               <table className="w-full text-sm">
-                <thead><tr className="bg-slate-200">{shownCols.map((c) => <th key={c.key} className="px-3 py-2 text-left font-semibold text-navy">{c.label}</th>)}</tr></thead>
+                <thead><tr className="bg-slate-200">{shownCols.map((c) => <th key={c.key} className="px-3 py-2 text-left font-semibold text-slate-900">{c.label}</th>)}</tr></thead>
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i} className={`border-b ${i % 2 === 1 ? "bg-slate-50" : ""}`}>
@@ -185,9 +186,9 @@ export default function ReportView({ block, model }: { block: string; model: str
             </div>
           )}
           <div className="flex justify-center mt-6">
-            <button onClick={gerar} className="px-6 h-11 rounded-md bg-green-600 text-white font-bold">ATUALIZAR PÁGINA</button>
+            <button onClick={gerar} className="px-6 h-11 rounded-md bg-blue-600 text-white font-bold inline-flex items-center gap-2"><RefreshCw size={16} />ATUALIZAR PÁGINA</button>
           </div>
-          <div className="flex justify-between text-xs text-muted mt-6 flex-wrap gap-2">
+          <div className="flex justify-between text-xs text-slate-500 mt-6 flex-wrap gap-2">
             <span>Carregou em 1 segundo(s)</span>
             <span>Memória Utilizada: 4096 Kb</span>
           </div>

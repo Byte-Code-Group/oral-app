@@ -16,13 +16,13 @@ export default async function SelectUnitPage() {
   ];
   return (
     <div className="flex min-h-screen">
-      <div className="hidden md:block w-[40%] min-h-screen" style={{ background: "linear-gradient(160deg,#2b0a4d 0%,#5E0070 45%,#0ea5e9 110%), url(https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?w=1200&q=80) center/cover" }}>
-        <div className="w-full h-full" style={{ background: "linear-gradient(160deg,rgba(43,10,77,0.85),rgba(94,0,112,0.55) 50%,rgba(14,165,233,0.35))" }} />
+      <div className="hidden md:block w-[40%] min-h-screen" style={{ background: "linear-gradient(160deg,#1E3A8A 0%,#2563EB 45%,#0ea5e9 110%), url(https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?w=1200&q=80) center/cover" }}>
+        <div className="w-full h-full" style={{ background: "linear-gradient(160deg,rgba(30,58,138,0.85),rgba(37,99,235,0.55) 50%,rgba(14,165,233,0.35))" }} />
       </div>
       <div className="flex-1 bg-bgsoft flex items-center justify-center p-6">
         <div className="w-full max-w-[400px]">
           <Logo />
-          <h1 className="text-center text-primary font-light mt-6" style={{ fontSize: 20 }}>Selecione uma unidade</h1>
+          <h1 className="text-center text-blue-600 font-light mt-6" style={{ fontSize: 20 }}>Selecione uma unidade</h1>
           <SelectUnitForm units={units} currentUnitId={currentUnitId} />
         </div>
       </div>

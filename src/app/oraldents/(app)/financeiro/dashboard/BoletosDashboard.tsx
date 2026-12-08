@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { brl } from "@/lib/utils";
+import { Eye, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 
 type Invoice = {
   id: string; number: string; clientName: string; total: number; status: string;
@@ -21,11 +22,11 @@ function Ring({ color, pct }: { color: string; pct: number }) {
 
 function Kpi({ label, count, value, color }: { label: string; count: number; value: number; color: string }) {
   return (
-    <div className="bg-white border border-[#D4D4D4] rounded-2xl p-5 flex items-center gap-4" style={{ minHeight: 120 }}>
+    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex items-center gap-4" style={{ minHeight: 120 }}>
       <Ring color={color} pct={0} />
       <div>
         <div className="text-gray-700 text-sm">{label}</div>
-        <div className="text-navy font-bold text-xl mt-1">{count}</div>
+        <div className="text-slate-900 font-bold text-xl mt-1">{count}</div>
         <div className="text-gray-600">{brl(value)}</div>
       </div>
     </div>
@@ -53,7 +54,7 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
     const aguardando = filtered.filter((i) => i.status === "Pendente" || i.status === "Aguardando pagamento");
     const sum = (rs: Invoice[]) => rs.reduce((s, r) => s + r.total, 0);
     return [
-      { label: "Boletos emitidos (30 dias)", count: emitidos.length, value: sum(emitidos), color: "#12203A" },
+      { label: "Boletos emitidos (30 dias)", count: emitidos.length, value: sum(emitidos), color: "#2563EB" },
       { label: "Recebidos (30 dias)", count: recebidos.length, value: sum(recebidos), color: "#22c55e" },
       { label: "Vencidos em aberto", count: vencidos.length, value: sum(vencidos), color: "#ef4444" },
       { label: "Aguardando pagamento", count: aguardando.length, value: sum(aguardando), color: "#f97316" },
@@ -70,11 +71,11 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
     <div>
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex gap-2">
-          <span className="pb-2 border-b-2 font-semibold" style={{ borderColor: "#800797", color: "#800797" }}>Boletos</span>
+          <span className="pb-2 border-b-2 font-semibold" style={{ borderColor: "#2563EB", color: "#2563EB" }}>Boletos</span>
         </div>
         <div className="flex gap-2">
-          <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ background: "#D394C7", color: "#5E0070" }}>Emissão parada</span>
-          <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ background: "#ABE09D", color: "#14532d" }}>Conta liberada</span>
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Emissão parada</span>
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">Conta liberada</span>
         </div>
       </div>
 
@@ -94,7 +95,7 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
             <option>Todos</option><option>Clínica Geral</option><option>Ortodontia</option>
           </select>
         </label>
-        <button className="text-primary underline text-sm pb-2" onClick={() => setPage(1)}>Atualizar</button>
+        <button className="btn-ghost text-sm inline-flex items-center gap-1.5" onClick={() => setPage(1)}><RefreshCw size={15} />Atualizar</button>
         <button className="btn-ghost text-sm" onClick={() => setPage(1)}>Filtros</button>
       </div>
 
@@ -109,7 +110,7 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
           </tr></thead>
           <tbody>
             {pageRows.length === 0 ? (
-              <tr><td colSpan={8} className="px-3 py-6 text-center text-muted">Nenhum boleto encontrado.</td></tr>
+              <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-500">Nenhum boleto encontrado.</td></tr>
             ) : pageRows.map((i) => (
               <tr key={i.id} className="border-b">
                 <td className="px-3 py-2.5">{i.clientName}</td>
@@ -119,7 +120,7 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
                 <td className="px-3 py-2.5">{brl(i.total)}</td>
                 <td className="px-3 py-2.5">{i.billing ?? "—"}</td>
                 <td className="px-3 py-2.5">{i.status}</td>
-                <td className="px-3 py-2.5"><span className="text-primary underline cursor-pointer">Detalhes</span></td>
+                <td className="px-3 py-2.5"><button title="Ver detalhes" aria-label={`Ver detalhes do boleto de ${i.clientName}`} className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50"><Eye size={16} /></button></td>
               </tr>
             ))}
           </tbody>
@@ -127,13 +128,13 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
       </div>
 
       <div className="flex justify-between items-center mt-4 flex-wrap gap-3">
-        <span className="text-sm text-muted">Itens por página 10</span>
-        <span className="text-sm text-muted">Itens {from}-{to} de {filtered.length} itens</span>
-        <span className="font-bold text-navy">Total {brl(total)}</span>
+        <span className="text-sm text-slate-500">Itens por página 10</span>
+        <span className="text-sm text-slate-500">Itens {from}-{to} de {filtered.length} itens</span>
+        <span className="font-bold text-slate-900">Total {brl(total)}</span>
       </div>
       <div className="flex justify-end gap-2 mt-2">
-        <button className="btn-ghost text-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Anterior</button>
-        <button className="btn-ghost text-sm" disabled={to >= filtered.length} onClick={() => setPage(page + 1)}>Próximo ›</button>
+        <button className="btn-ghost text-sm inline-flex items-center gap-1" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} />Anterior</button>
+        <button className="btn-ghost text-sm inline-flex items-center gap-1" disabled={to >= filtered.length} onClick={() => setPage(page + 1)}>Próximo<ChevronRight size={15} /></button>
       </div>
     </div>
   );

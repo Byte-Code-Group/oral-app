@@ -14,7 +14,7 @@ export default function CrudOverlay({ title, model, columns, createLabel, fields
 }) {
   return (
     <LegacyOverlay title={title} onClose={onClose}>
-      {note && <p className="text-sm text-muted mb-3">{note}</p>}
+      {note && <p className="text-sm text-slate-500 mb-3">{note}</p>}
       <CrudTable model={model} columns={columns} createLabel={createLabel} fields={fields} title={title} />
     </LegacyOverlay>
   );

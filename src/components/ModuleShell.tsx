@@ -4,7 +4,7 @@ export default function ModuleShell({ title, children, icon }: { title: string; 
   return (
     <div>
       <SectionHeader title={title} icon={icon} />
-      <div className="bg-white rounded-lg p-6">{children}</div>
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">{children}</div>
       <VoltarButton />
     </div>
   );

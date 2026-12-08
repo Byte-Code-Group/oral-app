@@ -9,14 +9,14 @@ import SelecionarClienteModal from "./SelecionarClienteModal";
 function PersonIcon({ variant }: { variant: "plus" | "search" }) {
   return (
     <svg width="52" height="52" viewBox="0 0 52 52" fill="none" aria-hidden="true">
-      <circle cx="22" cy="15" r="8" stroke="#EF0077" strokeWidth="2.5" />
-      <path d="M6 44c0-9 7-15 16-15s16 6 16 15" stroke="#EF0077" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="22" cy="15" r="8" stroke="#2563EB" strokeWidth="2.5" />
+      <path d="M6 44c0-9 7-15 16-15s16 6 16 15" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" />
       {variant === "plus" ? (
-        <g stroke="#EF0077" strokeWidth="2.5" strokeLinecap="round">
+        <g stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round">
           <path d="M44 8v12" /><path d="M38 14h12" />
         </g>
       ) : (
-        <g stroke="#EF0077" strokeWidth="2.5" strokeLinecap="round">
+        <g stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round">
           <circle cx="41" cy="37" r="7" /><path d="M46 42l5 5" />
         </g>
       )}
@@ -39,19 +39,19 @@ export default function ClientesHub({ userName }: { userName: string }) {
       <div className="flex gap-5 flex-wrap">
         <button
           onClick={() => setView("novo")}
-          className="bg-white border border-primary rounded-[12px] flex flex-col items-center justify-center gap-3 hover:bg-lavender transition-colors"
+          className="bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col items-center justify-center gap-3 hover:bg-blue-50 hover:border-blue-200 transition-colors"
           style={{ width: 160, height: 160 }}
         >
           <PersonIcon variant="plus" />
-          <span className="text-navy text-center leading-snug" style={{ fontSize: 16 }}>Cadastrar<br />Novo Cliente</span>
+          <span className="text-slate-900 text-center leading-snug" style={{ fontSize: 16 }}>Cadastrar<br />Novo Cliente</span>
         </button>
         <button
           onClick={() => setView("selecionar")}
-          className="bg-white border border-primary rounded-[12px] flex flex-col items-center justify-center gap-3 hover:bg-lavender transition-colors"
+          className="bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col items-center justify-center gap-3 hover:bg-blue-50 hover:border-blue-200 transition-colors"
           style={{ width: 160, height: 160 }}
         >
           <PersonIcon variant="search" />
-          <span className="text-navy text-center leading-snug" style={{ fontSize: 16 }}>Selecionar<br />Cliente</span>
+          <span className="text-slate-900 text-center leading-snug" style={{ fontSize: 16 }}>Selecionar<br />Cliente</span>
         </button>
       </div>
       <VoltarButton />

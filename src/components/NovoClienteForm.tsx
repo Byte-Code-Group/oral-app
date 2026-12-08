@@ -1,18 +1,19 @@
 "use client";
 import { useMemo, useState } from "react";
+import { ArrowRight, Check, Trash2, X } from "lucide-react";
 
 export type ClientRow = Record<string, unknown>;
 
 type Form = Record<string, string | boolean>;
 
-const INPUT = "w-full h-[55px] px-3 border border-gray-300 rounded-md bg-white outline-none focus:border-primary text-gray-800";
+const INPUT = "w-full h-[55px] px-3 border border-gray-300 rounded-md bg-white outline-none focus:border-blue-600 text-gray-800";
 const SELECT = INPUT + " appearance-none";
 const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
 function Field({ label, required, children, wide }: { label: string; required?: boolean; children: React.ReactNode; wide?: boolean }) {
   return (
     <label className={`relative block ${wide ? "md:col-span-2" : ""}`}>
-      <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-navy z-10">
+      <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-slate-900 z-10">
         {label}{required && <span className="text-red-600"> *</span>}
       </span>
       {children}
@@ -22,12 +23,12 @@ function Field({ label, required, children, wide }: { label: string; required?: 
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="bg-lavender rounded-md px-3 h-[55px] flex items-center justify-between gap-3">
-      <span className="text-sm text-navy">{label}</span>
+    <div className="bg-blue-50 rounded-md px-3 h-[55px] flex items-center justify-between gap-3">
+      <span className="text-sm text-slate-900">{label}</span>
       <span className="flex items-center gap-2">
         <span className="text-sm text-gray-600">{value ? "Sim" : "Não"}</span>
         <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)}
-          className="w-12 h-6 rounded-full relative transition-colors" style={{ background: value ? "#5E0070" : "#9A9B9E" }}>
+          className="w-12 h-6 rounded-full relative transition-colors" style={{ background: value ? "#2563EB" : "#9A9B9E" }}>
           <span className="absolute top-0.5 w-5 h-5 bg-white rounded-full transition-all" style={{ left: value ? 26 : 2 }} />
         </button>
       </span>
@@ -36,7 +37,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-navy font-semibold mt-8 mb-4" style={{ fontSize: 18 }}>{children}</h3>;
+  return <h3 className="text-slate-900 font-semibold mt-8 mb-4" style={{ fontSize: 18 }}>{children}</h3>;
 }
 
 export default function NovoClienteForm({ initial, userName, onClose, onSaved }: {
@@ -152,18 +153,18 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       <div className="absolute left-[50px] right-0 top-0 bottom-0 bg-white overflow-y-auto">
         <div className="max-w-5xl mx-auto px-8 py-8">
           <div className="flex items-start justify-between gap-4 flex-wrap">
-            <h2 className="text-navy font-light" style={{ fontSize: 32 }}>{editing ? "Editar Cliente" : "Novo Cliente"}</h2>
+            <h2 className="text-slate-900 font-light" style={{ fontSize: 32 }}>{editing ? "Editar Cliente" : "Novo Cliente"}</h2>
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex gap-2">
                 {tabs.map((t, i) => (
                   <button key={t} onClick={() => { if (i < tab || validate(tab)) setTab(i); }}
                     className="rounded-full font-semibold text-sm"
-                    style={{ width: 165, height: 45, background: tab === i ? "#5E0070" : "#F1F5FE", color: tab === i ? "#fff" : "#12203A" }}>
+                    style={{ width: 165, height: 45, background: tab === i ? "#2563EB" : "#EFF6FF", color: tab === i ? "#fff" : "#0F172A" }}>
                     {t}
                   </button>
                 ))}
               </div>
-              <button onClick={onClose} aria-label="Fechar" className="text-4xl text-gray-800 leading-none px-2">×</button>
+              <button onClick={onClose} aria-label="Fechar" title="Fechar" className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={24} /></button>
             </div>
           </div>
 
@@ -176,7 +177,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Sobrenome" required><input className={INPUT} value={String(form.lastName)} onChange={(e) => set("lastName", e.target.value)} /></Field>
             </div>
             <SectionTitle>Nacionalidade e documentos</SectionTitle>
-            <p className="text-sm text-muted -mt-2 mb-5">Informe a nacionalidade do paciente. Em seguida, o documento principal (CPF/HUC) ou outro documento. O país emissor do documento pode ser diferente da nacionalidade.</p>
+            <p className="text-sm text-slate-500 -mt-2 mb-5">Informe a nacionalidade do paciente. Em seguida, o documento principal (CPF/HUC) ou outro documento. O país emissor do documento pode ser diferente da nacionalidade.</p>
             <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
               <Field label="Nacionalidade" required>
                 <select className={SELECT} value={String(form.nationality)} onChange={(e) => set("nationality", e.target.value)}>
@@ -260,7 +261,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Preencher Endereço">
                 <div className="flex gap-2">
                   <input className={INPUT} value={String(form.cep)} onChange={(e) => set("cep", e.target.value)} placeholder="CEP" />
-                  <button type="button" className="shrink-0 text-sm text-primary underline self-center" onClick={() => alert(String(form.cep).trim() ? "Busca de CEP indisponível nesta versão." : "Informe o CEP primeiro.")}>Buscar CEP Online</button>
+                  <button type="button" className="shrink-0 text-sm text-blue-600 underline self-center" onClick={() => alert(String(form.cep).trim() ? "Busca de CEP indisponível nesta versão." : "Informe o CEP primeiro.")}>Buscar CEP Online</button>
                 </div>
               </Field>
               <Field label="CEP"><input className={INPUT} value={String(form.cep)} onChange={(e) => set("cep", e.target.value)} placeholder="00000-000" /></Field>
@@ -276,8 +277,8 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Complemento"><input className={INPUT} value={String(form.complement)} onChange={(e) => set("complement", e.target.value)} /></Field>
             </div>
             <div className="flex items-center justify-center gap-4 mt-10">
-              <button onClick={next} className="rounded-full text-white font-semibold flex items-center justify-center gap-2" style={{ background: "#050B41", width: 140, height: 45 }}>Avançar <span aria-hidden="true">→</span></button>
-              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#F1F5FE", color: "#5E0070", width: 140, height: 45 }}><span className="text-magenta" aria-hidden="true">×</span> Cancelar</button>
+              <button onClick={next} className="rounded-full text-white font-semibold flex items-center justify-center gap-2" style={{ background: "#2563EB", width: 140, height: 45 }}>Avançar <ArrowRight size={16} aria-hidden="true" /></button>
+              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
             </div>
           </div>)}
 
@@ -300,12 +301,12 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Horário de Trabalho"><input className={INPUT} value={String(form.workHours)} onChange={(e) => set("workHours", e.target.value)} /></Field>
             </div>
             <SectionTitle>Outras Informações de Cadastro</SectionTitle>
-            <p className="text-sm text-muted">Quem cadastrou o cliente: {userName}</p>
-            <p className="text-sm text-muted mt-1">Última alteração: {nowStr}</p>
+            <p className="text-sm text-slate-500">Quem cadastrou o cliente: {userName}</p>
+            <p className="text-sm text-slate-500 mt-1">Última alteração: {nowStr}</p>
             <div className="flex items-center justify-center gap-4 mt-10">
-              <button onClick={() => setTab(0)} className="rounded-full text-white font-semibold" style={{ background: "#050B41", width: 140, height: 45 }}>Voltar</button>
-              <button onClick={next} className="rounded-full text-white font-semibold flex items-center justify-center gap-2" style={{ background: "#050B41", width: 140, height: 45 }}>Avançar <span aria-hidden="true">→</span></button>
-              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#F1F5FE", color: "#5E0070", width: 140, height: 45 }}><span className="text-magenta" aria-hidden="true">×</span> Cancelar</button>
+              <button onClick={() => setTab(0)} className="rounded-full text-white font-semibold hover:brightness-110" style={{ background: "#2563EB", width: 140, height: 45 }}>Voltar</button>
+              <button onClick={next} className="rounded-full text-white font-semibold flex items-center justify-center gap-2" style={{ background: "#2563EB", width: 140, height: 45 }}>Avançar <ArrowRight size={16} aria-hidden="true" /></button>
+              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
             </div>
           </div>)}
 
@@ -340,13 +341,13 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Complemento"><input className={INPUT} value={String(form.guardianComplement)} onChange={(e) => set("guardianComplement", e.target.value)} /></Field>
             </div>
             <SectionTitle>Outras Informações de Cadastro</SectionTitle>
-            <p className="text-sm text-muted">Quem cadastrou o cliente: {userName}</p>
-            <p className="text-sm text-muted mt-1">Última alteração: {nowStr}</p>
+            <p className="text-sm text-slate-500">Quem cadastrou o cliente: {userName}</p>
+            <p className="text-sm text-slate-500 mt-1">Última alteração: {nowStr}</p>
             <div className="flex items-center justify-center gap-4 mt-10 flex-wrap">
-              <button onClick={() => setTab(1)} className="rounded-full text-white font-semibold" style={{ background: "#050B41", width: 140, height: 45 }}>Voltar</button>
-              <button onClick={save} disabled={saving} className="rounded-full text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-70" style={{ background: "#22c55e", width: 140, height: 45 }}><span aria-hidden="true">✓</span> {saving ? "Salvando..." : "Cadastrar"}</button>
-              {editing && <button onClick={remove} className="rounded-full text-white font-semibold" style={{ background: "#dc2626", width: 140, height: 45 }}>Excluir</button>}
-              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#F1F5FE", color: "#5E0070", width: 140, height: 45 }}><span className="text-magenta" aria-hidden="true">×</span> Cancelar</button>
+              <button onClick={() => setTab(1)} className="rounded-full text-white font-semibold hover:brightness-110" style={{ background: "#2563EB", width: 140, height: 45 }}>Voltar</button>
+              <button onClick={save} disabled={saving} className="rounded-full text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-70" style={{ background: "#2563EB", width: 140, height: 45 }}><Check size={16} aria-hidden="true" /> {saving ? "Salvando..." : "Cadastrar"}</button>
+              {editing && <button onClick={remove} className="rounded-full text-white font-semibold inline-flex items-center justify-center gap-2" style={{ background: "#dc2626", width: 140, height: 45 }}><Trash2 size={16} aria-hidden="true" />Excluir</button>}
+              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
             </div>
           </div>)}
         </div>

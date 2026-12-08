@@ -70,7 +70,7 @@ export default function ConfigPage() {
             className="px-4 font-semibold"
             style={{
               height: 40, borderRadius: 12,
-              background: tab === k ? "#050B41" : "#EDEDED",
+              background: tab === k ? "#2563EB" : "#EDEDED",
               color: tab === k ? "#fff" : "#6b7280",
             }}>
             {k}

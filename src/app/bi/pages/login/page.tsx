@@ -2,6 +2,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Logo from "@/components/Logo";
 export default function BiLogin() {
   const [u, setU] = useState(""); const [p, setP] = useState(""); const [unit, setUnit] = useState("");
   const [err, setErr] = useState(""); const router = useRouter();
@@ -10,8 +11,9 @@ export default function BiLogin() {
     const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: p }) });
     if (r.ok) router.push("/bi/dashboard"); else setErr("Usuário ou senha inválidos.");
   }
-  return (<div className="min-h-screen bg-slate-100 flex items-center justify-center p-4"><div className="bg-white rounded p-6 w-full max-w-md shadow">
-    <h1 className="text-primary font-bold text-xl">Oraldents | B.I</h1><p className="mt-1 font-semibold">Entre para iniciar sua sessão</p>
+  return (<div className="min-h-screen bg-[#F4F7FC] flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 w-full max-w-md shadow-sm border border-slate-200">
+    <Logo size={44} />
+    <h1 className="text-blue-600 font-bold text-xl mt-3">Oraldents | B.I</h1><p className="mt-1 font-semibold">Entre para iniciar sua sessão</p>
     <form onSubmit={submit} className="mt-4">{err && <p className="text-red-600 text-sm mb-2">{err}</p>}
       <label className="text-sm block">Usuário<input className="input-box mt-1" value={u} onChange={(e) => setU(e.target.value)} /></label>
       <label className="text-sm block mt-3">Password<input type="password" className="input-box mt-1" value={p} onChange={(e) => setP(e.target.value)} /></label>

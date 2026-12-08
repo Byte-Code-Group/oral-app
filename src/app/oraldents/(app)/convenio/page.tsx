@@ -33,7 +33,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
     <LegacyOverlay title="Convênios Receber" onClose={onClose} seconds="5.0s">
       <div className="flex gap-6 border-b flex-wrap">
         {RECEBER_TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={tab === t ? "pb-2 border-b-2 border-primary text-primary font-semibold" : "pb-2 text-muted"}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} className={tab === t ? "pb-2 border-b-2 border-blue-600 text-blue-600 font-semibold" : "pb-2 text-slate-500"}>{t}</button>
         ))}
       </div>
       <div className="flex gap-3 flex-wrap items-end mt-4 text-xs">
@@ -51,9 +51,9 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
         <label className="flex items-center gap-2"><input type="checkbox" checked={selAllCancelar} onChange={(e) => setSelAllCancelar(e.target.checked)} /> Seleciona Todos a Cancelar</label>
       </div>
       {!done ? (
-        <p className="text-muted text-center py-10">Aplique os filtros e clique em Filtrar.</p>
+        <p className="text-slate-500 text-center py-10">Aplique os filtros e clique em Filtrar.</p>
       ) : rows.length === 0 ? (
-        <p className="text-muted text-center py-10">Nenhum registro encontrado no período.</p>
+        <p className="text-slate-500 text-center py-10">Nenhum registro encontrado no período.</p>
       ) : (
         <div className="overflow-x-auto mt-4">
           <table className="w-full text-sm">

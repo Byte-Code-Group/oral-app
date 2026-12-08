@@ -1,6 +1,7 @@
 
 "use client";
 import { useEffect, useState } from "react";
+import { Pencil, Trash2, Plus, ChevronLeft, ChevronRight, Check } from "lucide-react";
 import FilterBar from "./FilterBar";
 export type Col = { key: string; label: string };
 export default function CrudTable({ model, columns, createLabel, fields, title }: { model: string; columns: Col[]; createLabel: string; fields: { key: string; label: string; type?: string }[]; title: string }) {
@@ -35,23 +36,23 @@ export default function CrudTable({ model, columns, createLabel, fields, title }
   }
   return (
     <div>
-      <div className="flex justify-between items-center mb-3"><h2 className="text-lg text-primary">{title}</h2><button className="btn-green" onClick={() => { setShowForm(true); setEditing(null); setForm({}); }}>{createLabel}</button></div>
+      <div className="flex justify-between items-center mb-3"><h2 className="text-lg text-slate-900">{title}</h2><button className="btn-primary inline-flex items-center gap-2" onClick={() => { setShowForm(true); setEditing(null); setForm({}); }}><Plus size={16} />{createLabel}</button></div>
       <FilterBar onSearch={(v) => { setQ(v); setPage(1); }} />
       {showForm && (
         <form onSubmit={save} className="card p-4 mb-4 grid grid-cols-1 md:grid-cols-2 gap-3">
           {fields.map((f) => (
-            <label key={f.key} className="text-sm text-muted">{f.label}
+            <label key={f.key} className="text-sm text-slate-500">{f.label}
               <input className="input-box mt-1" type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={f.key === "name" || f.key === "title"} />
             </label>
           ))}
-          <div className="md:col-span-2 flex gap-2"><button className="btn-primary" type="submit">Salvar</button><button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button></div>
+          <div className="md:col-span-2 flex gap-2"><button className="btn-primary inline-flex items-center gap-2" type="submit"><Check size={16} />Salvar</button><button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button></div>
         </form>
       )}
-      {loading ? <p>Carregando...</p> : rows.length === 0 ? <p className="text-muted py-6 text-center">Nenhum item encontrado</p> : (
+      {loading ? <p>Carregando...</p> : rows.length === 0 ? <p className="text-slate-500 py-6 text-center">Nenhum item encontrado</p> : (
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="table-head"><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
-        <tbody>{rows.map((r) => (<tr key={String(r.id)} className="border-b">{columns.map((c) => <td key={c.key} className="px-3 py-2">{fmt((r as Record<string, unknown>)[c.key])}</td>)}<td className="px-3 py-2 flex gap-2"><button className="text-primary underline" onClick={() => { setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" ? v : v == null ? "" : String(v)]))); setShowForm(true); }}>Editar</button><button className="text-red-600 underline" onClick={() => remove(String(r.id))}>Excluir</button></td></tr>))}</tbody></table></div>
+        <tbody>{rows.map((r) => (<tr key={String(r.id)} className="border-b">{columns.map((c) => <td key={c.key} className="px-3 py-2">{fmt((r as Record<string, unknown>)[c.key])}</td>)}<td className="px-3 py-2"><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50" onClick={() => { setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" ? v : v == null ? "" : String(v)]))); setShowForm(true); }}><Pencil size={16} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50" onClick={() => remove(String(r.id))}><Trash2 size={16} /></button></span></td></tr>))}</tbody></table></div>
       )}
-      <div className="flex justify-between items-center mt-3 text-sm text-muted"><span>Itens por página: 10</span><div className="flex gap-2"><button className="btn-ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</button><span>Página {page}</span><button className="btn-ghost" onClick={() => setPage(page + 1)}>Próximo</button></div></div>
+      <div className="flex justify-between items-center mt-3 text-sm text-slate-500"><span>Itens por página: 10</span><div className="flex gap-2 items-center"><button className="btn-ghost inline-flex items-center gap-1" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} />Anterior</button><span>Página {page}</span><button className="btn-ghost inline-flex items-center gap-1" onClick={() => setPage(page + 1)}>Próximo<ChevronRight size={15} /></button></div></div>
     </div>
   );
 }

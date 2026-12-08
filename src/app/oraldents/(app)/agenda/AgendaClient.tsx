@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Clock, Users, SlidersHorizontal, TriangleAlert, Lock, Search, Calculator, Pencil, MessageCircle, ThumbsUp, DoorOpen, UserX } from "lucide-react";
+import { CalendarDays, Clock, Users, SlidersHorizontal, TriangleAlert, Lock, Search, Calculator, Pencil, MessageCircle, ThumbsUp, DoorOpen, UserX, ChevronRight, RefreshCw, X } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
@@ -17,10 +17,10 @@ const DAY_START = 8 * 60;
 const DAY_END = 20 * 60;
 
 const LEGEND: [string, string][] = [
-  ["Cliente Cadastrado", "#DBE6EC"], ["Ficha Rápida", "#F4A6C1"],
+  ["Cliente Cadastrado", "#DBE6EC"], ["Ficha Rápida", "#FDE68A"],
   ["Cliente Atendido Sem Procedimento", "#C3EAB4"], ["Cliente Atendido Com Procedimento", "#B7D9F9"],
   ["Cliente Chegou", "#FFE592"], ["Cliente Faltou", "#FF6363"], ["Pagou Hoje", "#F5D5B8"],
-  ["Horário Bloqueado", "#9CA3AF"], ["Compromisso Prestador", "#C4B5FD"],
+  ["Horário Bloqueado", "#9CA3AF"], ["Compromisso Prestador", "#99F6E4"],
 ];
 
 function toMin(t: string) { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); }
@@ -104,13 +104,13 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     return (
       <div key={p.id} className="bg-white rounded-lg border border-gray-200 overflow-hidden" style={{ width: 590, maxWidth: "100%" }}>
         <div className="flex items-center gap-3 px-4 py-3 border-b">
-          <span className="w-10 h-10 rounded-full bg-navy text-white flex items-center justify-center font-bold text-lg shrink-0">{p.name.replace(/^(Dra?\.?|Dr\.?)\s*/i, "").charAt(0).toUpperCase()}</span>
+          <span className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-lg shrink-0">{p.name.replace(/^(Dra?\.?|Dr\.?)\s*/i, "").charAt(0).toUpperCase()}</span>
           <div className="flex-1 min-w-0">
-            <div className="text-navy font-semibold uppercase truncate" style={{ fontSize: 16 }}>{p.name}</div>
+            <div className="text-slate-900 font-semibold uppercase truncate" style={{ fontSize: 16 }}>{p.name}</div>
             <div className="text-gray-500" style={{ fontSize: 13 }}>{p.chair ?? "Consultório"} | CRO: {p.cro ?? "—"}</div>
           </div>
           <span className="flex items-center gap-1.5" title="Agendamentos">
-            <span className="w-6 h-6 rounded-full bg-navy text-white text-xs flex items-center justify-center font-bold">{count}</span>
+            <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">{count}</span>
             <span className="text-gray-400" aria-hidden="true"><CalendarDays size={16} /></span>
             <span className="text-gray-400" aria-hidden="true"><Clock size={16} /></span>
             <span className="text-gray-400" aria-hidden="true"><Users size={16} /></span>
@@ -139,7 +139,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
             {/* faixas vazias */}
             {ranges.map((r, i) => (
               <button key={`e-${i}`} onClick={() => setCreateSlot({ profId: p.id, time: toTime(r.start) })}
-                className="absolute left-[70px] right-2 rounded-md hover:bg-lavender text-left px-3 text-gray-400 flex items-start pt-2"
+                className="absolute left-[70px] right-2 rounded-md hover:bg-blue-50 text-left px-3 text-gray-400 flex items-start pt-2"
                 style={{ top: ((r.start - DAY_START) / 15) * ROW_H + 2, height: ((r.end - r.start) / 15) * ROW_H - 4, fontSize: 13 }}>
                 Nada agendado. Clique para adicionar.
               </button>
@@ -152,9 +152,9 @@ export default function AgendaClient({ professionals, appointments, clients, spe
                 <button key={a.id} onClick={() => setSelected(a)}
                   className="absolute left-[70px] right-2 rounded-md px-3 py-1.5 text-left overflow-hidden border-2 border-transparent"
                   style={{ top: ((s - DAY_START) / 15) * ROW_H + 1, height: ((e - s) / 15) * ROW_H - 2, background: statusColor(a) }}>
-                  <span className="block text-navy font-semibold truncate" style={{ fontSize: 13 }}>{a.time} - {toTime(e)} ▪ {a.client?.name ?? "Cliente"}{phone}</span>
-                  {a.notes && <span className="block text-navy uppercase truncate" style={{ fontSize: 12 }}>{a.notes}</span>}
-                  <span className="block text-navy truncate" style={{ fontSize: 12 }}><b>Tratamento:</b> {a.procedureName ?? "Clínica Geral"}</span>
+                  <span className="block text-slate-900 font-semibold truncate" style={{ fontSize: 13 }}>{a.time} - {toTime(e)} ▪ {a.client?.name ?? "Cliente"}{phone}</span>
+                  {a.notes && <span className="block text-slate-900 uppercase truncate" style={{ fontSize: 12 }}>{a.notes}</span>}
+                  <span className="block text-slate-900 truncate" style={{ fontSize: 12 }}><b>Tratamento:</b> {a.procedureName ?? "Clínica Geral"}</span>
                 </button>
               );
             })}
@@ -177,31 +177,31 @@ export default function AgendaClient({ professionals, appointments, clients, spe
             </span>
           ))}
         </div>
-        <button onClick={() => legendRef.current?.scrollBy({ left: 300, behavior: "smooth" })} aria-label="Rolar legenda" className="text-primary text-xl shrink-0">›</button>
-        <button onClick={() => location.reload()} title="Atualizar agenda" className="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-primary shrink-0">↻</button>
+        <button onClick={() => legendRef.current?.scrollBy({ left: 300, behavior: "smooth" })} aria-label="Rolar legenda" title="Rolar legenda" className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50 shrink-0"><ChevronRight size={20} /></button>
+        <button onClick={() => location.reload()} title="Atualizar agenda" aria-label="Atualizar agenda" className="w-9 h-9 rounded-full border border-slate-300 flex items-center justify-center text-blue-600 hover:bg-blue-50 shrink-0"><RefreshCw size={16} /></button>
         {!showFilters && <button onClick={() => setShowFilters(true)} className="btn-ghost text-sm shrink-0">Filtros</button>}
       </div>
 
       <div className="flex items-center gap-3 mt-4">
         <span className="text-sm text-gray-700">Agenda Geral</span>
         <button role="switch" aria-checked={agendaGeral} onClick={() => setAgendaGeral(!agendaGeral)}
-          className="w-12 h-6 rounded-full relative" style={{ background: agendaGeral ? "#5E0070" : "#9A9B9E" }}>
+          className="w-12 h-6 rounded-full relative" style={{ background: agendaGeral ? "#2563EB" : "#9A9B9E" }}>
           <span className="absolute top-0.5 w-5 h-5 bg-white rounded-full transition-all" style={{ left: agendaGeral ? 26 : 2 }} />
         </button>
       </div>
 
       {loading ? (
-        <p className="text-center text-muted py-24">Nenhuma agenda para ser exibida.</p>
+        <p className="text-center text-slate-500 py-24">Nenhuma agenda para ser exibida.</p>
       ) : (
         <div className="flex gap-5 mt-4 items-start">
           <div className="flex flex-wrap gap-5 flex-1 min-w-0">
-            {visibleProfs.length === 0 ? <p className="text-muted py-10">Nenhum profissional encontrado para os filtros selecionados.</p> : visibleProfs.map(renderColumn)}
+            {visibleProfs.length === 0 ? <p className="text-slate-500 py-10">Nenhum profissional encontrado para os filtros selecionados.</p> : visibleProfs.map(renderColumn)}
           </div>
           {showFilters && (
             <aside className="w-[290px] shrink-0 bg-white rounded-lg border border-gray-200 p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-navy font-bold flex items-center gap-2" style={{ fontSize: 16 }}><span aria-hidden="true"><SlidersHorizontal size={18} /></span> Filtros</h2>
-                <button onClick={() => setShowFilters(false)} aria-label="Fechar filtros" className="text-gray-500 text-lg">×</button>
+                <h2 className="text-slate-900 font-bold flex items-center gap-2" style={{ fontSize: 16 }}><span aria-hidden="true"><SlidersHorizontal size={18} /></span> Filtros</h2>
+                <button onClick={() => setShowFilters(false)} aria-label="Fechar filtros" title="Fechar filtros" className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={18} /></button>
               </div>
               <div className="mt-4">
                 <div className="text-center font-semibold text-gray-700 capitalize">dezembro 2026</div>
@@ -209,34 +209,34 @@ export default function AgendaClient({ professionals, appointments, clients, spe
                   {["S", "T", "Q", "Q", "S", "S", "D"].map((d, i) => <span key={i}>{d}</span>)}
                   {calDays.map((d, i) => (
                     <button key={i} disabled={d === null} onClick={() => d && setDate(`2026-12-${String(d).padStart(2, "0")}`)}
-                      className={`h-8 flex items-center justify-center text-sm rounded-full ${d === 7 ? "bg-primary text-white font-bold" : d === Number(date.slice(-2)) ? "bg-lavender text-primary font-semibold" : "text-gray-700 hover:bg-gray-100"}`}>
+                      className={`h-8 flex items-center justify-center text-sm rounded-full ${d === 7 ? "bg-blue-600 text-white font-bold" : d === Number(date.slice(-2)) ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-700 hover:bg-gray-100"}`}>
                       {d ?? ""}
                     </button>
                   ))}
                 </div>
-                <div className="text-right mt-1"><button onClick={() => setDate("2026-12-07")} className="text-primary text-xs font-semibold">HOJE</button></div>
+                <div className="text-right mt-1"><button onClick={() => setDate("2026-12-07")} className="text-blue-600 text-xs font-semibold">HOJE</button></div>
               </div>
               <div className="space-y-4 mt-4">
                 <label className="relative block">
-                  <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-navy z-10">Unidade</span>
+                  <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-slate-900 z-10">Unidade</span>
                   <input className="w-full h-[45px] px-3 border border-gray-300 rounded-md bg-white text-gray-800" value={unitName} disabled />
                 </label>
                 <label className="relative block">
-                  <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-navy z-10">Profissionais</span>
+                  <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-slate-900 z-10">Profissionais</span>
                   <select className="w-full h-[45px] px-3 border border-gray-300 rounded-md bg-white text-gray-800 outline-none" value={profFilter} onChange={(e) => setProfFilter(e.target.value)}>
                     <option value="Todos">Todos</option>
                     {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </label>
                 <label className="relative block">
-                  <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-navy z-10">Especialidade</span>
+                  <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-slate-900 z-10">Especialidade</span>
                   <select className="w-full h-[45px] px-3 border border-gray-300 rounded-md bg-white text-gray-800 outline-none" value={specFilter} onChange={(e) => setSpecFilter(e.target.value)}>
                     <option value="Todas">Todas</option>
                     {specialties.map((s) => <option key={s}>{s}</option>)}
                   </select>
                 </label>
                 <label className="relative block">
-                  <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-navy z-10">Intervalo</span>
+                  <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-slate-900 z-10">Intervalo</span>
                   <select className="w-full h-[45px] px-3 border border-gray-300 rounded-md bg-white text-gray-800 outline-none" value={interval} onChange={(e) => setInterval(Number(e.target.value))}>
                     <option value={15}>15 min</option>
                     <option value={30}>30 min</option>
@@ -260,7 +260,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
         return (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-xl w-full p-6 relative overflow-y-auto" style={{ maxWidth: 470, maxHeight: 590 }}>
-              <button onClick={() => setSelected(null)} aria-label="Fechar" className="absolute top-4 right-5 text-2xl text-gray-800 leading-none">×</button>
+              <button onClick={() => setSelected(null)} aria-label="Fechar" title="Fechar" className="absolute top-4 right-5 w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={20} /></button>
               <div className="flex gap-2">
                 {[
                   { Icon: TriangleAlert, title: "Bloquear horário" },
@@ -269,7 +269,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
                   { Icon: Calculator, title: "Cliente faltou" },
                 ].map(({ Icon, title }, i) => (
                   <button key={i} title={title}
-                    className="w-9 h-9 rounded-md bg-navy text-white flex items-center justify-center"
+                    className="w-9 h-9 rounded-md bg-blue-600 text-white flex items-center justify-center"
                     onClick={() => { if (i === 3) changeStatus(selected.id, "Falta"); }}>
                     <Icon size={18} />
                   </button>
@@ -277,10 +277,10 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               </div>
               <div className="flex items-center gap-2 mt-5">
                 <span className="w-4 h-4 rounded-sm inline-block" style={{ background: statusColor(selected) }} />
-                <span className="text-navy font-semibold">{statusLabel(selected.status)}</span>
+                <span className="text-slate-900 font-semibold">{statusLabel(selected.status)}</span>
               </div>
               <div className="flex items-center gap-2 mt-3">
-                <span className="font-bold uppercase text-navy" style={{ fontSize: 18 }}>{selected.client?.name ?? "Cliente"}</span>
+                <span className="font-bold uppercase text-slate-900" style={{ fontSize: 18 }}>{selected.client?.name ?? "Cliente"}</span>
                 <span className="text-gray-400 inline-flex" aria-hidden="true"><Pencil size={13} /></span>
               </div>
               <p className="text-gray-600 mt-1">{fmtDateLong(selected.date)} | {selected.time} - {toTime(e)}</p>
@@ -296,7 +296,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               </div>
               <div className="flex items-center gap-2 mt-2 text-gray-700">
                 <span>Área de Orçamentos</span>
-                <span className="text-primary text-sm underline cursor-pointer">Abrir a Área de Orçamentos</span>
+                <span className="text-blue-600 text-sm underline cursor-pointer">Abrir a Área de Orçamentos</span>
                 <span className="text-gray-400" aria-hidden="true">↗</span>
               </div>
               <p className="text-xs text-gray-500 mt-4">
@@ -325,30 +325,30 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       {createSlot && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl w-full max-w-md p-6 relative">
-            <button onClick={() => setCreateSlot(null)} aria-label="Fechar" className="absolute top-4 right-5 text-2xl text-gray-800 leading-none">×</button>
-            <h2 className="text-navy font-light" style={{ fontSize: 26 }}>Novo agendamento</h2>
+            <button onClick={() => setCreateSlot(null)} aria-label="Fechar" title="Fechar" className="absolute top-4 right-5 w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={20} /></button>
+            <h2 className="text-slate-900 font-light" style={{ fontSize: 26 }}>Novo agendamento</h2>
             <p className="text-gray-600 mt-1">{fmtDateLong(date)} às {createSlot.time}</p>
             <div className="space-y-4 mt-5">
-              <label className="block text-sm text-navy">Cliente
+              <label className="block text-sm text-slate-900">Cliente
                 <select className="input-box mt-1" value={formClient} onChange={(e) => setFormClient(e.target.value)}>
                   {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
-              <label className="block text-sm text-navy">Procedimento
+              <label className="block text-sm text-slate-900">Procedimento
                 <select className="input-box mt-1" value={formProcedure} onChange={(e) => setFormProcedure(e.target.value)}>
                   {["Avaliação Clínica", "Limpeza e Profilaxia", "Restauração", "Manutenção Ortodôntica", "Implante Dentário", "Prótese Total", "Radiografia Panorâmica"].map((p) => <option key={p}>{p}</option>)}
                 </select>
               </label>
-              <label className="block text-sm text-navy">Status
+              <label className="block text-sm text-slate-900">Status
                 <select className="input-box mt-1" value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
                   {["Agendado", "Confirmado", "Atendido", "Falta", "Remarcado", "Retorno"].map((s) => <option key={s}>{s}</option>)}
                 </select>
               </label>
-              <label className="block text-sm text-navy">Observações
+              <label className="block text-sm text-slate-900">Observações
                 <input className="input-box mt-1" value={formNotes} onChange={(e) => setFormNotes(e.target.value)} placeholder="Ex.: MAN" />
               </label>
               <div className="flex gap-3">
-                <button onClick={create} className="btn-green flex-1">Salvar agendamento</button>
+                <button onClick={create} className="btn-primary flex-1">Salvar agendamento</button>
                 <button onClick={() => setCreateSlot(null)} className="btn-ghost">Cancelar</button>
               </div>
             </div>

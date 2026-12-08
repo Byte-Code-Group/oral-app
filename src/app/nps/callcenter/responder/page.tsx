@@ -2,7 +2,7 @@
 import NpsShell from "@/components/NpsShell";
 export const dynamic = "force-dynamic";
 export default function Page() { return (<NpsShell title="Callcenter - Responder selecione a campanha">
-<p className="text-sm text-muted">Callcenter &gt; Responder</p>
+<p className="text-sm text-slate-500">Callcenter &gt; Responder</p>
 <table className="w-full text-sm mt-3 bg-white"><thead className="table-head"><tr><th>CAMPANHA</th><th>INÍCIO</th><th>FIM</th><th>PART.</th></tr></thead><tbody>
 <tr className="border-b"><td className="px-3 py-2">Participantes incompletos - Sem justificativa</td><td className="px-3 py-2">01/12/2018</td><td className="px-3 py-2">31/12/2099</td><td className="px-3 py-2">0</td></tr>
 <tr className="border-b"><td className="px-3 py-2">Campanha de NPS - Automática</td><td className="px-3 py-2">01/01/2018</td><td className="px-3 py-2">01/01/2099</td><td className="px-3 py-2">1.433</td></tr></tbody></table>

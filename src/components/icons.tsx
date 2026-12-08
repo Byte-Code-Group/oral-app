@@ -10,8 +10,7 @@ import {
   UserPlus, UserSearch, UserX, Users, Wallet, Wrench, Star, type LucideIcon,
 } from "lucide-react";
 
-/** Ícones rosa (#EF0077 via text-magenta) em traço fino, no estilo dos
- *  glifos da plataforma: um ícone por módulo e um por bloco. */
+/** Ícones azuis (#2563EB) em traço fino: um ícone por módulo e um por bloco. */
 
 export function ModuleIcon({ slug, size = 35 }: { slug: string; size?: number }) {
   const Icon = MODULE_ICONS[slug] ?? LayoutDashboard;

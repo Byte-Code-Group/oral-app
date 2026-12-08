@@ -16,7 +16,7 @@ export default function SelectUnitForm({ units, currentUnitId }: { units: { id: 
         <select
           value={unitId}
           onChange={(e) => setUnitId(e.target.value)}
-          className="w-full bg-transparent border-0 border-b border-gray-400 py-2 pr-8 text-lg text-gray-800 outline-none appearance-none focus:border-primary"
+          className="w-full bg-transparent border-0 border-b border-gray-400 py-2 pr-8 text-lg text-gray-800 outline-none appearance-none focus:border-blue-600"
         >
           {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>

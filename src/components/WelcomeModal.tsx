@@ -21,8 +21,8 @@ export default function WelcomeModal() {
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => setOpen(false)}>
       <div className="bg-white rounded-lg p-8 max-w-md text-center" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-xl text-primary mb-2">Nós estamos muito felizes em tê-lo(a) aqui!</h2>
-        <p className="text-sm text-muted mb-4">Seja bem-vindo(a) ao ERP Oraldents. Explore os módulos, a agenda e o financeiro.</p>
+        <h2 className="text-xl text-blue-600 mb-2">Nós estamos muito felizes em tê-lo(a) aqui!</h2>
+        <p className="text-sm text-slate-500 mb-4">Seja bem-vindo(a) ao ERP Oraldents. Explore os módulos, a agenda e o financeiro.</p>
         <button className="btn-primary" onClick={() => setOpen(false)}>Venha iniciar essa jornada!</button>
       </div>
     </div>

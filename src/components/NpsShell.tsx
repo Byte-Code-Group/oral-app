@@ -9,12 +9,12 @@ const MENU: { group: string; items: { label: string; href: string }[] }[] = [
 export default function NpsShell({ children, title }: { children: React.ReactNode; title: string }) {
   return (
     <div className="min-h-screen bg-gray-100">
-      <header className="bg-primary text-white px-4 py-3 flex justify-between items-center"><span className="font-semibold">Módulo NPS</span><span className="text-sm">🔔 Notificações: Nenhuma nova notificação · 👤 Gestao · <a href="/nps/unidade">Trocar Unidade</a> · <a href="/nps/login">Fazer Logout</a></span></header>
+      <header className="bg-blue-600 text-white px-4 py-3 flex justify-between items-center"><span className="font-semibold">Módulo NPS</span><span className="text-sm">🔔 Notificações: Nenhuma nova notificação · 👤 Gestao · <a href="/nps/unidade">Trocar Unidade</a> · <a href="/nps/login">Fazer Logout</a></span></header>
       <div className="flex">
         <aside className="w-60 bg-gray-800 text-white min-h-screen p-4 shrink-0"><div className="font-bold">OralDents</div><div className="text-sm opacity-80 mt-1">Arcos [trocar] · 📅 Dezembro / 2026</div>
-          {MENU.map((g) => (<div key={g.group} className="mt-4"><div className="text-xs uppercase opacity-60">{g.group}</div>{g.items.map((i) => (<Link key={i.href} href={i.href} className="block text-sm py-1 hover:text-magenta">{i.label}</Link>))}</div>))}
+          {MENU.map((g) => (<div key={g.group} className="mt-4"><div className="text-xs uppercase opacity-60">{g.group}</div>{g.items.map((i) => (<Link key={i.href} href={i.href} className="block text-sm py-1 hover:text-blue-300">{i.label}</Link>))}</div>))}
         </aside>
-        <main className="flex-1 p-6"><h1 className="text-xl text-primary mb-4">{title}</h1>{children}<footer className="text-xs text-muted mt-8">Oraldents - NPS Net Promoter Score. Versão 0.0.15</footer></main>
+        <main className="flex-1 p-6"><h1 className="text-xl text-blue-600 mb-4">{title}</h1>{children}<footer className="text-xs text-slate-500 mt-8">Oraldents - NPS Net Promoter Score. Versão 0.0.15</footer></main>
       </div>
     </div>
   );

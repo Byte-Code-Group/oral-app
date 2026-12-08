@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
@@ -39,15 +40,15 @@ export default function RelatoriosPage() {
         {Object.keys(TABS).map((k) => (
           <button key={k} onClick={() => { setTab(k); setBlock(null); }}
             className="px-4 font-semibold"
-            style={{ height: 40, borderRadius: 12, background: tab === k ? "#050B41" : "#EDEDED", color: tab === k ? "#fff" : "#6b7280" }}>
+            style={{ height: 40, borderRadius: 12, background: tab === k ? "#2563EB" : "#EDEDED", color: tab === k ? "#fff" : "#6b7280" }}>
             {k}
           </button>
         ))}
       </div>
       {block ? (
         <div className="mt-6">
-          <button className="btn-ghost mb-5" onClick={() => setBlock(null)}>← Voltar</button>
-          <h2 className="text-lg text-navy font-bold mb-5">{block}</h2>
+          <button className="btn-ghost mb-5 inline-flex items-center gap-2" onClick={() => setBlock(null)}><ArrowLeft size={16} />Voltar</button>
+          <h2 className="text-lg text-slate-900 font-bold mb-5">{block}</h2>
           <ReportView block={block} model={MODEL_BY_TAB[tab]} />
           <VoltarButton />
         </div>

@@ -57,10 +57,10 @@ export default function DesempenhoPage() {
     <div className="fixed inset-0 z-40 bg-black/40 overflow-auto">
       <div className="bg-white min-h-full p-6">
         <div className="flex items-center gap-6 flex-wrap border-b pb-3">
-          <button onClick={() => setTab("Geral")} className={`flex items-center gap-1.5 text-base ${tab === "Geral" ? "text-red-600 font-semibold" : "text-gray-600"}`}>
+          <button onClick={() => setTab("Geral")} className={`flex items-center gap-1.5 text-base ${tab === "Geral" ? "text-blue-600 font-semibold" : "text-gray-600"}`}>
             <span aria-hidden="true" className="inline-flex"><Home size={16} /></span> Geral
           </button>
-          <button onClick={() => setTab("Financeiro")} className={`flex items-center gap-1.5 text-base ${tab === "Financeiro" ? "text-red-600 font-semibold" : "text-gray-600"}`}>
+          <button onClick={() => setTab("Financeiro")} className={`flex items-center gap-1.5 text-base ${tab === "Financeiro" ? "text-blue-600 font-semibold" : "text-gray-600"}`}>
             <span aria-hidden="true" className="inline-flex"><Coins size={16} /></span> Financeiro
           </button>
           <button onClick={() => setValues(null)} className="text-red-600 font-semibold text-base">LIMPAR DADOS</button>
@@ -78,7 +78,7 @@ export default function DesempenhoPage() {
         </div>
 
         {tab === "Financeiro" && !values ? (
-          <p className="text-muted text-center py-16">Selecione o período e clique em Filtrar para calcular os indicadores financeiros.</p>
+          <p className="text-slate-500 text-center py-16">Selecione o período e clique em Filtrar para calcular os indicadores financeiros.</p>
         ) : (
           <div className="overflow-x-auto mt-6">
             <table className="w-full text-sm">
@@ -96,7 +96,7 @@ export default function DesempenhoPage() {
                 {Object.entries(SECTIONS).map(([sec, kpis]) => (
                   <>
                     <tr key={sec} className="bg-gray-100">
-                      <td colSpan={7} className="px-3 py-2 font-semibold text-primary">{sec}</td>
+                      <td colSpan={7} className="px-3 py-2 font-semibold text-blue-600">{sec}</td>
                     </tr>
                     {kpis.map((k) => {
                       const key = `${sec}|${k}`;
@@ -115,7 +115,7 @@ export default function DesempenhoPage() {
             </table>
           </div>
         )}
-        <p className="text-xs text-muted mt-4">Os KPIs são calculados a partir dos dados do banco (unidades, cadeiras, clientes, agendamentos, leads, estoque e financeiro).</p>
+        <p className="text-xs text-slate-500 mt-4">Os KPIs são calculados a partir dos dados do banco (unidades, cadeiras, clientes, agendamentos, leads, estoque e financeiro).</p>
       </div>
     </div>
   );

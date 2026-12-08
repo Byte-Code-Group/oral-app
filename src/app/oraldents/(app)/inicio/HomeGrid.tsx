@@ -29,14 +29,14 @@ export default function HomeGrid({ modules, favs, userId }: { modules: ModuleDef
           tabIndex={0}
           onClick={() => openModule(m)}
           onKeyDown={(e) => { if (e.key === "Enter") openModule(m); }}
-          className="bg-white rounded-lg border border-transparent p-5 flex gap-4 cursor-pointer hover:bg-lavender hover:border-primary transition-colors"
+          className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex gap-4 cursor-pointer hover:bg-blue-50 hover:border-blue-200 transition-colors"
           style={{ minHeight: 105 }}
         >
-          <div className="w-[35px] h-[35px] flex items-center justify-center text-magenta shrink-0 mt-1" aria-hidden="true"><ModuleIcon slug={m.slug} size={35} /></div>
+          <div className="w-[35px] h-[35px] flex items-center justify-center text-blue-600 shrink-0 mt-1" aria-hidden="true"><ModuleIcon slug={m.slug} size={35} /></div>
           <div className="flex-1 min-w-0">
-            <h2 className="text-navy font-normal" style={{ fontSize: 20 }}>
+            <h2 className="text-slate-900 font-normal" style={{ fontSize: 20 }}>
               {m.name}
-              {m.beta && <sup className="text-magenta font-semibold ml-1" style={{ fontSize: 12 }}>Beta</sup>}
+              {m.beta && <sup className="text-blue-600 font-semibold ml-1" style={{ fontSize: 12 }}>Beta</sup>}
             </h2>
             <p className="text-gray-600 mt-1" style={{ fontSize: 16 }}>{m.desc}</p>
           </div>
@@ -49,7 +49,7 @@ export default function HomeGrid({ modules, favs, userId }: { modules: ModuleDef
             >
               ★
             </button>
-            {m.newTab && <span title="Abre em nova aba" className="text-muted text-lg mt-2" aria-hidden="true">↗</span>}
+            {m.newTab && <span title="Abre em nova aba" className="text-slate-500 text-lg mt-2" aria-hidden="true">↗</span>}
           </div>
         </div>
       ))}
@@ -60,7 +60,7 @@ export default function HomeGrid({ modules, favs, userId }: { modules: ModuleDef
       rel="noreferrer"
       aria-label="Ajuda — Central de Atendimento"
       title="Ajuda — Central de Atendimento"
-      className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-magenta text-white flex items-center justify-center text-2xl font-bold shadow-xl hover:brightness-110"
+      className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-blue-600 text-white flex items-center justify-center text-2xl font-bold shadow-xl hover:bg-blue-700"
     >
       ?
     </a>
