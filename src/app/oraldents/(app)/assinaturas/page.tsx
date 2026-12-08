@@ -1,6 +1,34 @@
+"use client";
+import { useState } from "react";
+import SectionHeader from "@/components/SectionHeader";
+import VoltarButton from "@/components/VoltarButton";
+import BlockHub from "@/components/BlockHub";
+import CrudOverlay from "@/components/CrudOverlay";
 
-import ModulePageClient from "@/components/ModulePageClient";
-export const dynamic = "force-dynamic";
-const BLOCKS: string[] = ["Gestão de Documentos", "Configurações"];
-const CONFIGS = [{"block": "Gestão de Documentos", "model": "digitalSignatures", "columns": [{"key": "documentTitle", "label": "Documento"}, {"key": "signerName", "label": "Assinante"}, {"key": "status", "label": "Status"}], "createLabel": "Novo Documento", "fields": [{"key": "documentTitle", "label": "Documento"}, {"key": "signerName", "label": "Assinante"}, {"key": "status", "label": "Status"}]}, {"block": "Configurações", "model": "documentTemplates", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}], "createLabel": "Novo Modelo", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "content", "label": "Texto"}]}] as never;
-export default function Page() { return <ModulePageClient title="Assinaturas Digitais (Beta)" blocks={BLOCKS} configs={CONFIGS} intro="Controle e gerenciamento de Assinaturas de Documentos. Beta." />; }
+const BLOCKS = ["Gestão de Documentos", "Configurações"];
+const SIG_COLS = [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }];
+const SIG_FIELDS = [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }];
+const TPL_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }];
+const TPL_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }];
+
+export default function AssinaturasPage() {
+  const [active, setActive] = useState<string | null>(null);
+  const isTpl = active === "Configurações";
+  return (
+    <div>
+      <SectionHeader title="Assinaturas Digitais" icon="✍️" />
+      <BlockHub blocks={BLOCKS} onSelect={setActive} />
+      <VoltarButton />
+      {active && (
+        <CrudOverlay
+          title={active}
+          model={isTpl ? "documentTemplates" : "digitalSignatures"}
+          columns={isTpl ? TPL_COLS : SIG_COLS}
+          createLabel={isTpl ? "Novo Modelo" : "Novo Documento"}
+          fields={isTpl ? TPL_FIELDS : SIG_FIELDS}
+          onClose={() => setActive(null)}
+        />
+      )}
+    </div>
+  );
+}

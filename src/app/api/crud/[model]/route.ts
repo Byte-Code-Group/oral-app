@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUnitId } from "@/lib/auth";
 // Whitelist: model slug -> prisma delegate name + searchable fields
 const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: boolean }> = {
-  clients: { delegate: "client", search: ["name", "cpfCnpj", "email"], unitScoped: true },
+  clients: { delegate: "client", search: ["name", "cpfCnpj", "email", "phone"], unitScoped: true },
   leads: { delegate: "lead", search: ["name", "phone", "origin"], unitScoped: true },
   professionals: { delegate: "professional", search: ["name", "cro"], unitScoped: true },
   specialties: { delegate: "specialty", search: ["name"], unitScoped: false },
@@ -30,6 +30,7 @@ const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: b
   appointments: { delegate: "appointment", search: ["time", "status", "procedureName"], unitScoped: true },
   chairs: { delegate: "chair", search: ["name"], unitScoped: true },
   users: { delegate: "user", search: ["username", "displayName"], unitScoped: false },
+  units: { delegate: "unit", search: ["name"], unitScoped: false },
 };
 function delegateFor(model: string) {
   const cfg = MODELS[model];

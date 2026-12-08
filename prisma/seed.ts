@@ -147,6 +147,13 @@ async function main() {
   await prisma.messageTemplate.create({ data: { name: "Lembrete de consulta", content: "Olá! Lembramos sua consulta amanhã às {hora}.", context: "Agenda" } });
   await prisma.smsCampaign.create({ data: { name: "Campanha Dezembro 2026", message: "Promoção de avaliação gratuita em dezembro!", status: "Ativa" } });
   await prisma.invoice.create({ data: { number: "000001", clientName: "Maria Silva Exemplo", total: 1250, status: "Emitida", isBeta: true } });
+  // Boletos de exemplo para o Dashboard Financeiro (3 parcelas canceladas, estrutura do levantamento)
+  const boletos = [
+    { number: "BOL-001", clientName: "Cliente Exemplo", total: 123.68, installment: "1/3", dueDate: "2026-11-10", billing: "Dentalvidas" },
+    { number: "BOL-002", clientName: "Cliente Exemplo", total: 123.66, installment: "2/3", dueDate: "2026-12-10", billing: "Dentalvidas" },
+    { number: "BOL-003", clientName: "Cliente Exemplo", total: 123.66, installment: "3/3", dueDate: "2027-01-10", billing: "Dentalvidas" },
+  ];
+  for (const b of boletos) await prisma.invoice.create({ data: { number: b.number, clientName: b.clientName, total: b.total, status: "Cancelado", isBeta: false, installment: b.installment, dueDate: new Date(`${b.dueDate}T00:00:00`), billing: b.billing } });
   console.log("Seed concluído: gestao / Admin@123, 4 unidades, clientes, agenda, financeiro, NPS, BI e PdV.");
 }
 main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });

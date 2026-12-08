@@ -1,34 +1,61 @@
-
 "use client";
 import { useState } from "react";
+import SectionHeader from "@/components/SectionHeader";
+import VoltarButton from "@/components/VoltarButton";
+import BlockHub from "@/components/BlockHub";
+import ReportView from "@/components/ReportView";
+
 const TABS: Record<string, string[]> = {
   "Captação": ["Controle Leads", "Beeviral"],
-  "Agendamentos": ["Taxa de Faltas", "Agendamentos", "Agendamentos Bot", "Horas Marcadas", "Agendamentos Bot", "Atendimento", "Clientes Retornando", "Clientes Novos", "Origem do Cliente", "Motivos de Falta"],
-  "Orç/Tratamentos": ["Orçamentos", "Tratamentos", "Relatório de Vendas", "Venda de Produtos", "Procedimentos Realizados", "Procedimentos Agendados", "Assinaturas Orto", "Cancelamentos de Orto", "Acompanhamento Orto", "Assinaturas Prótese", "Assinaturas Implante", "Orçamentos por Profissional", "Orçamentos por Conveniados", "Radiografias", "Radiografias", "Procedimentos Realizados por Profissional", "Conversão de Orçamentos", "Desistências", "Orçamentos Abertos"],
-  "Financeiro": ["Fechamento Mensal", "Relatório Financeiro", "Fluxo de Caixa", "Contas a Receber", "Contas a Pagar", "Recebimentos por Procedimento", "Recebimentos por Profissional", "Lançamentos por Conta", "Contas a Receber por Cliente", "Contas a Pagar por Fornecedor", "Recebimentos por Forma de Pagamento", "Recebimentos por Dia", "Saldo por Cliente", "Contas a Receber por Mês", "Recebimentos por Cliente", "Relatório DRE"],
-  "Telefonia/SMS": ["Campanha SMS"],
-  "SMS": ["Campanha SMS"],
-  "Autorizações": ["Em Aberto", "Autorizadas"],
+  "Agendamentos": ["Marcação Cliente", "Efetivações Agendamento CRC", "Localizar Agendamento", "Novos Clientes", "Clientes Sem Agenda", "Tempo Atendimento", "Agendamentos CRC", "Radiografias Não Realizadas", "Agendamentos Confirmados Pelo Bot", "Agendamentos Confirmados Pelo Bot"],
+  "Orç/Tratamentos": ["Comparativo Tabelas", "Tratamentos Ativos", "Indicações", "Controle Índices", "Clientes Cadastrados", "Tratamentos Concluídos", "Controle Retornos", "Radiografias Não Realizadas", "Radiografias Não Realizadas", "Procedimentos Genéricos", "Controle Efetivações", "Orçamentos Especialidade", "Consolidado do Dia", "Gastos Protéticos", "Gastos Radiológicos", "Projeto Escola Empresa", "Indicações Dentistas", "Finalização Automática Tratamentos", "Aniversário Clientes"],
+  "Financeiro": ["Painel Lucro Anual", "Fatura Versus Despesas Franqueadora", "Clientes em Débito", "Consolidado do Dia", "Controle Débito", "Fatura Versus Despesas", "Venda Contratos O D C", "Centro Custos", "Controle Cancelamentos", "Cartão Fidelidade", "Previsão Créditos", "Cobranças Vencidas", "Controle Cheque Sem Fundo", "Venda Contrato Oralvidas", "Cobranças Dentalvidas por Motivo de Rejeição", "Nota Negócios Dentalvidas"],
+  "Telefonia/SMS": ["Telefones Inválidos"],
+  "SMS": ["Relatório S M S Completo"],
+  "Autorizações": ["Autorização Ações Sócio", "Usuários Ativos"],
   "Estoque": ["Cadastro Produto"],
 };
+
+const MODEL_BY_TAB: Record<string, string> = {
+  "Captação": "leads",
+  "Agendamentos": "appointments",
+  "Orç/Tratamentos": "clients",
+  "Financeiro": "financialTransactions",
+  "Telefonia/SMS": "smsCampaigns",
+  "SMS": "smsCampaigns",
+  "Autorizações": "users",
+  "Estoque": "stockProducts",
+};
+
 export default function RelatoriosPage() {
   const [tab, setTab] = useState("Captação");
   const [block, setBlock] = useState<string | null>(null);
-  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
-  const [done, setDone] = useState(false);
-  async function gerar() {
-    const r = await fetch(`/api/crud/financialTransactions?page=1`); const j = await r.json().catch(() => ({ rows: [] }));
-    setRows(j.rows || []); setDone(true);
-  }
+
   return (
-    <div className="bg-white rounded-lg p-6 min-h-[70vh]">
-      <div className="flex justify-between items-center"><h1 className="text-2xl text-primary">Relatórios</h1><a href="/oraldents/inicio" className="btn-ghost text-sm">Voltar para o Menu Inicial</a></div>
-      <div className="flex gap-4 mt-4 border-b flex-wrap">{Object.keys(TABS).map((k) => (<button key={k} onClick={() => { setTab(k); setBlock(null); setDone(false); }} className={tab === k ? "pb-2 border-b-2 border-magenta text-primary font-semibold" : "pb-2 text-muted"}>{k}</button>))}</div>
-      {block ? (<div className="mt-4"><button className="btn-ghost mb-4" onClick={() => setBlock(null)}>← Voltar</button><h2 className="text-lg text-primary mb-3">{block}</h2>
-        <div className="flex gap-2 flex-wrap"><input type="date" defaultValue="2026-12-01" className="input-box !w-40" /><input type="date" defaultValue="2026-12-31" className="input-box !w-40" /><button className="btn-primary" onClick={gerar}>Gerar Relatório</button><button className="btn-ghost" onClick={() => { const csv = "descricao;valor;status\n" + rows.map((r) => `${r.description};${r.amount};${r.status}`).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `${block}.csv`; a.click(); }}>Exportar CSV</button></div>
-        {!done ? <p className="text-muted mt-4">Selecione o período e clique em Gerar Relatório.</p> : rows.length === 0 ? <p className="text-muted mt-4">Nenhum item encontrado</p> : (<table className="w-full text-sm mt-4"><thead className="table-head"><tr><th>Descrição</th><th>Valor</th><th>Status</th></tr></thead><tbody>{rows.map((r, i) => (<tr key={i} className="border-b"><td className="px-3 py-2">{String(r.description ?? "")}</td><td className="px-3 py-2">{String(r.amount ?? "")}</td><td className="px-3 py-2">{String(r.status ?? "")}</td></tr>))}</tbody></table>)}
-      </div>)
-      : (<div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{TABS[tab].map((b, i) => (<button key={`${b}-${i}`} onClick={() => setBlock(b)} className="card p-5 text-left hover:border-magenta"><span className="text-primary">{b}</span></button>))}</div>)}
+    <div>
+      <SectionHeader title="Relatórios" icon="📊" />
+      <div className="flex gap-2 flex-wrap">
+        {Object.keys(TABS).map((k) => (
+          <button key={k} onClick={() => { setTab(k); setBlock(null); }}
+            className="px-4 font-semibold"
+            style={{ height: 40, borderRadius: 12, background: tab === k ? "#050B41" : "#EDEDED", color: tab === k ? "#fff" : "#6b7280" }}>
+            {k}
+          </button>
+        ))}
+      </div>
+      {block ? (
+        <div className="mt-6">
+          <button className="btn-ghost mb-5" onClick={() => setBlock(null)}>← Voltar</button>
+          <h2 className="text-lg text-navy font-bold mb-5">{block}</h2>
+          <ReportView block={block} model={MODEL_BY_TAB[tab]} />
+          <VoltarButton />
+        </div>
+      ) : (
+        <div className="mt-6">
+          <BlockHub blocks={TABS[tab]} onSelect={setBlock} />
+          <VoltarButton />
+        </div>
+      )}
     </div>
   );
 }

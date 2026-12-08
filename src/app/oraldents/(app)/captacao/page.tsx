@@ -1,6 +1,124 @@
+"use client";
+import { useState } from "react";
+import SectionHeader from "@/components/SectionHeader";
+import VoltarButton from "@/components/VoltarButton";
+import BlockHub from "@/components/BlockHub";
 
-import ModulePageClient from "@/components/ModulePageClient";
-export const dynamic = "force-dynamic";
-const BLOCKS: string[] = ["Cadastro Leads", "Painel Controle de Leads"];
-const CONFIGS = [{"block": "Cadastro Leads", "model": "leads", "columns": [{"key": "name", "label": "Nome"}, {"key": "phone", "label": "Telefone"}, {"key": "origin", "label": "Origem"}, {"key": "status", "label": "Status"}], "createLabel": "Novo Lead", "fields": [{"key": "name", "label": "Nome"}, {"key": "phone", "label": "Telefone"}, {"key": "origin", "label": "Origem"}, {"key": "interest", "label": "Interesse"}, {"key": "status", "label": "Status"}, {"key": "notes", "label": "Observações"}]}, {"block": "Painel Controle de Leads", "model": "leads", "columns": [{"key": "name", "label": "Nome"}, {"key": "phone", "label": "Telefone"}, {"key": "origin", "label": "Origem"}, {"key": "status", "label": "Status"}], "createLabel": "Novo Lead", "fields": [{"key": "name", "label": "Nome"}, {"key": "phone", "label": "Telefone"}, {"key": "origin", "label": "Origem"}, {"key": "interest", "label": "Interesse"}, {"key": "status", "label": "Status"}, {"key": "notes", "label": "Observações"}], "note": "Funil por status, contagem por origem e por unidade."}] as never;
-export default function Page() { return <ModulePageClient title="Captação" blocks={BLOCKS} configs={CONFIGS} intro="Gestão de captação e leads comerciais." />; }
+const BLOCKS = ["Cadastrar Leads Redes Sociais", "Cadastrar Leads Comércio"];
+const ORIGENS = ["3S", "Facebook", "Google", "Indicação (Cap. Interna)", "Instagram", "Panfletagem", "Parceria (Urna)", "Projeto empresa (Convênio)", "Projeto Escola", "Site", "W3V"];
+const TRATAMENTOS = ["Selecione", "Clínica Geral", "Implantodontia", "Ortodontia", "Prótese"];
+const FILIAIS = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
+
+function LeadForm({ onClose }: { onClose: () => void }) {
+  const [qtd, setQtd] = useState(1);
+  const [tratamento, setTratamento] = useState("Selecione");
+  const [origem, setOrigem] = useState("3S");
+  const [campanha, setCampanha] = useState("");
+  const [filial, setFilial] = useState("OralDents - Arcos");
+  const [patients, setPatients] = useState([{ name: "", phone: "", phone2: "" }]);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  function setQtdN(n: number) {
+    setQtd(n);
+    setPatients((ps) => {
+      const next = [...ps];
+      while (next.length < n) next.push({ name: "", phone: "", phone2: "" });
+      return next.slice(0, n);
+    });
+  }
+  function setPatient(i: number, k: "name" | "phone" | "phone2", v: string) {
+    setPatients((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
+  }
+
+  async function enviar() {
+    const valid = patients.filter((p) => p.name.trim());
+    if (valid.length === 0) { setMsg("Informe ao menos o nome de um paciente."); return; }
+    setSaving(true);
+    try {
+      for (const p of valid) {
+        await fetch("/api/crud/leads", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: p.name, phone: p.phone, origin: origem, interest: tratamento === "Selecione" ? "" : tratamento, status: "Novo", notes: `Campanha: ${campanha} | Filial: ${filial} | Tel2: ${p.phone2}` }),
+        });
+      }
+      setMsg(`${valid.length} lead(s) cadastrado(s) com sucesso.`);
+      setTimeout(onClose, 1200);
+    } catch { setMsg("Não foi possível salvar. Tente novamente."); }
+    setSaving(false);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 overflow-auto">
+      <div className="bg-white rounded-lg w-full max-w-[1240px] my-6 p-6 relative border border-primary">
+        <button onClick={onClose} aria-label="Fechar" className="absolute top-4 right-5 text-sm"><span className="text-gray-800 text-lg leading-none">✕</span> <span className="text-red-600">Fechar</span></button>
+        <h2 className="text-xl text-navy font-semibold">Cadastro Leads</h2>
+        <div className="flex gap-4 flex-wrap items-end mt-5">
+          <label className="text-xs font-bold">QTD Telefones:
+            <select className="input-box !w-24 mt-1" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
+              {Array.from({ length: 100 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-bold">Tipo Tratamento:
+            <select className="input-box !w-56 mt-1" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
+              {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="mt-6 space-y-5">
+          {patients.slice(0, 10).map((p, i) => (
+            <div key={i} className="grid md:grid-cols-6 gap-3 items-end">
+              <label className="text-xs font-bold md:col-span-1">Nome Paciente {i + 1}:
+                <input className="input-box mt-1" value={p.name} onChange={(e) => setPatient(i, "name", e.target.value)} />
+              </label>
+              <label className="text-xs font-bold">Origem:
+                <select className="input-box mt-1" value={origem} onChange={(e) => setOrigem(e.target.value)}>
+                  {ORIGENS.map((o) => <option key={o}>{o}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-bold">Campanha:
+                <input className="input-box mt-1" value={campanha} onChange={(e) => setCampanha(e.target.value)} />
+              </label>
+              <label className="text-xs font-bold">Tipo Tratamento:
+                <select className="input-box mt-1" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
+                  {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-bold">Telefone:
+                <input className="input-box mt-1" value={p.phone} onChange={(e) => setPatient(i, "phone", e.target.value)} />
+              </label>
+              <label className="text-xs font-bold">Telefone 2:
+                <input className="input-box mt-1" value={p.phone2} onChange={(e) => setPatient(i, "phone2", e.target.value)} />
+              </label>
+            </div>
+          ))}
+          {qtd > 10 && <p className="text-xs text-muted">Exibindo 10 de {qtd} telefones.</p>}
+          <label className="text-xs font-bold block">Filial:
+            <select className="input-box !w-64 mt-1" value={filial} onChange={(e) => setFilial(e.target.value)}>
+              {FILIAIS.map((f) => <option key={f}>{f}</option>)}
+            </select>
+          </label>
+        </div>
+        {msg && <p className="text-sm text-primary mt-4">{msg}</p>}
+        <div className="mt-6">
+          <button onClick={enviar} disabled={saving} className="px-8 h-11 rounded-md bg-gray-400 text-white font-semibold disabled:opacity-60">
+            {saving ? "Enviando..." : "Enviar"}
+          </button>
+        </div>
+        <div className="text-right text-xs text-muted mt-4">4096kb | 0.0s</div>
+      </div>
+    </div>
+  );
+}
+
+export default function CaptacaoPage() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <SectionHeader title="Captação" icon="🎯" />
+      <BlockHub blocks={BLOCKS} onSelect={() => setOpen(true)} />
+      <VoltarButton />
+      {open && <LeadForm onClose={() => setOpen(false)} />}
+    </div>
+  );
+}

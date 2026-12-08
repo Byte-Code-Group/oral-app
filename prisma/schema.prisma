@@ -108,6 +108,45 @@ model Client {
   agreement String?
   origin String?
   notes String?
+  lastName String?
+  nationality String?
+  informCpf Boolean?
+  docCountry String?
+  docType String?
+  document String?
+  gender String?
+  children String?
+  motherName String?
+  fatherName String?
+  referralType String?
+  referredBy String?
+  paymentDay String?
+  worksWith String?
+  countryCode1 String?
+  phone2 String?
+  countryCode2 String?
+  informEmail Boolean?
+  maritalStatus String?
+  spouseName String?
+  spouseCpf String?
+  spousePhone String?
+  profession String?
+  workplace String?
+  workHours String?
+  guardianName String?
+  guardianBirthDate DateTime?
+  guardianRelation String?
+  guardianCpf String?
+  guardianPhone String?
+  guardianEmail String?
+  guardianCep String?
+  guardianState String?
+  guardianCity String?
+  guardianDistrict String?
+  guardianStreet String?
+  guardianNumber String?
+  guardianComplement String?
+  guardianActive Boolean?
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
   appointments Appointment[]
@@ -423,6 +462,10 @@ model Invoice {
   total Decimal @default(0)
   status String @default("Emitida")
   isBeta Boolean @default(true)
+  installment String?
+  dueDate DateTime?
+  paidDate DateTime?
+  billing String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

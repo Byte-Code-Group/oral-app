@@ -1,6 +1,50 @@
+"use client";
+import { useState } from "react";
+import SectionHeader from "@/components/SectionHeader";
+import VoltarButton from "@/components/VoltarButton";
+import BlockHub from "@/components/BlockHub";
+import CrudOverlay from "@/components/CrudOverlay";
+import PatientSearchModal from "@/components/PatientSearchModal";
+import NovoClienteForm, { type ClientRow } from "@/components/NovoClienteForm";
 
-import ModulePageClient from "@/components/ModulePageClient";
-export const dynamic = "force-dynamic";
-const BLOCKS: string[] = ["Atestados", "Receitas", "Imprime Documentos", "Anexar Documentos", "Contratos Franqueados"];
-const CONFIGS = [{"block": "Atestados", "model": "documents", "columns": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}], "createLabel": "Novo Documento", "fields": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "content", "label": "Conteúdo"}, {"key": "fileName", "label": "Arquivo"}], "note": "Atestados e Receitas usam o fluxo de busca de cliente; Imprime Documentos usa modelos com editor de texto; Anexar Documentos vincula arquivos a um cliente."}, {"block": "Receitas", "model": "documents", "columns": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}], "createLabel": "Novo Documento", "fields": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "content", "label": "Conteúdo"}, {"key": "fileName", "label": "Arquivo"}], "note": "Atestados e Receitas usam o fluxo de busca de cliente; Imprime Documentos usa modelos com editor de texto; Anexar Documentos vincula arquivos a um cliente."}, {"block": "Imprime Documentos", "model": "documents", "columns": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}], "createLabel": "Novo Documento", "fields": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "content", "label": "Conteúdo"}, {"key": "fileName", "label": "Arquivo"}], "note": "Atestados e Receitas usam o fluxo de busca de cliente; Imprime Documentos usa modelos com editor de texto; Anexar Documentos vincula arquivos a um cliente."}, {"block": "Anexar Documentos", "model": "documents", "columns": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}], "createLabel": "Novo Documento", "fields": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "content", "label": "Conteúdo"}, {"key": "fileName", "label": "Arquivo"}], "note": "Atestados e Receitas usam o fluxo de busca de cliente; Imprime Documentos usa modelos com editor de texto; Anexar Documentos vincula arquivos a um cliente."}, {"block": "Contratos Franqueados", "model": "documents", "columns": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}], "createLabel": "Novo Documento", "fields": [{"key": "title", "label": "Título"}, {"key": "kind", "label": "Tipo"}, {"key": "content", "label": "Conteúdo"}, {"key": "fileName", "label": "Arquivo"}], "note": "Atestados e Receitas usam o fluxo de busca de cliente; Imprime Documentos usa modelos com editor de texto; Anexar Documentos vincula arquivos a um cliente."}] as never;
-export default function Page() { return <ModulePageClient title="Documentos" blocks={BLOCKS} configs={CONFIGS} intro="Atestados, receitas, imprimir documentos e editor de textos." />; }
+const BLOCKS = ["Atestados", "Receitas", "Imprime Documentos", "Anexar Documentos", "Contratos Franqueados"];
+const DOC_COLS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }];
+const DOC_FIELDS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }, { key: "fileName", label: "Arquivo" }];
+
+export default function DocumentosPage() {
+  const [active, setActive] = useState<string | null>(null);
+  const [ficha, setFicha] = useState<ClientRow | null>(null);
+
+  return (
+    <div>
+      <SectionHeader title="Documentos" icon="📄" />
+      <BlockHub blocks={BLOCKS} onSelect={setActive} />
+      <VoltarButton />
+
+      {active === "Atestados" && (
+        <PatientSearchModal
+          onClose={() => setActive(null)}
+          onSelect={(c) => { setActive(null); setFicha(c); }}
+        />
+      )}
+      {active && active !== "Atestados" && (
+        <CrudOverlay
+          title={active}
+          model="documents"
+          columns={DOC_COLS}
+          createLabel="Novo Documento"
+          fields={DOC_FIELDS}
+          onClose={() => setActive(null)}
+        />
+      )}
+      {ficha && (
+        <NovoClienteForm
+          initial={ficha}
+          userName="Gestao"
+          onClose={() => setFicha(null)}
+          onSaved={() => setFicha(null)}
+        />
+      )}
+    </div>
+  );
+}

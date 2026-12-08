@@ -1,43 +1,72 @@
-
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ModuleDef } from "@/lib/modules";
+
+const ICONS: Record<string, string> = {
+  clientes: "👥", agenda: "📅", documentos: "📄", convenio: "🤝", financeiro: "💰",
+  configuracoes: "⚙️", relatorios: "📊", captacao: "🎯", desempenho: "📈", nps: "⭐",
+  bi: "📉", estoque: "📦", nfe: "🧾", "painel-atendimento": "🖥️", crm: "💼", assinaturas: "✍️",
+};
+
 export default function HomeGrid({ modules, favs, userId }: { modules: ModuleDef[]; favs: string[]; userId: string | null }) {
   const [favorites, setFavorites] = useState<string[]>(favs);
-  const [openModule, setOpenModule] = useState<ModuleDef | null>(null);
+  const router = useRouter();
+
   async function toggleFav(slug: string) {
     const next = favorites.includes(slug) ? favorites.filter((f) => f !== slug) : [...favorites, slug];
     setFavorites(next);
     if (userId) await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ module: slug, favorite: next.includes(slug) }) });
   }
+
+  function openModule(m: ModuleDef) {
+    if (m.href) window.open(m.href, "_blank", "noopener");
+    else router.push(`/oraldents/${m.slug}`);
+  }
+
   return (<>
-    <div className="grid md:grid-cols-2 gap-4 mt-4">
+    <div className="grid md:grid-cols-2 gap-5 mt-5">
       {modules.map((m) => (
-        <div key={m.slug} className="card p-5 flex gap-4">
-          <div className="w-12 h-12 rounded-full bg-magenta/10 text-magenta flex items-center justify-center text-2xl shrink-0">{m.name.charAt(0)}</div>
-          <div className="flex-1">
-            <div className="flex items-center gap-2"><h2 className="text-lg text-primary">{m.name}</h2>{m.newTab && <span title="Abrir nova aba" className="text-muted text-sm">↗</span>}</div>
-            <p className="text-sm text-muted">{m.desc}</p>
-            <div className="flex gap-2 mt-3">
-              {m.href ? <a href={m.href} target="_blank" rel="noreferrer" className="btn-primary text-sm">Abrir</a>
-              : m.slug === "agenda" ? <Link href="/oraldents/agenda" className="btn-primary text-sm">Abrir</Link>
-              : <button className="btn-primary text-sm" onClick={() => setOpenModule(m)}>Abrir</button>}
-              <button onClick={() => toggleFav(m.slug)} aria-label={`Favoritar sessão: ${m.name}`} title={`Favoritar sessão: ${m.name}`} className={favorites.includes(m.slug) ? "text-yellow-500 text-xl" : "text-gray-400 text-xl"}>★</button>
-            </div>
+        <div
+          key={m.slug}
+          role="button"
+          tabIndex={0}
+          onClick={() => openModule(m)}
+          onKeyDown={(e) => { if (e.key === "Enter") openModule(m); }}
+          className="bg-white rounded-lg border border-transparent p-5 flex gap-4 cursor-pointer hover:bg-lavender hover:border-primary transition-colors"
+          style={{ minHeight: 105 }}
+        >
+          <div className="w-[35px] h-[35px] flex items-center justify-center text-[30px] leading-none shrink-0 mt-1" aria-hidden="true">{ICONS[m.slug] ?? "▦"}</div>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-navy font-normal" style={{ fontSize: 20 }}>
+              {m.name}
+              {m.beta && <sup className="text-magenta font-semibold ml-1" style={{ fontSize: 12 }}>Beta</sup>}
+            </h2>
+            <p className="text-gray-600 mt-1" style={{ fontSize: 16 }}>{m.desc}</p>
+          </div>
+          <div className="flex flex-col items-end shrink-0">
+            <button
+              onClick={(e) => { e.stopPropagation(); toggleFav(m.slug); }}
+              aria-label={`Favoritar sessão: ${m.name}`}
+              title={`Favoritar sessão: ${m.name}`}
+              className={favorites.includes(m.slug) ? "text-yellow-500 text-[25px] leading-none" : "text-gray-300 text-[25px] leading-none"}
+            >
+              ★
+            </button>
+            {m.newTab && <span title="Abre em nova aba" className="text-muted text-lg mt-2" aria-hidden="true">↗</span>}
           </div>
         </div>
       ))}
     </div>
-    {openModule && (
-      <div className="fixed inset-0 bg-black/40 z-50 flex items-start justify-center p-4 overflow-auto">
-        <div className="bg-white rounded-lg w-full max-w-3xl p-6 mt-10">
-          <div className="flex justify-between items-center"><h2 className="text-xl text-primary">{openModule.name}</h2><button className="btn-ghost" onClick={() => setOpenModule(null)}>Voltar para o Menu Inicial</button></div>
-          <p className="text-muted mt-2">{openModule.desc}</p>
-          <p className="mt-4 text-sm">Use a página do módulo para ver todos os blocos e o CRUD completo.</p>
-          <a href={`/oraldents/${openModule.slug}`} className="btn-primary inline-block mt-4">Ir para {openModule.name}</a>
-        </div>
-      </div>
-    )}
+    <a
+      href="https://centraldofranqueado.com.br/"
+      target="_blank"
+      rel="noreferrer"
+      aria-label="Ajuda — Central de Atendimento"
+      title="Ajuda — Central de Atendimento"
+      className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-magenta text-white flex items-center justify-center text-2xl font-bold shadow-xl hover:brightness-110"
+    >
+      ?
+    </a>
   </>);
 }

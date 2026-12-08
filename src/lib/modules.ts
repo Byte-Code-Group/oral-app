@@ -1,5 +1,5 @@
 
-export type ModuleDef = { slug: string; name: string; desc: string; newTab?: boolean; href?: string };
+export type ModuleDef = { slug: string; name: string; desc: string; newTab?: boolean; href?: string; beta?: boolean };
 export const MODULES: ModuleDef[] = [
   { slug: "clientes", name: "Clientes", desc: "Cadastro, visualização ou alteração de dados pessoais de clientes." },
   { slug: "agenda", name: "Agenda", desc: "Agenda do dia e agenda de clientes.", newTab: true, href: "/oraldents/agenda" },
@@ -13,13 +13,13 @@ export const MODULES: ModuleDef[] = [
   { slug: "nps", name: "NPS", desc: "Pesquisa de satisfação e net promoter score.", newTab: true, href: "/nps/login" },
   { slug: "bi", name: "BI", desc: "Indicadores e painéis de business intelligence.", newTab: true, href: "/bi/pages/login" },
   { slug: "estoque", name: "Estoque", desc: "Controle de produtos, fornecedores e movimentações de estoque." },
-  { slug: "nfe", name: "Emissão de NF-e (Beta)", desc: "Notas fiscais para venda de produtos e serviços." },
+  { slug: "nfe", name: "Emissão de NF-e", desc: "Notas fiscais para venda de produtos e serviços.", beta: true },
   { slug: "painel-atendimento", name: "Painel Atendimento", desc: "Painel de acompanhamento de atendimentos em tempo real.", newTab: true, href: "/pdv/login" },
-  { slug: "crm", name: "CRM (Beta)", desc: "Gestão de relacionamento com clientes e funil comercial." },
-  { slug: "assinaturas", name: "Assinaturas Digitais (Beta)", desc: "Controle e gerenciamento de Assinaturas de Documentos." },
+  { slug: "crm", name: "CRM", desc: "Gestão de relacionamento com clientes e funil comercial.", beta: true },
+  { slug: "assinaturas", name: "Assinaturas Digitais", desc: "Controle e gerenciamento de Assinaturas de Documentos.", beta: true },
 ];
-export const CONVENIO_BLOCKS = ["Dentalvidas Acompanhamento","Dentalvidas Cadastro","Dentalvidas Cobrança","Dentalvidas Exportar","Oralvidas Acompanhamento","Oralvidas Cadastro","Oralvidas Cobrança","Oralvidas Exportar","Bpa (SIA) Cadastro","Bpa (SIA) Gerar Bpa","Bpa (SIA) Exportar","P.A. Dentalvidas Acompanhamento","P.A. Dentalvidas Cadastro","P.A. Dentalvidas Exportar"];
-export const FINANCEIRO_BLOCKS = ["Dashboard Financeiro","Transações","Faturar Atendimento","Prestação de Contas","Saldo por Cliente","Lançamento de Contas","Contas a Pagar","Contas a Receber","Recebimento de Assinatura","Cadastro de Contas","Cadastro de Despesas","Cadastro de Receitas","Saldo de Cartão","Parcelamento de Parcelas","Parcelas a Vencer"];
+export const CONVENIO_BLOCKS = ["Convênios Receber","Convênios Planos","Contrato Oralvidas","Venda Contrato Oralvidas","Mensalidades Dentalvidas","Tratamentos Dentalvidas","Tratamentos Orto Dentalvidas","Relatório Recebimentos Dentalvidas","Relatório Pagamentos Dentalvidas","Relatório Geral Dentalvidas","Relatório Recebimento Mensalidades Dentalvidas Clinica","Prospecção Dentalvidas","Relatório Limpeza Bonificada Dentalvidas","Indicadores Plano Dentalvidas"];
+export const FINANCEIRO_BLOCKS = ["Conta Corrente Clinica","Conta Corrente Crédito Cliente","Conta Corrente Cliente","Conta Corrente Prestador","Pagamento Premiação","Cobranças Recorrência","Vendas Pag Todos","Cartão Fidelidade","Cobranças","Mensalidade Contrato Oralvidas","Cobranças Dentalvidas","Cobranças Dentalvidas Pacientes Não Cobrados","Recebimento Mensalidade Dentalvidas","Boletos","Dashboard Financeiro"];
 export const ESTOQUE_BLOCKS = ["Controle Estoque","Cadastro Produto","Movimentação Estoque","Cadastro Fornecedor","Cadastro Fabricante","Estoque mínimo"];
 export const NFE_BLOCKS = ["Configurações","Notas Fiscais","Produto/Serviço","Clientes/Fornecedores"];
 export const CRM_BLOCKS = ["Dashboard","Cadastro Leads","Painéis"];

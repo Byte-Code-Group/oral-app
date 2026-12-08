@@ -1,6 +1,109 @@
+"use client";
+import { useState } from "react";
+import { CONVENIO_BLOCKS } from "@/lib/modules";
+import SectionHeader from "@/components/SectionHeader";
+import VoltarButton from "@/components/VoltarButton";
+import BlockHub from "@/components/BlockHub";
+import LegacyOverlay from "@/components/LegacyOverlay";
+import CrudOverlay from "@/components/CrudOverlay";
 
-import ModulePageClient from "@/components/ModulePageClient";
-export const dynamic = "force-dynamic";
-const BLOCKS: string[] = ["Dentalvidas Acompanhamento", "Dentalvidas Cadastro", "Dentalvidas Cobrança", "Dentalvidas Exportar", "Oralvidas Acompanhamento", "Oralvidas Cadastro", "Oralvidas Cobrança", "Oralvidas Exportar", "Bpa (SIA) Cadastro", "Bpa (SIA) Gerar Bpa", "Bpa (SIA) Exportar", "P.A. Dentalvidas Acompanhamento", "P.A. Dentalvidas Cadastro", "P.A. Dentalvidas Exportar"];
-const CONFIGS = [{"block": "Dentalvidas Acompanhamento", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Dentalvidas Cadastro", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Dentalvidas Cobrança", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Dentalvidas Exportar", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Oralvidas Acompanhamento", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Oralvidas Cadastro", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Oralvidas Cobrança", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Oralvidas Exportar", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Bpa (SIA) Cadastro", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Bpa (SIA) Gerar Bpa", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "Bpa (SIA) Exportar", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "P.A. Dentalvidas Acompanhamento", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "P.A. Dentalvidas Cadastro", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}, {"block": "P.A. Dentalvidas Exportar", "model": "agreements", "columns": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor"}], "createLabel": "Novo Convênio", "fields": [{"key": "name", "label": "Nome"}, {"key": "kind", "label": "Tipo"}, {"key": "status", "label": "Status"}, {"key": "value", "label": "Valor", "type": "number"}], "note": "Acompanhamento mostra guias/lotes e status; Cadastro é o CRUD; Cobrança mostra valores a receber; Exportar gera CSV; Gerar Bpa gera o lote BPA/SIA."}] as never;
-export default function Page() { return <ModulePageClient title="Convênio" blocks={BLOCKS} configs={CONFIGS} intro="Convênios a receber e planos." />; }
+const AGR_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor" }];
+const AGR_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor", type: "number" }];
+
+const RECEBER_TABS = ["Atualizar", "Tratamentos à Enviar", "Manutenções à Enviar", "Parcelas de Convênio"];
+
+type AgrRow = { id: string; name: string; kind: string; status: string; value: unknown };
+
+function ConveniosReceber({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState("Atualizar");
+  const [rows, setRows] = useState<AgrRow[]>([]);
+  const [done, setDone] = useState(false);
+  const [selAllReceber, setSelAllReceber] = useState(false);
+  const [selAllCancelar, setSelAllCancelar] = useState(false);
+
+  async function filtrar() {
+    const r = await fetch("/api/crud/agreements?q=&page=1");
+    const j = await r.json().catch(() => ({ rows: [] }));
+    setRows(j.rows || []);
+    setDone(true);
+  }
+
+  return (
+    <LegacyOverlay title="Convênios Receber" onClose={onClose} seconds="5.0s">
+      <div className="flex gap-6 border-b flex-wrap">
+        {RECEBER_TABS.map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={tab === t ? "pb-2 border-b-2 border-primary text-primary font-semibold" : "pb-2 text-muted"}>{t}</button>
+        ))}
+      </div>
+      <div className="flex gap-3 flex-wrap items-end mt-4 text-xs">
+        <label className="font-bold">Início <input defaultValue="08/11/2026" className="input-box !w-28 font-normal" /></label>
+        <label className="font-bold">Fim <input defaultValue="08/12/2026" className="input-box !w-28 font-normal" /></label>
+        <label className="font-bold">Convênio <select className="input-box !w-28 font-normal"><option>Todos</option><option>Dentalvidas</option><option>Oralvidas</option></select></label>
+        <label className="font-bold">Tp Tratamento <select className="input-box !w-32 font-normal"><option>Todos</option><option>Clínica Geral</option><option>Ortodontia</option></select></label>
+        <label className="font-bold">Filial <select className="input-box !w-44 font-normal"><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option></select></label>
+        <label className="font-bold">Paciente <select className="input-box !w-28 font-normal"><option>Todos</option></select></label>
+        <label className="font-bold">Data Ação <input defaultValue="08/12/2026" className="input-box !w-28 font-normal" /></label>
+        <button className="btn-primary text-sm" onClick={filtrar}>Filtrar</button>
+      </div>
+      <div className="flex gap-6 mt-4 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={selAllReceber} onChange={(e) => setSelAllReceber(e.target.checked)} /> Seleciona Todos a Receber</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={selAllCancelar} onChange={(e) => setSelAllCancelar(e.target.checked)} /> Seleciona Todos a Cancelar</label>
+      </div>
+      {!done ? (
+        <p className="text-muted text-center py-10">Aplique os filtros e clique em Filtrar.</p>
+      ) : rows.length === 0 ? (
+        <p className="text-muted text-center py-10">Nenhum registro encontrado no período.</p>
+      ) : (
+        <div className="overflow-x-auto mt-4">
+          <table className="w-full text-sm">
+            <thead className="table-head"><tr>
+              <th>Receber</th><th>Unidade</th><th>Envio</th><th>Convênio</th><th>Tp Tratamento</th>
+              <th>Paciente/Tratamento/Tipo</th><th>Inter./Região</th><th>Valor Proc.</th><th>Receber Pac</th>
+              <th>Receber Convênio</th><th>Glosa</th><th>Tipo</th>
+            </tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-b">
+                  <td className="px-3 py-2"><input type="checkbox" checked={selAllReceber} readOnly /></td>
+                  <td className="px-3 py-2">OralDents - Arcos</td>
+                  <td className="px-3 py-2">—</td>
+                  <td className="px-3 py-2">{r.name}</td>
+                  <td className="px-3 py-2">{r.kind}</td>
+                  <td className="px-3 py-2">—</td>
+                  <td className="px-3 py-2">—</td>
+                  <td className="px-3 py-2">{String(r.value ?? "0")}</td>
+                  <td className="px-3 py-2">—</td>
+                  <td className="px-3 py-2">{String(r.value ?? "0")}</td>
+                  <td className="px-3 py-2">—</td>
+                  <td className="px-3 py-2">{r.kind}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </LegacyOverlay>
+  );
+}
+
+export default function ConvenioPage() {
+  const [active, setActive] = useState<string | null>(null);
+  return (
+    <div>
+      <SectionHeader title="Convênio" icon="🤝" />
+      <BlockHub blocks={CONVENIO_BLOCKS} onSelect={setActive} />
+      <VoltarButton />
+      {active === "Convênios Receber" && <ConveniosReceber onClose={() => setActive(null)} />}
+      {active && active !== "Convênios Receber" && (
+        <CrudOverlay
+          title={active}
+          model="agreements"
+          columns={AGR_COLS}
+          createLabel="Novo Convênio"
+          fields={AGR_FIELDS}
+          onClose={() => setActive(null)}
+        />
+      )}
+    </div>
+  );
+}

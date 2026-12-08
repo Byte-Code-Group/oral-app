@@ -10,7 +10,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen">
       <Sidebar unitName={unit?.name ?? "OralDents - Arcos"} userName={user?.displayName ?? "Gestao"} units={units} />
       <main className="flex-1 p-6 md:p-8 min-w-0">
-        <div className="flex justify-end mb-4 text-base text-muted"><span>📍 Você está em: <a href="/oraldents/selecionar-unidade" className="text-primary underline">{unit?.name ?? "OralDents - Arcos"}</a></span></div>
         {children}
       </main>
     </div>

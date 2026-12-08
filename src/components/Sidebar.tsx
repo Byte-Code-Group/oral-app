@@ -42,20 +42,45 @@ export default function Sidebar({ unitName, userName, units }: { unitName: strin
     : [];
   const favUnits = units.filter((u) => favs.includes(u.id));
 
-  if (!open) return <button onClick={() => setOpen(true)} className="bg-primary text-white px-4 py-2.5 rounded-lg m-3 text-base">☰ Abrir menu</button>;
+  if (!open) {
+    return (
+      <aside className="w-[85px] shrink-0 bg-primary flex flex-col h-screen sticky top-0 items-center">
+        <button
+          onClick={() => setOpen(true)}
+          aria-label="Abrir menu"
+          title="Abrir menu"
+          className="mt-8 w-10 h-10 rounded-lg bg-white text-primary flex items-center justify-center text-2xl leading-none shadow"
+        >
+          ☰
+        </button>
+      </aside>
+    );
+  }
 
   return (
-    <aside className="w-72 shrink-0 bg-primary text-white flex flex-col min-h-screen">
-      <div className="px-6 pt-6 text-[28px] font-light leading-none">Oraldents</div>
+    <aside className="w-[330px] shrink-0 bg-primary text-white flex flex-col h-screen sticky top-0 relative">
+      <button
+        onClick={() => setOpen(false)}
+        aria-label="Fechar menu"
+        title="Fechar menu"
+        className="absolute -right-5 top-7 w-10 h-10 rounded-full bg-white text-primary flex items-center justify-center text-2xl leading-none shadow-lg z-10"
+      >
+        ‹
+      </button>
 
-      <div className="px-6 mt-8">
+      <div className="px-8 pt-10 text-[28px] font-light leading-none">Oraldents</div>
+
+      <div className="px-8 mt-10">
         <div className="text-lg mb-2">Unidades</div>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Qual a unidade desejada?"
-          className="w-full rounded-lg px-3 py-3 text-gray-800 text-base outline-none border-2 border-[#4a0e4e] focus:border-magenta"
-        />
+        <div className="relative">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Qual a unidade desejada?"
+            className="w-full h-[45px] rounded-lg px-3 pr-10 text-white placeholder-white/80 text-base outline-none bg-transparent border border-white"
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-white text-lg" aria-hidden="true">⌕</span>
+        </div>
         {q.trim() !== "" && (
           <div className="bg-white text-gray-800 rounded-lg mt-2 shadow-lg overflow-hidden">
             {filtered.length === 0 ? (
@@ -70,10 +95,10 @@ export default function Sidebar({ unitName, userName, units }: { unitName: strin
         )}
       </div>
 
-      <div className="px-6 mt-7">
-        <div className="text-lg"><span className="text-yellow-400 mr-1">★</span> Unidades favoritas</div>
+      <div className="px-8 mt-9">
+        <div className="text-lg"><span className="mr-2" aria-hidden="true">☆</span>Unidades favoritas</div>
         {favUnits.length === 0 ? (
-          <div className="text-[15px] text-white/80 mt-1">Selecione até três unidades favoritas</div>
+          <div className="text-[15px] text-white/85 mt-1 leading-snug">Selecione até três<br />unidades favoritas</div>
         ) : (
           <ul className="mt-2 space-y-1">
             {favUnits.map((u) => (
@@ -86,30 +111,35 @@ export default function Sidebar({ unitName, userName, units }: { unitName: strin
         )}
       </div>
 
-      <a href="https://centraldofranqueado.com.br/" target="_blank" rel="noreferrer" className="px-6 mt-7 text-lg underline">Central de Atendimento</a>
-      <Link href="/oraldents/inicio" className="px-6 mt-5 text-lg">Menu inicial</Link>
-      <button onClick={() => setOpen(false)} className="px-6 mt-7 text-lg text-left text-white/90">Fechar menu</button>
+      <a href="https://centraldofranqueado.com.br/" target="_blank" rel="noreferrer" className="px-8 mt-9 text-lg flex items-center gap-3">
+        <span className="inline-flex w-6 h-6 items-center justify-center" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z" strokeLinejoin="round" /></svg>
+        </span>
+        Central de Atendimento
+      </a>
 
-      <div className="mt-auto px-6 pb-5 pt-10 relative">
-        <button onClick={() => setShowUser(!showUser)} className="flex items-center gap-3 w-full text-left">
-          <span className="w-11 h-11 rounded-full bg-magenta flex items-center justify-center font-bold text-lg shrink-0">{userName.charAt(0).toUpperCase()}</span>
+      <div className="mt-auto px-8 pb-6 pt-10 relative">
+        <button onClick={() => setShowUser(!showUser)} className="flex items-center gap-4 w-full text-left">
+          <span className="w-[70px] h-[70px] rounded-full bg-magenta flex items-center justify-center font-bold text-[28px] shrink-0">{userName.charAt(0).toUpperCase()}</span>
           <span>
             <span className="block text-lg leading-tight">{userName}</span>
-            <span className="block text-[15px] text-white/80 leading-tight">Oraldents</span>
+            <span className="block text-[15px] text-white/85 leading-tight mt-0.5">Oraldents</span>
           </span>
         </button>
         {showUser && (
-          <div className="absolute bottom-24 left-6 right-6 bg-primaryDark border border-magenta rounded-lg p-4 shadow-xl">
-            <div className="flex items-center gap-2">
-              <span className="w-10 h-10 rounded-full bg-magenta flex items-center justify-center">{userName.charAt(0).toUpperCase()}</span>
-              <div><div>{userName}</div><div className="text-xs text-white/80">Oraldents</div></div>
-            </div>
-            <Link href="/oraldents/configuracoes?aba=Sistema" className="block mt-3 text-sm bg-white text-primary rounded px-3 py-2 text-center">Gerenciar sua conta</Link>
-            <form action="/api/auth/logout" method="post" className="mt-2"><button className="w-full text-sm bg-white text-primary rounded px-3 py-2">Sair</button></form>
-            <form action="/api/auth/logout" method="post" className="mt-1"><button className="w-full text-xs text-white/80 py-1">Sair da sessão</button></form>
+          <div className="absolute left-full bottom-6 ml-3 w-[250px] h-[280px] bg-primaryDark rounded-2xl p-5 shadow-2xl z-20 flex flex-col items-center">
+            <button onClick={() => setShowUser(false)} aria-label="Fechar" className="absolute top-3 right-3 w-7 h-7 rounded-full border border-white/60 text-white flex items-center justify-center text-base leading-none">×</button>
+            <span className="w-[70px] h-[70px] rounded-full bg-magenta flex items-center justify-center font-bold text-[28px] mt-2">{userName.charAt(0).toUpperCase()}</span>
+            <div className="text-lg mt-3">{userName}</div>
+            <div className="text-[15px] text-white/85">Oraldents</div>
+            <Link href="/oraldents/configuracoes?aba=Sistema" className="mt-4 w-[190px] h-[45px] bg-white text-primary rounded-full flex items-center justify-center text-sm font-semibold">Gerenciar sua conta</Link>
+            <form action="/api/auth/logout" method="post" className="mt-3">
+              <button className="flex items-center gap-2 text-white text-base">
+                <span className="text-magenta text-lg" aria-hidden="true">⇥</span> Sair
+              </button>
+            </form>
           </div>
         )}
-        <div className="text-[13px] text-white/80 mt-3">Você está em: {unitName}</div>
       </div>
     </aside>
   );

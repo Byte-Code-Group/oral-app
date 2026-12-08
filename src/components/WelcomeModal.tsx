@@ -1,12 +1,30 @@
-
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const SEEN_KEY = "oral-welcome-seen";
+
+/** Modal de boas-vindas: aparece no máximo UMA VEZ por sessão do navegador
+ *  e nunca bloqueia a navegação (pode ser fechado a qualquer momento). */
 export default function WelcomeModal() {
-  const [open, setOpen] = useState(true);
-  const [widget, setWidget] = useState(true);
-  if (!open && !widget) return null;
-  return (<>
-    {open && (<div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"><div className="bg-white rounded-lg p-8 max-w-md text-center"><h2 className="text-xl text-primary mb-2">Nós estamos muito felizes em tê-lo(a) aqui!</h2><p className="text-sm text-muted mb-4">Seja bem-vindo(a) ao ERP Oraldents. Explore os módulos, a agenda e o financeiro.</p><button className="btn-primary" onClick={() => setOpen(false)}>Venha iniciar essa jornada!</button></div></div>)}
-    {widget && (<div className="fixed bottom-4 right-4 bg-white border rounded-lg shadow p-3 text-sm z-40 flex items-center gap-3"><span>Seja bem-vindo!</span><button onClick={() => setWidget(false)} aria-label="Fechar">X</button></div>)}
-  </>);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem(SEEN_KEY)) {
+        sessionStorage.setItem(SEEN_KEY, "1");
+        setOpen(true);
+      }
+    } catch { /* sem sessionStorage: não mostra */ }
+  }, []);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => setOpen(false)}>
+      <div className="bg-white rounded-lg p-8 max-w-md text-center" onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-xl text-primary mb-2">Nós estamos muito felizes em tê-lo(a) aqui!</h2>
+        <p className="text-sm text-muted mb-4">Seja bem-vindo(a) ao ERP Oraldents. Explore os módulos, a agenda e o financeiro.</p>
+        <button className="btn-primary" onClick={() => setOpen(false)}>Venha iniciar essa jornada!</button>
+      </div>
+    </div>
+  );
 }

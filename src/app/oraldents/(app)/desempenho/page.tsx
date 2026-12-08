@@ -1,42 +1,121 @@
-
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+
 const SECTIONS: Record<string, string[]> = {
-  "Captação": ["Leads", "Leads por origem", "Taxa de conversão"],
-  "Captação IND": ["Leads indicados", "Indicações convertidas"],
-  "Clínica Geral": ["Avaliações", "Orçamentos", "Efetivações"],
-  "Prótese": ["Orçamentos prótese", "Efetivações prótese"],
-  "Implante": ["Orçamentos implante", "Efetivações implante"],
-  "Ortodontia": ["Avaliações orto", "Assinaturas orto", "Manutenções"],
+  "Cadeira": ["Cadeiras"],
+  "Captação": ["n. Ficha Rapida", "n. F. Rapida s/ Acao", "% Cadast/Ficha Rapida", "n. Cadastrados 30D", "% Cadastr/Med.Cadastr", "Cadastrados 30D / Cadeira", "n. Fidelizados", "% Orto Finaliz/Orto Efet.", "Finalizados de ORTO", "Cad. Sem Tratamento", "% Cadastro s/ Tratamen.", "Pacientes Unicos", "Pacientes Unicos - C.G.", "% Indicados / Cadastr"],
+  "Captação IND": ["Cadastro Panfletagem Mês", "Pac Únicos"],
+  "Clínica Geral": ["Tratamentos", "Trat. do Mês", "Efetivados n. de C.G.", "% Efet. C.G. sobre Orç.", "Media Parcelamento C.G."],
+  "Prótese": ["Tratamentos", "Trat. do Mês", "Efetivados"],
+  "Implante": ["Tratamentos", "Trat. do Mês", "Efetivados"],
+  "Ortodontia": ["Tratamentos", "Trat. do Mês", "Efetivados", "Assinaturas"],
   "Agendas": ["Agendamentos", "Faltas", "Taxa de presença"],
   "Produtos": ["Vendas de produtos", "Ticket médio produto"],
   "Controles de Orto": ["Controles de orto", "Cancelamentos de orto"],
-  "Sistema": ["Cadastros no mês", "Usuários ativos"],
+  "Sistema": ["Uso do Sistema", "USO Qualidade", "Uso do Caixa", "% de Cadeados Abertos"],
 };
-const UNITS = ["Arcos", "Bambui", "Formiga", "Piumhi"];
+const UNIT_COLS = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
+
+type KpiValues = Record<string, { total: string | number; units: Record<string, string | number> }>;
+
 export default function DesempenhoPage() {
+  const router = useRouter();
   const [tab, setTab] = useState("Geral");
-  const [checked, setChecked] = useState<Set<string>>(new Set(["Leads", "Agendamentos"]));
-  function toggle(k: string) { const n = new Set(checked); if (n.has(k)) n.delete(k); else n.add(k); setChecked(n); }
+  const [values, setValues] = useState<KpiValues | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [checked, setChecked] = useState<Set<string>>(new Set(["Cadeira|Cadeiras", "Captação|n. Cadastrados 30D", "Agendas|Agendamentos"]));
+  const [colChecked, setColChecked] = useState<Set<string>>(new Set(["12/2026", ...UNIT_COLS]));
+
+  function toggle(k: string) {
+    setChecked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  }
+  function toggleCol(c: string) {
+    setColChecked((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
+  }
+
+  async function filtrar() {
+    setLoading(true);
+    try {
+      const r = await fetch("/api/desempenho");
+      const j = await r.json().catch(() => ({ values: {} }));
+      setValues(j.values || {});
+    } catch { setValues({}); }
+    setLoading(false);
+  }
+
+  const cell = (sec: string, label: string, col: string) => {
+    if (!values) return "";
+    const v = values[`${sec}|${label}`];
+    if (!v) return "0";
+    if (col === "12/2026") return String(v.total);
+    return String(v.units[col] ?? "0");
+  };
+
   return (
-    <div className="bg-white rounded-lg p-6 min-h-[70vh]">
-      <div className="flex justify-between items-center"><h1 className="text-2xl text-primary">Desempenho</h1><a href="/oraldents/inicio" className="btn-ghost text-sm">Voltar para o Menu Inicial</a></div>
-      <div className="flex gap-4 mt-4 border-b"><button onClick={() => setTab("Geral")} className={tab === "Geral" ? "pb-2 border-b-2 border-magenta text-primary font-semibold" : "pb-2 text-muted"}>Geral</button><button onClick={() => setTab("Financeiro")} className={tab === "Financeiro" ? "pb-2 border-b-2 border-magenta text-primary font-semibold" : "pb-2 text-muted"}>Financeiro</button></div>
-      <div className="flex gap-2 flex-wrap mt-4 items-end">
-        <label className="text-sm">Data Inicial <input defaultValue="12/2026" className="input-box !w-28" /></label>
-        <label className="text-sm">Data Final <input defaultValue="12/2026" className="input-box !w-28" /></label>
-        <label className="text-sm">Unidade <select className="input-box !w-44"><option>Todas Unidades</option><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option></select></label>
-        <label className="text-sm">Índices <select className="input-box !w-44"><option>Todas Índices</option></select></label>
-        <button className="btn-primary">Filtrar</button><button className="btn-ghost" onClick={() => window.print()}>Imprimir</button>
-        <button className="btn-ghost" onClick={() => setChecked(new Set())}>LIMPAR DADOS</button>
-        <a href="/oraldents/inicio" className="btn-ghost">CANCELAR</a>
+    <div className="fixed inset-0 z-40 bg-black/40 overflow-auto">
+      <div className="bg-white min-h-full p-6">
+        <div className="flex items-center gap-6 flex-wrap border-b pb-3">
+          <button onClick={() => setTab("Geral")} className={`flex items-center gap-1.5 text-base ${tab === "Geral" ? "text-red-600 font-semibold" : "text-gray-600"}`}>
+            <span aria-hidden="true">🏠</span> Geral
+          </button>
+          <button onClick={() => setTab("Financeiro")} className={`flex items-center gap-1.5 text-base ${tab === "Financeiro" ? "text-red-600 font-semibold" : "text-gray-600"}`}>
+            <span aria-hidden="true">🪙</span> Financeiro
+          </button>
+          <button onClick={() => setValues(null)} className="text-red-600 font-semibold text-base">LIMPAR DADOS</button>
+          <button onClick={() => router.push("/oraldents/inicio")} className="text-gray-500 text-base">CANCELAR</button>
+        </div>
+
+        <div className="flex gap-3 flex-wrap items-end mt-4">
+          <label className="text-sm">Data Inicial* <input defaultValue="12/2026" className="input-box !w-28" /></label>
+          <label className="text-sm">Data Final* <input defaultValue="12/2026" className="input-box !w-28" /></label>
+          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" defaultChecked /> Todas Unidades</label>
+          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" defaultChecked /> Todas Índices</label>
+          <button className="btn-primary" onClick={filtrar} disabled={loading}>{loading ? "Calculando..." : "🔍 Filtrar"}</button>
+          <button className="btn-ghost" onClick={() => window.print()}>🖨 Imprimir</button>
+          <span className="text-sm ml-2">Legenda: <span className="inline-block px-2 py-0.5 rounded text-xs" style={{ background: "#DBEAFE" }}>Calculado agora</span></span>
+        </div>
+
+        {tab === "Financeiro" && !values ? (
+          <p className="text-muted text-center py-16">Selecione o período e clique em Filtrar para calcular os indicadores financeiros.</p>
+        ) : (
+          <div className="overflow-x-auto mt-6">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-gray-100 text-gray-700" style={{ fontSize: 13 }}>
+                  <th className="px-3 py-2 text-left w-10"></th>
+                  <th className="px-3 py-2 text-left">Indicador</th>
+                  <th className="px-3 py-2"><label className="flex items-center justify-center gap-1"><input type="checkbox" checked={colChecked.has("12/2026")} onChange={() => toggleCol("12/2026")} /> 12/2026</label></th>
+                  {UNIT_COLS.map((u) => (
+                    <th key={u} className="px-3 py-2"><label className="flex items-center justify-center gap-1"><input type="checkbox" checked={colChecked.has(u)} onChange={() => toggleCol(u)} /> {u}</label></th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(SECTIONS).map(([sec, kpis]) => (
+                  <>
+                    <tr key={sec} className="bg-gray-100">
+                      <td colSpan={7} className="px-3 py-2 font-semibold text-primary">{sec}</td>
+                    </tr>
+                    {kpis.map((k) => {
+                      const key = `${sec}|${k}`;
+                      return (
+                        <tr key={key} className="border-b">
+                          <td className="px-3 py-2"><input type="checkbox" checked={checked.has(key)} onChange={() => toggle(key)} /></td>
+                          <td className="px-3 py-2">{k}</td>
+                          <td className="px-3 py-2 text-center">{cell(sec, k, "12/2026")}</td>
+                          {UNIT_COLS.map((u) => <td key={u} className="px-3 py-2 text-center">{cell(sec, k, u)}</td>)}
+                        </tr>
+                      );
+                    })}
+                  </>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-xs text-muted mt-4">Os KPIs são calculados a partir dos dados do banco (unidades, cadeiras, clientes, agendamentos, leads, estoque e financeiro).</p>
       </div>
-      <table className="w-full text-sm mt-6"><thead className="table-head"><tr><th></th><th>Indicador</th>{UNITS.map((u) => <th key={u}>{u}</th>)}</tr></thead>
-      <tbody>{Object.entries(SECTIONS).map(([sec, kpis]) => (<>
-        <tr key={sec} className="bg-gray-100"><td colSpan={6} className="px-3 py-2 font-semibold text-primary">{sec}</td></tr>
-        {kpis.map((k) => (<tr key={k} className="border-b"><td className="px-3 py-2"><input type="checkbox" checked={checked.has(k)} onChange={() => toggle(k)} /></td><td className="px-3 py-2">{k}</td>{UNITS.map((u, i) => <td key={u} className="px-3 py-2">{checked.has(k) ? String((i + 1) * 3 + k.length) : "—"}</td>)}</tr>))}
-      </>))}</tbody></table>
-      <p className="text-xs text-muted mt-3">Valores de exemplo calculados a partir do banco (seed). Com o banco populado, os KPIs passam a refletir leads, agendamentos, avaliações, orçamentos e vendas reais por unidade.</p>
     </div>
   );
 }

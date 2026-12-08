@@ -1,6 +1,34 @@
+"use client";
+import { useState } from "react";
+import SectionHeader from "@/components/SectionHeader";
+import VoltarButton from "@/components/VoltarButton";
+import BlockHub from "@/components/BlockHub";
+import CrudOverlay from "@/components/CrudOverlay";
 
-import ModulePageClient from "@/components/ModulePageClient";
-export const dynamic = "force-dynamic";
-const BLOCKS: string[] = ["Configurações", "Notas Fiscais", "Produto/Serviço", "Clientes/Fornecedores"];
-const CONFIGS = [{"block": "Configurações", "model": "invoices", "columns": [{"key": "number", "label": "Número"}, {"key": "clientName", "label": "Cliente"}, {"key": "total", "label": "Total"}, {"key": "status", "label": "Status"}], "createLabel": "Nova Nota", "fields": [{"key": "number", "label": "Número"}, {"key": "clientName", "label": "Cliente"}, {"key": "total", "label": "Total", "type": "number"}, {"key": "status", "label": "Status"}], "note": "Beta — sem integração com SEFAZ nesta versão; a nota é gerada internamente."}, {"block": "Notas Fiscais", "model": "invoices", "columns": [{"key": "number", "label": "Número"}, {"key": "clientName", "label": "Cliente"}, {"key": "total", "label": "Total"}, {"key": "status", "label": "Status"}], "createLabel": "Nova Nota Fiscal", "fields": [{"key": "number", "label": "Número"}, {"key": "clientName", "label": "Cliente"}, {"key": "total", "label": "Total", "type": "number"}, {"key": "status", "label": "Status"}]}, {"block": "Produto/Serviço", "model": "procedures", "columns": [{"key": "name", "label": "Nome"}, {"key": "category", "label": "Categoria"}, {"key": "price", "label": "Preço"}], "createLabel": "Novo Produto/Serviço", "fields": [{"key": "name", "label": "Nome"}, {"key": "category", "label": "Categoria"}, {"key": "price", "label": "Preço", "type": "number"}]}, {"block": "Clientes/Fornecedores", "model": "clients", "columns": [{"key": "name", "label": "Nome"}, {"key": "cpfCnpj", "label": "CPF / CNPJ"}, {"key": "phone", "label": "Telefone"}, {"key": "email", "label": "E-mail"}], "createLabel": "Novo Cliente", "fields": [{"key": "name", "label": "Nome completo"}, {"key": "cpfCnpj", "label": "CPF / CNPJ"}, {"key": "phone", "label": "Telefone"}, {"key": "email", "label": "E-mail"}, {"key": "address", "label": "Endereço"}, {"key": "city", "label": "Cidade"}, {"key": "agreement", "label": "Convênio"}, {"key": "origin", "label": "Origem"}, {"key": "notes", "label": "Observações"}]}] as never;
-export default function Page() { return <ModulePageClient title="Emissão de NF-e (Beta)" blocks={BLOCKS} configs={CONFIGS} intro="Notas fiscais para venda de produtos e serviços. Beta." />; }
+const BLOCKS = ["Nota Fiscal Serviço da Matriz", "Nota Fiscal Produto", "Planos N F Disponíveis", "Nota Fiscal Serviço Avulsa"];
+const INV_COLS = [{ key: "number", label: "Número" }, { key: "clientName", label: "Cliente" }, { key: "total", label: "Total" }, { key: "status", label: "Status" }];
+const INV_FIELDS = [{ key: "number", label: "Número" }, { key: "clientName", label: "Cliente" }, { key: "total", label: "Total", type: "number" }, { key: "status", label: "Status" }];
+const PRICE_COLS = [{ key: "name", label: "Nome" }, { key: "procedureName", label: "Procedimento" }, { key: "price", label: "Preço" }];
+const PRICE_FIELDS = [{ key: "name", label: "Nome" }, { key: "procedureName", label: "Procedimento" }, { key: "price", label: "Preço", type: "number" }];
+
+export default function NfePage() {
+  const [active, setActive] = useState<string | null>(null);
+  const isPrice = active === "Planos N F Disponíveis";
+  return (
+    <div>
+      <SectionHeader title="Emissão de NF-e" icon="🧾" />
+      <BlockHub blocks={BLOCKS} onSelect={setActive} />
+      <VoltarButton />
+      {active && (
+        <CrudOverlay
+          title={active}
+          model={isPrice ? "priceTables" : "invoices"}
+          columns={isPrice ? PRICE_COLS : INV_COLS}
+          createLabel={isPrice ? "Novo Plano" : "Nova Nota"}
+          fields={isPrice ? PRICE_FIELDS : INV_FIELDS}
+          onClose={() => setActive(null)}
+        />
+      )}
+    </div>
+  );
+}
