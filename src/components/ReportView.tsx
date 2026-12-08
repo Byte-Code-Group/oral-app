@@ -188,10 +188,6 @@ export default function ReportView({ block, model }: { block: string; model: str
           <div className="flex justify-center mt-6">
             <button onClick={gerar} className="px-6 h-11 rounded-md bg-blue-600 text-white font-bold inline-flex items-center gap-2"><RefreshCw size={16} />ATUALIZAR PÁGINA</button>
           </div>
-          <div className="flex justify-between text-xs text-slate-500 mt-6 flex-wrap gap-2">
-            <span>Carregou em 1 segundo(s)</span>
-            <span>Memória Utilizada: 4096 Kb</span>
-          </div>
         </div>
       )}
     </div>

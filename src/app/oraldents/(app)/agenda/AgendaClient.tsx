@@ -29,6 +29,10 @@ function fmtDateLong(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 }
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 function statusColor(a: Appt): string {
   if (a.status === "Falta" || a.status === "Faltou") return "#FF6363";
   if (a.status === "Chegou") return "#FFE592";
@@ -43,7 +47,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   professionals: Prof[]; appointments: Appt[]; clients: { id: string; name: string }[]; specialties: string[]; unitName: string; userName: string;
 }) {
   const [loading, setLoading] = useState(true);
-  const [date, setDate] = useState("2026-12-07");
+  const [date, setDate] = useState(todayIso());
   const [profFilter, setProfFilter] = useState("Todos");
   const [specFilter, setSpecFilter] = useState("Todas");
   const [interval, setInterval] = useState(15);
@@ -81,12 +85,16 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     setCreateSlot(null); location.reload();
   }
 
+  const today = todayIso();
   const calDays = useMemo(() => {
-    const first = new Date(2026, 11, 1).getDay();
+    const [y, m] = date.split("-").map(Number);
+    const first = new Date(y, m - 1, 1).getDay();
+    const last = new Date(y, m, 0).getDate();
     const days: (number | null)[] = Array(first).fill(null);
-    for (let d = 1; d <= 31; d++) days.push(d);
+    for (let d = 1; d <= last; d++) days.push(d);
     return days;
-  }, []);
+  }, [date]);
+  const calLabel = new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
   function renderColumn(p: Prof) {
     const appts = dayAppts.filter((a) => a.professional?.name === p.name).sort((a, b) => toMin(a.time) - toMin(b.time));
@@ -204,17 +212,17 @@ export default function AgendaClient({ professionals, appointments, clients, spe
                 <button onClick={() => setShowFilters(false)} aria-label="Fechar filtros" title="Fechar filtros" className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={18} /></button>
               </div>
               <div className="mt-4">
-                <div className="text-center font-semibold text-gray-700 capitalize">dezembro 2026</div>
+                <div className="text-center font-semibold text-gray-700 capitalize">{calLabel}</div>
                 <div className="grid grid-cols-7 text-center text-xs text-gray-500 mt-2">
                   {["S", "T", "Q", "Q", "S", "S", "D"].map((d, i) => <span key={i}>{d}</span>)}
                   {calDays.map((d, i) => (
-                    <button key={i} disabled={d === null} onClick={() => d && setDate(`2026-12-${String(d).padStart(2, "0")}`)}
-                      className={`h-8 flex items-center justify-center text-sm rounded-full ${d === 7 ? "bg-blue-600 text-white font-bold" : d === Number(date.slice(-2)) ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-700 hover:bg-gray-100"}`}>
+                    <button key={i} disabled={d === null} onClick={() => d && setDate(`${date.slice(0, 8)}${String(d).padStart(2, "0")}`)}
+                      className={`h-8 flex items-center justify-center text-sm rounded-full ${d !== null && date.slice(0, 7) === today.slice(0, 7) && d === Number(today.slice(-2)) ? "bg-blue-600 text-white font-bold" : d === Number(date.slice(-2)) ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-700 hover:bg-gray-100"}`}>
                       {d ?? ""}
                     </button>
                   ))}
                 </div>
-                <div className="text-right mt-1"><button onClick={() => setDate("2026-12-07")} className="text-blue-600 text-xs font-semibold">HOJE</button></div>
+                <div className="text-right mt-1"><button onClick={() => setDate(todayIso())} className="text-blue-600 text-xs font-semibold">HOJE</button></div>
               </div>
               <div className="space-y-4 mt-4">
                 <label className="relative block">

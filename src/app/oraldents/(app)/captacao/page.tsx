@@ -107,7 +107,6 @@ function LeadForm({ onClose }: { onClose: () => void }) {
             <Send size={16} />{saving ? "Enviando..." : "Enviar"}
           </button>
         </div>
-        <div className="text-right text-xs text-slate-500 mt-4">4096kb | 0.0s</div>
       </div>
     </div>
   );

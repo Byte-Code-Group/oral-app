@@ -30,7 +30,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <LegacyOverlay title="Convênios Receber" onClose={onClose} seconds="5.0s">
+    <LegacyOverlay title="Convênios Receber" onClose={onClose}>
       <div className="flex gap-6 border-b flex-wrap">
         {RECEBER_TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={tab === t ? "pb-2 border-b-2 border-blue-600 text-blue-600 font-semibold" : "pb-2 text-slate-500"}>{t}</button>

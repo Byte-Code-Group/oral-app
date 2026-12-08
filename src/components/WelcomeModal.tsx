@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 const SEEN_KEY = "oral-welcome-seen";
 
 /** Modal de boas-vindas: aparece no máximo UMA VEZ por sessão do navegador
- *  e nunca bloqueia a navegação (pode ser fechado a qualquer momento). */
+ *  e nunca bloqueia a navegação (pode ser fechado a qualquer momento).
+ *  No celular não aparece: a tela é pequena e o modal cobriria a navegação. */
 export default function WelcomeModal() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     try {
+      if (window.innerWidth < 1024) return;
       if (!sessionStorage.getItem(SEEN_KEY)) {
         sessionStorage.setItem(SEEN_KEY, "1");
         setOpen(true);

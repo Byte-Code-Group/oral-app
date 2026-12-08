@@ -373,8 +373,17 @@ async function main() {
   for (const c of clients) clientRecs.push(await prisma.client.create({ data: { ...c, birthDate: new Date("1990-05-10"), address: "Rua Exemplo, 100 - Centro", city: "Arcos", agreement: "Particular", unitId: arcos.id } }));
   const professionals = await prisma.professional.findMany({ take: 4 });
   const statuses = ["Agendado", "Confirmado", "Atendido", "Agendado", "Confirmado"];
+  // Datas de exemplo relativas a hoje, para o dashboard sempre mostrar dados após o seed.
+  const relDate = (off: number) => {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const m0 = d.getMonth();
+    d.setDate(d.getDate() + off);
+    if (off < 0 && d.getMonth() !== m0) { d.setMonth(m0); d.setDate(1); }
+    return d;
+  };
+  const apptDate = (i: number) => { const d = relDate(i < 3 ? 0 : 1); d.setHours(9, 0, 0, 0); return d; };
   for (let i = 0; i < 5; i++) {
-    await prisma.appointment.create({ data: { date: new Date("2026-12-07T09:00:00"), time: `0${8 + i}:00`, clientId: clientRecs[i].id, professionalId: professionals[i % professionals.length].id, specialty: "Clínica Geral", procedureName: procedures[i].name, durationMin: 30, status: statuses[i], unitId: arcos.id } });
+    await prisma.appointment.create({ data: { date: apptDate(i), time: `${String(8 + i).padStart(2, "0")}:00`, clientId: clientRecs[i].id, professionalId: professionals[i % professionals.length].id, specialty: "Clínica Geral", procedureName: procedures[i].name, durationMin: 30, status: statuses[i], unitId: arcos.id } });
   }
   for (const a of ["Dentalvidas", "Oralvidas"]) {
     await prisma.agreement.create({ data: { name: a, kind: "Cadastro", status: "Ativo", value: 0 } });
@@ -594,15 +603,15 @@ async function main() {
     if (!existing) await prisma.financialAccount.create({ data: { name, kind: "Conta", unitId: arcos.id } });
   }
   const txs = [
-    { kind: "Receita", description: "Recebimento tratamento - Maria Silva Exemplo", amount: 1250, payerPayee: "Maria Silva Exemplo", status: "Pago", due: "2026-12-05" },
-    { kind: "Receita", description: "Recebimento ortodontia - João Santos Exemplo", amount: 2200, payerPayee: "João Santos Exemplo", status: "Pago", due: "2026-12-06" },
-    { kind: "Receita", description: "Recebimento prótese - Patrícia Mendes Exemplo", amount: 1800, payerPayee: "Patrícia Mendes Exemplo", status: "Pendente", due: "2026-12-20" },
-    { kind: "Despesa", description: "Aluguel da clínica", amount: 3200, payerPayee: "Imobiliária Exemplo", status: "Pago", due: "2026-12-10" },
-    { kind: "Despesa", description: "Material odontológico", amount: 850, payerPayee: "Fornecedor Exemplo", status: "Pendente", due: "2026-12-15" },
+    { kind: "Receita", description: "Recebimento tratamento - Maria Silva Exemplo", amount: 1250, payerPayee: "Maria Silva Exemplo", status: "Pago", off: -3 },
+    { kind: "Receita", description: "Recebimento ortodontia - João Santos Exemplo", amount: 2200, payerPayee: "João Santos Exemplo", status: "Pago", off: -2 },
+    { kind: "Receita", description: "Recebimento prótese - Patrícia Mendes Exemplo", amount: 1800, payerPayee: "Patrícia Mendes Exemplo", status: "Pendente", off: 12 },
+    { kind: "Despesa", description: "Aluguel da clínica", amount: 3200, payerPayee: "Imobiliária Exemplo", status: "Pago", off: -1 },
+    { kind: "Despesa", description: "Material odontológico", amount: 850, payerPayee: "Fornecedor Exemplo", status: "Pendente", off: 7 },
   ];
-  for (const t of txs) await prisma.financialTransaction.create({ data: { kind: t.kind, description: t.description, amount: t.amount, payerPayee: t.payerPayee, status: t.status, dueDate: new Date(t.due + "T00:00:00"), paidDate: t.status === "Pago" ? new Date(t.due + "T00:00:00") : null, unitId: arcos.id } });
-  await prisma.installment.create({ data: { description: "Parcela tratamento - Maria Silva Exemplo", totalValue: 2500, remainingValue: 1250, dueDate: new Date("2026-12-20"), status: "Pendente", clientName: "Maria Silva Exemplo", kind: "Receber", unitId: arcos.id } });
-  await prisma.installment.create({ data: { description: "Parcela fornecedor - Material", totalValue: 1700, remainingValue: 850, dueDate: new Date("2026-12-15"), status: "Pendente", supplierName: "Fornecedor Exemplo", kind: "Pagar", unitId: arcos.id } });
+  for (const t of txs) await prisma.financialTransaction.create({ data: { kind: t.kind, description: t.description, amount: t.amount, payerPayee: t.payerPayee, status: t.status, dueDate: relDate(t.off), paidDate: t.status === "Pago" ? relDate(t.off) : null, unitId: arcos.id } });
+  await prisma.installment.create({ data: { description: "Parcela tratamento - Maria Silva Exemplo", totalValue: 2500, remainingValue: 1250, dueDate: relDate(12), status: "Pendente", clientName: "Maria Silva Exemplo", kind: "Receber", unitId: arcos.id } });
+  await prisma.installment.create({ data: { description: "Parcela fornecedor - Material", totalValue: 1700, remainingValue: 850, dueDate: relDate(7), status: "Pendente", supplierName: "Fornecedor Exemplo", kind: "Pagar", unitId: arcos.id } });
   for (const l of [
     { name: "Camila Rocha Exemplo", phone: "(37) 98888-0001", origin: "Instagram", interest: "Ortodontia", status: "Novo" },
     { name: "Rafael Teixeira Exemplo", phone: "(37) 98888-0002", origin: "Google", interest: "Implante", status: "Em atendimento" },
@@ -672,18 +681,18 @@ async function main() {
     { time: "14:00", patientName: "Paciente Exemplo Tarde 1", professionalName: "Dra. Mariana Lopes Exemplo", origin: "Normal", specialty: "Implante", period: "Tarde", clinicStatus: "Concluido", anamnesisStatus: "Concluido", indicationsDone: 1, indicationsTotal: 5, q1Status: "Concluido" },
     { time: "15:30", patientName: "Paciente Exemplo Tarde 2", professionalName: "Dr. Pedro Almeida Exemplo", origin: "Normal", specialty: "Prótese", period: "Tarde", clinicStatus: "Faltou", anamnesisStatus: "Pendente", indicationsDone: 0, indicationsTotal: 4, q1Status: "Pendente" },
   ];
-  for (const p of pdv) await prisma.pdvAttendance.create({ data: { ...p, date: new Date("2026-12-07T00:00:00"), unitId: arcos.id } });
+  for (const p of pdv) await prisma.pdvAttendance.create({ data: { ...p, date: relDate(0), unitId: arcos.id } });
   await prisma.digitalSignature.create({ data: { documentTitle: "Contrato de Tratamento - Maria Silva Exemplo", signerName: "Maria Silva Exemplo", status: "Pendente" } });
   await prisma.messageTemplate.create({ data: { name: "Lembrete de consulta", content: "Olá! Lembramos sua consulta amanhã às {hora}.", context: "Agenda" } });
   await prisma.smsCampaign.create({ data: { name: "Campanha Dezembro 2026", message: "Promoção de avaliação gratuita em dezembro!", status: "Ativa" } });
   await prisma.invoice.create({ data: { number: "000001", clientName: "Maria Silva Exemplo", total: 1250, status: "Emitida", isBeta: true } });
   // Boletos de exemplo para o Dashboard Financeiro (3 parcelas canceladas, estrutura do levantamento)
   const boletos = [
-    { number: "BOL-001", clientName: "Cliente Exemplo", total: 123.68, installment: "1/3", dueDate: "2026-11-10", billing: "Dentalvidas" },
-    { number: "BOL-002", clientName: "Cliente Exemplo", total: 123.66, installment: "2/3", dueDate: "2026-12-10", billing: "Dentalvidas" },
-    { number: "BOL-003", clientName: "Cliente Exemplo", total: 123.66, installment: "3/3", dueDate: "2027-01-10", billing: "Dentalvidas" },
+    { number: "BOL-001", clientName: "Cliente Exemplo", total: 123.68, installment: "1/3", off: -28, billing: "Dentalvidas" },
+    { number: "BOL-002", clientName: "Cliente Exemplo", total: 123.66, installment: "2/3", off: 2, billing: "Dentalvidas" },
+    { number: "BOL-003", clientName: "Cliente Exemplo", total: 123.66, installment: "3/3", off: 33, billing: "Dentalvidas" },
   ];
-  for (const b of boletos) await prisma.invoice.create({ data: { number: b.number, clientName: b.clientName, total: b.total, status: "Cancelado", isBeta: false, installment: b.installment, dueDate: new Date(`${b.dueDate}T00:00:00`), billing: b.billing } });
+  for (const b of boletos) await prisma.invoice.create({ data: { number: b.number, clientName: b.clientName, total: b.total, status: "Cancelado", isBeta: false, installment: b.installment, dueDate: relDate(b.off), billing: b.billing } });
   console.log("Seed concluído: gestao / Admin@123, 4 unidades, 150 procedimentos reais (tabela Particular Arcos), 67 convênios, 18 especialidades, clientes/agenda/financeiro/NPS/BI/PdV de exemplo.");
 }
 main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });

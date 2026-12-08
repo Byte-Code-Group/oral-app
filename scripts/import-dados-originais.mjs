@@ -183,11 +183,13 @@ async function main() {
   }
 
   // Contas bancárias (4) — banco, agência e conta; upsert por banco+agência+conta.
-  // A conta ASAAS veio como "{{conta}}" na extração (placeholder exibido na tela).
+  // A conta ASAAS veio como "{{conta}}" na extração (placeholder exibido na tela):
+  // o número fica guardado como veio, mas o nome exibido omite o placeholder.
   const arcosId = unitIds["OralDents - Arcos"] ?? null;
   for (const b of data.financeiro?.contasBancarias ?? []) {
     const short = String(b.banco ?? "").split(" - ").pop().trim();
-    const name = `${short} — Ag. ${b.agencia} — CC ${b.conta}`;
+    const conta = String(b.conta ?? "");
+    const name = conta.includes("{{") ? `${short} — Ag. ${b.agencia}` : `${short} — Ag. ${b.agencia} — CC ${conta}`;
     await prisma.financialAccount.upsert({
       where: { bank_agency_accountNumber: { bank: b.banco, agency: b.agencia, accountNumber: b.conta } },
       update: { name, kind: "Conta Bancária", unitId: arcosId },

@@ -3,12 +3,11 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
 /** Overlay de tela legada: painel branco grande sobre a página esmaecida,
- *  botão "X" no topo direito e rodapé "4096kb | Xs". */
-export default function LegacyOverlay({ title, onClose, children, seconds = "5.0s", wide = false }: {
+ *  botão "X" no topo direito. */
+export default function LegacyOverlay({ title, onClose, children, wide = false }: {
   title?: string;
   onClose: () => void;
   children: React.ReactNode;
-  seconds?: string;
   wide?: boolean;
 }) {
   const [loading, setLoading] = useState(true);
@@ -30,7 +29,6 @@ export default function LegacyOverlay({ title, onClose, children, seconds = "5.0
         ) : (
           <div className="mt-4">{children}</div>
         )}
-        <div className="text-right text-xs text-slate-500 mt-6">4096kb | {seconds}</div>
       </div>
     </div>
   );
