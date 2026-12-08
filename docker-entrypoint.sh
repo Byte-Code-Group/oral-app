@@ -5,7 +5,7 @@
 set -e
 if [ -n "$DATABASE_URL" ]; then
   echo "Aplicando migrations do Prisma..."
-  /opt/prisma-cli/node_modules/.bin/prisma migrate deploy
+  /app/node_modules/.bin/prisma migrate deploy
   echo "Migrations aplicadas."
 else
   echo "DATABASE_URL não definida; pulando migrations."

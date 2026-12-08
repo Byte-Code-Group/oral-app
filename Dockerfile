@@ -16,12 +16,14 @@ FROM node:24-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
-# Prisma CLI isolado (só para o `migrate deploy` do entrypoint) + schema/migrations.
-RUN mkdir -p /opt/prisma-cli && cd /opt/prisma-cli && npm init -y >/dev/null 2>&1 && npm install --no-audit --no-fund prisma@6.14.0 && npm cache clean --force
+# Prisma CLI instalado direto em /app (e não num prefixo isolado): o
+# prisma.config.ts importa "dotenv/config" e "prisma/config", e o Prisma
+# resolve esses imports a partir do diretório do config — ou seja, a
+# partir de /app/node_modules. Sem isso o `migrate deploy` quebra com
+# "Cannot find module 'prisma/config'" e o deploy volta para a versão anterior.
+RUN npm install --prefix /app --no-save --no-audit --no-fund prisma@6.14.0 && npm cache clean --force
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/prisma.config.ts ./prisma.config.ts
-# O prisma.config.ts importa "dotenv/config": ele precisa estar resolvível a partir de /app.
-COPY --from=build --chown=node:node /app/node_modules/dotenv ./node_modules/dotenv
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --chown=node:node docker-entrypoint.sh ./
