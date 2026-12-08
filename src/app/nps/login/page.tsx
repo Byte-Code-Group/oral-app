@@ -18,6 +18,5 @@ export default function NpsLogin() {
       <label className="text-sm block mt-3">Módulo<select className="input-box mt-1"><option>Módulo de NPS</option></select></label>
       <label className="text-sm block mt-3">Selecione a base de dados<select className="input-box mt-1"><option>Oraldents</option></select></label>
       <button className="btn-primary w-full mt-5">Login</button>
-      <p className="text-xs text-muted mt-3">Login de teste: gestao / Admin@123</p>
     </form></div></div>);
 }

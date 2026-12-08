@@ -16,6 +16,5 @@ export default function PdvLogin() {
       <label className="text-sm block mt-3">Senha<input type="password" className="input-box mt-1" value={p} onChange={(e) => setP(e.target.value)} required /></label>
       <label className="text-sm block mt-3">Selecione a base de dados<select className="input-box mt-1"><option>oraldents</option></select></label>
       <button className="btn-primary w-full mt-5">LOGIN</button>
-      <p className="text-xs text-muted mt-3">Login de teste: gestao / Admin@123 · Web Dental | PdV</p>
     </form></div></div>);
 }

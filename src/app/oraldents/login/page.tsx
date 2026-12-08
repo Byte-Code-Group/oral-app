@@ -35,7 +35,6 @@ export default function LoginPage() {
             <a href="#" onClick={(e) => { e.preventDefault(); alert("Fale com o administrador da clínica para redefinir sua senha."); }} className="text-muted">Esqueci minha senha</a>
           </div>
           <div className="text-center mt-8"><button type="submit" disabled={loading} className="btn-primary disabled:opacity-70" style={{ width: 225, height: 60, borderRadius: 8 }}>{loading ? "Carregando..." : "ENTRAR"}</button></div>
-          <p className="text-center text-xs text-muted mt-6">Login de teste: gestao / Admin@123 — troque a senha após a instalação.</p>
         </form>
       </div>
     </div>

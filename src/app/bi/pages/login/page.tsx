@@ -18,6 +18,5 @@ export default function BiLogin() {
       <div className="flex gap-2 mt-3"><select className="input-box" defaultValue="Dezembro">{["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map((m) => <option key={m}>{m}</option>)}</select><select className="input-box" defaultValue="2026"><option>2026</option><option>2025</option><option>2024</option></select></div>
       <select className="input-box mt-3" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">Selecione a unidade</option><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option><option>Todas Unidades</option></select>
       <button className="btn-primary w-full mt-5" disabled={!ready}>Entrar</button>
-      <p className="text-xs text-muted mt-3">Login de teste: gestao / Admin@123</p>
     </form></div></div>);
 }
