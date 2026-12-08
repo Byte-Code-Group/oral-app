@@ -3,7 +3,19 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 const UNITS = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
-const CHAIRS: Record<string, number> = { "OralDents - Arcos": 4, "OralDents - Bambui": 4, "OralDents - Formiga": 5, "OralDents - Piumhi": 6 };
+// Cadeiras: Arcos com os nomes e horários reais da extração (1º–4º Consultório);
+// demais unidades mantêm "Consultório N" (não extraídas — só Arcos foi aberta na tela).
+const CHAIRS: Record<string, Array<{ name: string; schedule?: string }>> = {
+  "OralDents - Arcos": [
+    { name: "1º Consultório", schedule: "Seg–Qui 08:00–11:00 e 12:00–19:00; Sex 08:00–11:00 e 12:00–19:00; Sáb 08:00–12:00; Dom fechado" },
+    { name: "2º Consultório", schedule: "Seg–Qui 08:00–11:00 e 12:00–19:00; Sáb 08:00–12:00; Dom fechado" },
+    { name: "3º Consultório" },
+    { name: "4º Consultório" },
+  ],
+  "OralDents - Bambui": [{ name: "Consultório 1" }, { name: "Consultório 2" }, { name: "Consultório 3" }, { name: "Consultório 4" }],
+  "OralDents - Formiga": [{ name: "Consultório 1" }, { name: "Consultório 2" }, { name: "Consultório 3" }, { name: "Consultório 4" }, { name: "Consultório 5" }],
+  "OralDents - Piumhi": [{ name: "Consultório 1" }, { name: "Consultório 2" }, { name: "Consultório 3" }, { name: "Consultório 4" }, { name: "Consultório 5" }, { name: "Consultório 6" }],
+};
 async function main() {
   const hash = await bcrypt.hash("Admin@123", 10);
   const profile = await prisma.userProfile.upsert({ where: { name: "Administrador" }, update: {}, create: { name: "Administrador", permissions: "todos" } });
@@ -13,19 +25,47 @@ async function main() {
     const u = await prisma.unit.upsert({ where: { name }, update: {}, create: { name, city: name.split(" - ")[1] } });
     units[name] = u;
     await prisma.userUnit.upsert({ where: { userId_unitId: { userId: user.id, unitId: u.id } }, update: {}, create: { userId: user.id, unitId: u.id } });
-    for (let i = 1; i <= CHAIRS[name]; i++) {
-      await prisma.chair.create({ data: { name: `Consultório ${i}`, unitId: u.id } });
+    for (const c of CHAIRS[name]) {
+      const existing = await prisma.chair.findFirst({ where: { name: c.name, unitId: u.id } });
+      if (!existing) await prisma.chair.create({ data: { name: c.name, unitId: u.id, schedule: c.schedule ?? null } });
     }
   }
   const arcos = units["OralDents - Arcos"];
   const specs = ["Clínica Geral", "Ortodontia", "Implantodontia", "Prótese", "Endodontia"];
   const specRecs: Record<string, { id: string }> = {};
   for (const s of specs) specRecs[s] = await prisma.specialty.upsert({ where: { name: s }, update: {}, create: { name: s } });
+  // Especialidades reais da extração — 18 ativas da tabela Especialidades
+  // (código, nome, tipo de tratamento). "Clínica Geral" continua como especialidade
+  // de exemplo acima porque os profissionais de exemplo a usam.
+  const realSpecs: Array<[string, number | null, string | null]> = [
+    ["", 0, ""],
+    ["Botox", 2, "Implantodontia"],
+    ["Dentística", 10, "Clínica Geral"],
+    ["Diagnostico", 13, "Clínica Geral"],
+    ["DTM/Oclusao", 15, "Clínica Geral"],
+    ["Emergencia", 16, "Clínica Geral"],
+    ["Endodontia", 4, "Clínica Geral"],
+    ["Especialidade Padrão", 1, "Padrão"],
+    ["Estética", 1, "Clínica Geral"],
+    ["Harmonizacao Orofacial", 1, "Implantodontia"],
+    ["Implantodontia", 5, "Implantodontia"],
+    ["Odontopediatria", 12, "Clínica Geral"],
+    ["Oral Menor", 9, "Clínica Geral"],
+    ["Ortodontia", 3, "Ortodontia"],
+    ["Periodontia", 6, "Clínica Geral"],
+    ["Prevenção", 14, "Clínica Geral"],
+    ["Prótese", 7, "Prótese"],
+    ["Radiologia", 11, "Clínica Geral"],
+  ];
+  for (const [name, code, treatmentType] of realSpecs) {
+    if (!name) continue; // linha de Código 0 com nome em branco na tela — fica só no JSON
+    specRecs[name] = await prisma.specialty.upsert({ where: { name }, update: { code, treatmentType, active: true }, create: { name, code, treatmentType, active: true } });
+  }
   const pros = [
-    { name: "Dra. Ana Paula Exemplo", cro: "MG-072040", spec: "Clínica Geral", chair: "Consultório 2" },
-    { name: "Dr. Carlos Henrique Exemplo", cro: "25929", spec: "Ortodontia", chair: "Consultório 1" },
-    { name: "Dra. Mariana Lopes Exemplo", cro: "MG-081122", spec: "Implantodontia", chair: "Consultório 3" },
-    { name: "Dr. Pedro Almeida Exemplo", cro: "MG-093311", spec: "Prótese", chair: "Consultório 4" },
+    { name: "Dra. Ana Paula Exemplo", cro: "MG-072040", spec: "Clínica Geral", chair: "2º Consultório" },
+    { name: "Dr. Carlos Henrique Exemplo", cro: "25929", spec: "Ortodontia", chair: "1º Consultório" },
+    { name: "Dra. Mariana Lopes Exemplo", cro: "MG-081122", spec: "Implantodontia", chair: "3º Consultório" },
+    { name: "Dr. Pedro Almeida Exemplo", cro: "MG-093311", spec: "Prótese", chair: "4º Consultório" },
   ];
   for (const p of pros) await prisma.professional.create({ data: { name: p.name, cro: p.cro, specialtyId: specRecs[p.spec].id, unitId: arcos.id, chair: p.chair } });
   const procedures = [
@@ -41,6 +81,170 @@ async function main() {
     const pr = await prisma.procedure.create({ data: p });
     await prisma.procedureItem.create({ data: { name: p.name, procedureId: pr.id, price: p.price } });
     await prisma.priceTable.create({ data: { name: "Tabela Padrão 2026", procedureName: p.name, price: p.price } });
+  }
+  // Procedimentos reais — tabela "ORALDENTS - PARTICULAR | ORALDENTS ARCOS 02/2025"
+  // (página 1, itens 1–150 de 246; [nome, VLBASE, VLPROC, bônus, desabilitado?])
+  const PRICE_TABLE_NAME = "ORALDENTS - PARTICULAR | ORALDENTS ARCOS 02/2025";
+  const realProcedures: Array<[string, number, number, number, boolean?]> = [
+    ["Abertura Cirúrgica para Dentes Inclusos/Semi-Inclusos", 86.24, 86.24, 0, true],
+    ["Ajuste Oclusal por acrescimo", 321, 336, 0],
+    ["Alectomia", 3413, 3570, 0],
+    ["ALINHADOR ESTÉTICO RIZZU", 6477, 6775, 0],
+    ["Alinhador invisível Oralaligner", 7950, 7950, 0],
+    ["Alinhador Invisível Oralaligner - INTENSE", 4897, 9794, 0],
+    ["Alinhador Invisível Oralaligner - PLACA EXTRA", 240, 240, 0],
+    ["Alinhador Invisível Oralaligner - SETUP", 600, 600, 0, true],
+    ["Alinhador Invisível Oralaligner - SLIM", 4474, 4474, 0],
+    ["Alinhador Invisível Oralaligner - STANDARD", 7380, 7380, 0],
+    ["Alinhador Invisível Oralaligner - SUPREME", 11750, 11750, 0],
+    ["Aparelho Autoligável", 240, 1250, 0],
+    ["Aparelho de Porcelana", 240, 252, 0],
+    ["Aparelho de Safira", 1733, 1813, 0],
+    ["Aparelho Ortodontico - Disjuntor de Hass", 758, 793, 0],
+    ["Aparelho Ortodôntico - Arco Lingual", 758, 793, 0],
+    ["Aparelho Ortodôntico - Barra Palatina", 758, 793, 0],
+    ["Aparelho Ortodôntico - Hyrax", 758, 793, 0],
+    ["Aparelho Ortodôntico - Mantenedor de Espaço", 758, 793, 0],
+    ["Aparelho Ortodôntico - Mascara de Orto", 419, 840, 0],
+    ["Aparelho Ortodôntico Fixo - Metálico", 1300, 700, 0],
+    ["Apicetomia Birradicular com Obturação Retrógrada", 800, 837, 0],
+    ["Apicetomia Multirradiculares com Obturação Retrograda", 800, 837, 0],
+    ["Apicetomia Unirradicular com Obturação Retrógrada", 800, 837, 0],
+    ["Aplicação de selante de Fóssulas e Fissuras", 107, 112, 0],
+    ["Atividade Educativa em saúde Bucal", 34.26, 34.26, 0, true],
+    ["Aumento de Coroa Clínica", 509, 533, 0],
+    ["Banda Alça (Mantenedor Unilateral)", 434, 454, 0],
+    ["Bichectomia (Bilateral)", 5353, 5600, 0],
+    ["Bichectomia day", 2008, 2101, 0],
+    ["Bioestimulador - 0,5 ml", 954, 998, 0],
+    ["Bioestimulador - 1 ml", 1907, 1995, 0],
+    ["Bisnaga de clareamento individual", 84, 88, 0],
+    ["Blindagem para prótese", 99, 104, 0],
+    ["Botox - Glabela", 502, 526, 0],
+    ["Botox - Labio Caido", 402, 421, 0],
+    ["Botox - Levantar nariz", 402, 421, 0],
+    ["Botox - Levantar ou Abaixar Sobrancelha", 603, 631, 0],
+    ["Botox - Masseter (Bruxismo)", 3252, 3402, 0],
+    ["Botox - Nasal (Nariz de Coelho)", 302, 316, 0],
+    ["Botox - Pés de Galinha", 502, 526, 0],
+    ["Botox - Sorriso Gengival", 502, 526, 0],
+    ["Botox - Terco superior da face (4 areas)", 1707, 1786, 0],
+    ["Botox - Testa", 803, 840, 0],
+    ["Botox Day (4 areas)", 1406, 1471, 0],
+    ["Bracket Metal", 17, 17, 0],
+    ["Captura para Protocolo Inferior", 497, 520, 0],
+    ["Captura para Protocolo Superior", 745, 780, 0],
+    ["Cirurgia a Retalho c/ Osteotomia (acima de 3 elementos)", 803, 840, 0],
+    ["Cirurgia a Retalho c/ Osteotomia (até 3 elementos)", 669, 700, 0],
+    ["Clareamento a Laser por Arcada", 620, 649, 0],
+    ["Clareamento Caseiro com uso de Moldeira (por arcada)", 357, 374, 0],
+    ["Clareamento Caseiro com Uso de Moldeira (Scanner + Moldeira) - Por Arcada", 374, 374, 0],
+    ["Clareamento de Dente Desvitalizado (sessao)", 248, 260, 0],
+    ["COMBO MANUTENCAO ALINHADOR (RAIOX+LIMPEZA+CLAREAMENTO)", 400, 400, 0],
+    ["Combo peeling e intradermoterapia", 502, 526, 0],
+    ["Conserto Simples (FEITO NA CLINICA)", 124, 130, 0],
+    ["Conserto Simples (FEITO NO LABORATORIO)", 306, 321, 0],
+    ["Consulta de controle de contenção", 65, 68, 0],
+    ["Consulta Odontológica Controle (endo, perio)", 67, 71, 0],
+    ["Consulta Odontológica de Urgência", 49.18, 49.18, 0, true],
+    ["Consulta Odontológica de Urgência - Entre 20 e 07 horas", 188, 197, 0],
+    ["Consulta Odontológica em Bebes (0 a 6 MESES)", 400, 400, 0],
+    ["Consulta Oralaligner", 208, 208, 0],
+    ["Contenção Fixa Inferior", 130, 136, 0],
+    ["Contenção Fixa Superior", 477, 499, 0],
+    ["Contenção Móvel Superior", 477, 499, 0],
+    ["Contenção Oralaligner", 208, 400, 0],
+    ["Controle de Hemorragia com Aplicação de Agent Hemostát em Região Buco-Max-Facial", 134, 141, 0],
+    ["Coroa Art Glass", 1114, 1166, 0],
+    ["Coroa de Jaqueta Acrílica", 396, 415, 0],
+    ["Coroa Metalocerâmica sobre implante Cone Morse", 2030, 2124, 0],
+    ["Coroa Metalocerâmica sobre Implante EX", 1579, 1652, 0],
+    ["Coroa Provisória Imediata", 124, 130, 0],
+    ["Coroa Provisória Prensada", 297, 311, 0],
+    ["Coroa Provisória Prensada Simples", 297, 311, 0],
+    ["Coroa Provisória sobre Implantes - (Grupo)", 0, 0, 0],
+    ["Coroa Provisória sobre Implantes - (Unitária)", 500, 523, 0],
+    ["Coroa Total Cerâmica Pura", 1634, 1710, 0],
+    ["Coroa Total Melalocerâmica", 1362, 1425, 0],
+    ["Coroa Total Metálica", 906, 948, 0],
+    ["Correção de Bridas Musculares", 268, 281, 0],
+    ["Correção de Torus Mandibular Bilateral", 800, 837, 0],
+    ["Correção de Torus Palatino", 800, 837, 0],
+    ["Curativo de Demora em Endo", 174, 183, 0],
+    ["Deslize Lateral de Retalho", 1071, 1121, 0],
+    ["Diagnóstico (Definição do tratamento c/ Rx, triagem, encaminhamentos necessários)", 27, 29, 0],
+    ["Enceramento diagnostico", 81, 85, 0],
+    ["Enxerto Gengival Livre por Segmento", 1071, 1121, 0],
+    ["Enxerto Ósseo - Autógeno", 1985, 2077, 0],
+    ["Enxerto Osseo Granulado", 677, 709, 0],
+    ["Enxerto Óssseo", 1031, 1079, 0],
+    ["Exame Histopatológico", 268, 281, 0],
+    ["Exeresse Calculo Salivar", 74, 78, 0],
+    ["Exodontia a Retalho", 134, 141, 0],
+    ["Exodontia de Dente Incluso", 495, 518, 0],
+    ["Exodontia de Dente Semi-Incluso", 375, 393, 0],
+    ["Exodontia de Raiz Residual - Raiz Retentiva", 134, 141, 0],
+    ["Exodontia de Terceiro Molar Erupcionado", 188, 197, 0],
+    ["Exodontia Simples Anterior", 134, 141, 0],
+    ["Exodontia simples de Decíduos", 134, 141, 0],
+    ["Exodontia Simples Posterior", 134, 141, 0],
+    ["Faceta em Porcelana", 1634, 1710, 0],
+    ["Faceta em Resina", 402, 421, 0],
+    ["Falta a consulta não justificada - Clínica geral", 0, 0, 0, true],
+    ["Falta a consulta não justificada - Ortodontia", 0, 0, 0, true],
+    ["Fio de Moldado Para Lift", 703, 736, 0],
+    ["Fio Especializado para Lifit", 563, 589, 0],
+    ["Fio Liso", 141, 148, 0],
+    ["Fio Nouse", 502, 526, 0],
+    ["Fio Parafuso", 201, 211, 0],
+    ["Fio Tube", 502, 526, 0],
+    ["Frenectomia Labial", 669, 700, 0],
+    ["Frenectomia Lingual em Bebes (0 a 6 MESES)", 1200, 1200, 0],
+    ["Gengivectomia", 268, 281, 0],
+    ["Higienizacao de Protocolo", 750, 785, 0],
+    ["Home care", 703, 736, 0],
+    ["Imobilização Dentária - até 6 Dentes - Contenção c/ Resina Foto", 535, 560, 0],
+    ["Implante Cone Morse", 1691, 1769, 0],
+    ["Implante Dentário Ósseointegrado EX", 1466, 1534, 0],
+    ["Implante Provisório Imediato (IPI)", 677, 709, 0],
+    ["Implantes - Overdenture Inferior", 3130, 3274, 0],
+    ["Implantes - Overdenture Superior", 5218, 5459, 0],
+    ["Implantes - Protocolo Inferior", 5705, 5968, 0],
+    ["Implantes - Protocolo Superior", 7193, 7524, 0],
+    ["Incisão e Drenagem Extra-Oral de Abscesso ou Flegmão Região BMF", 134, 141, 0],
+    ["Intradermoterapia (sessao)", 352, 369, 0],
+    ["Kit Limpeza", 0, 0, 0, true],
+    ["Laser Terapia Infra Vernelho", 121, 127, 0],
+    ["Laser Terapia Vermelho", 121, 127, 0],
+    ["Laserterapia Ilib", 201, 211, 0],
+    ["Laserterapia Ilib - 10 sessoes", 2008, 2101, 0],
+    ["Lente de Contato Dental", 2228, 2331, 0],
+    ["Levantamento do Soalho do Seio Maxilar", 2481, 2596, 0],
+    ["Limpeza Bonificada OralDents - Comércio", 0, 0, 0],
+    ["Limpeza Bonificada OralDents - Orto", 0, 0, 0],
+    ["Limpeza Completa (profi/ultrasson/raspagem)", 161, 169, 0],
+    ["Limpeza De Prospecção", 50, 58, 0],
+    ["Limpeza indicacao (70%)", 130, 65, 0],
+    ["Limpeza Ortodontia - COMBO", 65, 68, 0],
+    ["Lipo aspirativa de papada", 4015, 4200, 0],
+    ["Lipo Enzimatica de Papada", 402, 421, 0],
+    ["Manutencao - Alinhador Oralaligner Plano Intense", 169, 169, 0],
+    ["Manutencao - Alinhador Oralaligner Plano Slim", 169, 169, 0],
+    ["Manutencao - Alinhador Oralaligner Plano Standard", 169, 169, 0],
+    ["Manutencao - Alinhador Oralaligner Plano Supreme", 169, 169, 0],
+    ["MANUTENCAO APARELHO ORTODONTICO (SEM VINCULO)", 195, 204, 0],
+    ["Manutenção de Aparelho Fixo - Autoligável", 249, 253, 7],
+    ["Manutenção de Aparelho Fixo - OralDents Fidelidade", 149, 153, 5],
+    ["Manutenção de Aparelho Fixo - Porcelana", 245, 249, 7],
+  ];
+  const existingProcNames = new Set((await prisma.procedure.findMany({ select: { name: true } })).map((p) => p.name));
+  for (const [name, basePrice, procPrice, bonus, disabled] of realProcedures) {
+    if (!existingProcNames.has(name)) {
+      await prisma.procedure.create({ data: { name, price: procPrice, basePrice, bonus, disabled: disabled === true } });
+      existingProcNames.add(name);
+    }
+    const row = await prisma.priceTable.findFirst({ where: { name: PRICE_TABLE_NAME, procedureName: name } });
+    if (!row) await prisma.priceTable.create({ data: { name: PRICE_TABLE_NAME, procedureName: name, price: procPrice } });
   }
   await prisma.package.create({ data: { name: "Pacote Ortodontia 12 meses", description: "Manutenções mensais + avaliação", price: 2400 } });
   for (const t of ["Odonto", "Orto", "Prótese", "Implante"]) await prisma.evaluation.create({ data: { type: t, name: `Avaliação ${t}`, description: `Avaliação de ${t} de exemplo` } });
@@ -61,6 +265,32 @@ async function main() {
   for (const a of ["Dentalvidas", "Oralvidas"]) {
     await prisma.agreement.create({ data: { name: a, kind: "Cadastro", status: "Ativo", value: 0 } });
     await prisma.agreement.create({ data: { name: `${a} - Acompanhamento`, kind: "Acompanhamento", status: "Ativo", value: 12500 } });
+  }
+  // Convênios/operadoras reais da extração (67 nomes, na ordem da tela).
+  // Tipo/Status por convênio não foram extraídos — só as contagens agregadas
+  // (Tipo O=20, C=17, P=30; Ativo=59, Inativo=8); ficam com os padrões abaixo.
+  const realAgreements = [
+    "ABERTA SAUDE", "aSEETHUR", "AUTO ESCOLA", "BELO DENTE", "BOLETO ES", "BRASIL CREDCARD",
+    "CARTAO DE TODOS", "CARTAO MULTI", "CASU FAMILIA", "CENIBRA", "CIDCOM", "CONTRATO PLANO ORALVIDAS",
+    "CONVENIO - UNIMED", "CONVENIO ADEFOM", "CONVENIO ASSOCIADOS", "CONVENIO BELO DENTE",
+    "CONVENIO BIOEXTRATUS", "CONVENIO EM VIDA", "CONVENIO FABRIL", "CONVENIO FAMBACORD",
+    "CONVENIO HOSPERCARD", "CONVENIO SINDICATO", "CONVENIO SINDICATO MUNICIPAL", "CONVENIO SINTRAM",
+    "CONVENIOS (C)", "CONVENIOS (O)", "CONVENIOS (P)", "COPASA", "DENTAL VIDAS (PARTICULAR)",
+    "DENTAL VIDAS 100% PLANO", "FACIAL ESTETICA IEB/ORALDENTS FIDELIDADE", "GV CLINICAS",
+    "IEB/ORALDENTS FIDELIDADE", "INPAO", "MAIS SAUDE", "METLIFE", "NOTA PROMISSORIA/BOLETO IEB",
+    "OAB", "ODONTO EMPRESA", "ODONTOPREV", "PARTCULAR FACIAL ESTETICA", "PARTICULAR",
+    "PARTICULAR STEPHANY GV", "PLANODENT", "PM MG", "POUPA MEDIC", "PREVDENTE", "PROJETO EMPRESA",
+    "PROJETO ESCOLA", "SAUDEX", "SEETHUR - ACERTO NA CLINICA", "SEETHUR - OPERADORA", "SELETRON",
+    "SINDICATO CACHOEIRINHA", "SINDICATO MANHUACU - (ENVIAR)", "SINDICATO MANHUACU - PARTICULAR",
+    "SORRISO", "TODOS MANHUACU 2023", "UNIODONTO AMPARO", "UPTIME", "USI-CONVAÇO", "USI-DELTA",
+    "USI-EBEC", "USI-EMBASIL", "USI-HARSKO", "USI-SANKYU", "VILA RICA FIDELIDADE",
+  ];
+  const existingAgreementNames = new Set((await prisma.agreement.findMany({ select: { name: true } })).map((a) => a.name));
+  for (const name of realAgreements) {
+    if (!existingAgreementNames.has(name)) {
+      await prisma.agreement.create({ data: { name, kind: "Cadastro", status: "Ativo", value: 0 } });
+      existingAgreementNames.add(name);
+    }
   }
   for (const name of ["Caixa Geral", "Banco Conta Corrente", "Cartão de Crédito"]) await prisma.financialAccount.create({ data: { name, kind: "Conta", unitId: arcos.id } });
   const txs = [
@@ -154,6 +384,6 @@ async function main() {
     { number: "BOL-003", clientName: "Cliente Exemplo", total: 123.66, installment: "3/3", dueDate: "2027-01-10", billing: "Dentalvidas" },
   ];
   for (const b of boletos) await prisma.invoice.create({ data: { number: b.number, clientName: b.clientName, total: b.total, status: "Cancelado", isBeta: false, installment: b.installment, dueDate: new Date(`${b.dueDate}T00:00:00`), billing: b.billing } });
-  console.log("Seed concluído: gestao / Admin@123, 4 unidades, clientes, agenda, financeiro, NPS, BI e PdV.");
+  console.log("Seed concluído: gestao / Admin@123, 4 unidades, 150 procedimentos reais (tabela Particular Arcos), 67 convênios, 18 especialidades, clientes/agenda/financeiro/NPS/BI/PdV de exemplo.");
 }
 main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });

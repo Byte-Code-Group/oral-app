@@ -5,7 +5,7 @@ import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 
-type Prof = { id: string; name: string; cro: string; chair: string | null; specialty: string | null };
+type Prof = { id: string; name: string; cro: string | null; chair: string | null; specialty: string | null };
 type Appt = {
   id: string; date: string; time: string; durationMin: number; status: string;
   procedureName: string | null; notes: string | null; createdAt: string;
@@ -107,7 +107,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
           <span className="w-10 h-10 rounded-full bg-navy text-white flex items-center justify-center font-bold text-lg shrink-0">{p.name.replace(/^(Dra?\.?|Dr\.?)\s*/i, "").charAt(0).toUpperCase()}</span>
           <div className="flex-1 min-w-0">
             <div className="text-navy font-semibold uppercase truncate" style={{ fontSize: 16 }}>{p.name}</div>
-            <div className="text-gray-500" style={{ fontSize: 13 }}>{p.chair ?? "Consultório"} | CRO: {p.cro}</div>
+            <div className="text-gray-500" style={{ fontSize: 13 }}>{p.chair ?? "Consultório"} | CRO: {p.cro ?? "—"}</div>
           </div>
           <span className="flex items-center gap-1.5" title="Agendamentos">
             <span className="w-6 h-6 rounded-full bg-navy text-white text-xs flex items-center justify-center font-bold">{count}</span>

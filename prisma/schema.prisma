@@ -71,6 +71,9 @@ model FavoriteModule {
 model Specialty {
   id String @id @default(cuid())
   name String @unique
+  code Int?
+  treatmentType String?
+  active Boolean @default(true)
   professionals Professional[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -78,7 +81,8 @@ model Specialty {
 model Professional {
   id String @id @default(cuid())
   name String
-  cro String
+  username String? @unique
+  cro String?
   specialtyId String?
   specialty Specialty? @relation(fields: [specialtyId], references: [id])
   unitId String?
@@ -93,6 +97,7 @@ model Chair {
   name String
   unitId String
   unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  schedule String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -159,6 +164,9 @@ model Procedure {
   name String
   category String?
   price Decimal @default(0)
+  basePrice Decimal?
+  bonus Decimal @default(0)
+  disabled Boolean @default(false)
   items ProcedureItem[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -5,5 +5,9 @@ node_modules/
 *.log
 .DS_Store
 
+# dados reais extraídos do ERP original — contém nomes/usernames de profissionais,
+# NUNCA vai para o git (o repositório é público); fica fora do repo, na pasta do goal
+dados-originais.json
+
 # build artifacts
 tsconfig.tsbuildinfo

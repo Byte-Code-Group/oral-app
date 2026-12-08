@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export default async function AgendaPage() {
   const unit = await getCurrentUnit();
   const user = await getCurrentUser();
-  let professionals: { id: string; name: string; cro: string; chair: string | null; specialty: string | null }[] = [];
+  let professionals: { id: string; name: string; cro: string | null; chair: string | null; specialty: string | null }[] = [];
   let appointments: { id: string; date: string; time: string; durationMin: number; status: string; procedureName: string | null; notes: string | null; createdAt: string; client: { name: string; phone: string | null } | null; professional: { name: string } | null }[] = [];
   let clients: { id: string; name: string }[] = [];
   let specialties: string[] = [];

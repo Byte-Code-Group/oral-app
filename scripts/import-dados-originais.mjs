@@ -1,0 +1,167 @@
+// Importa os dados cadastrais reais extraídos do ERP original para o banco novo.
+//
+// ATENÇÃO — O ARQUIVO dados-originais.json CONTÉM NOMES E USERNAMES DE
+// PROFISSIONAIS E NÃO VAI PARA O GIT (o repositório é público).
+// Antes de rodar: baixe/copie o dados-originais.json para a RAIZ do projeto
+// (~/dev/personal/oral-app/dados-originais.json) e rode:
+//   node scripts/import-dados-originais.mjs [caminho-do-json]
+// Sem argumento, o script lê ./dados-originais.json (raiz do projeto).
+// O script é idempotente: pode rodar de novo sem duplicar nada (upsert por
+// nome/username).
+//
+// O que ele importa:
+// - 4 unidades; 18 especialidades ativas (+ 27 desativadas, com flag active=false)
+// - 150 procedimentos da tabela "ORALDENTS - PARTICULAR | ORALDENTS ARCOS 02/2025"
+//   (price = VLPROC, basePrice = VLBASE, bonus, disabled) + linhas da PriceTable
+// - 67 convênios/operadoras (Tipo/Status por convênio não foram extraídos — só as
+//   contagens agregadas; ficam com kind "Cadastro" e status "Ativo" padrão)
+// - 4 cadeiras de Arcos (o horário vai sem o nome da profissional)
+// - 20 prestadores (nome + username; CRO não foi extraído e fica vazio; o vínculo
+//   unidade/especialidade só é gravado quando a unidade é uma das 4 do sistema —
+//   as unidades citadas na extração são da rede toda e NÃO são criadas aqui;
+//   o detalhamento completo por prestador fica só no JSON, fora do repo)
+//
+// Requer DATABASE_URL no .env e o Prisma Client gerado (npx prisma generate).
+// Não roda sem Postgres; no Fedora: docker compose up -d && npx prisma migrate dev.
+
+import { PrismaClient } from "@prisma/client";
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+const prisma = new PrismaClient();
+
+const jsonPath = resolve(process.argv[2] ?? "./dados-originais.json");
+if (!existsSync(jsonPath)) {
+  console.error(`Arquivo não encontrado: ${jsonPath}`);
+  console.error("Copie o dados-originais.json para a raiz do projeto e rode novamente.");
+  process.exit(1);
+}
+const data = JSON.parse(readFileSync(jsonPath, "utf8"));
+const PRICE_TABLE = data.priceTable?.name ?? "ORALDENTS - PARTICULAR | ORALDENTS ARCOS 02/2025";
+
+const counts = { units: 0, specialties: 0, procedures: 0, priceTableRows: 0, agreements: 0, chairs: 0, professionals: 0 };
+const skipped = [];
+
+async function main() {
+  // Unidades (4)
+  const unitIds = {};
+  for (const u of data.units ?? []) {
+    const rec = await prisma.unit.upsert({
+      where: { name: u.name },
+      update: {},
+      create: { name: u.name, city: u.name.split(" - ")[1] ?? null },
+    });
+    unitIds[u.name] = rec.id;
+    counts.units++;
+  }
+
+  // Especialidades (ativas + desativadas)
+  const specIds = {};
+  async function upsertSpecialty(s, active) {
+    if (!s.name) {
+      skipped.push(`especialidade de nome em branco (código ${s.code}) — mantida só no JSON`);
+      return;
+    }
+    const rec = await prisma.specialty.upsert({
+      where: { name: s.name },
+      update: { code: s.code ?? null, treatmentType: s.treatmentType ?? null, active },
+      create: { name: s.name, code: s.code ?? null, treatmentType: s.treatmentType ?? null, active },
+    });
+    specIds[s.name] = rec.id;
+    counts.specialties++;
+  }
+  for (const s of data.specialties?.active ?? []) await upsertSpecialty(s, true);
+  for (const s of data.specialties?.disabled ?? []) await upsertSpecialty(s, false);
+
+  // Procedimentos (150) + linhas da tabela de preços
+  const existingProcs = await prisma.procedure.findMany({ select: { id: true, name: true } });
+  const procByName = new Map(existingProcs.map((p) => [p.name, p.id]));
+  for (const p of data.procedures ?? []) {
+    const payload = {
+      price: p.procPrice,
+      basePrice: p.basePrice ?? null,
+      bonus: p.bonus ?? 0,
+      disabled: p.disabled === true,
+    };
+    if (procByName.has(p.name)) {
+      await prisma.procedure.update({ where: { id: procByName.get(p.name) }, data: payload });
+    } else {
+      const created = await prisma.procedure.create({ data: { name: p.name, ...payload } });
+      procByName.set(p.name, created.id);
+    }
+    counts.procedures++;
+    const row = await prisma.priceTable.findFirst({ where: { name: PRICE_TABLE, procedureName: p.name } });
+    if (row) {
+      await prisma.priceTable.update({ where: { id: row.id }, data: { price: p.procPrice } });
+    } else {
+      await prisma.priceTable.create({ data: { name: PRICE_TABLE, procedureName: p.name, price: p.procPrice } });
+    }
+    counts.priceTableRows++;
+  }
+
+  // Convênios / operadoras (67)
+  const existingAgreements = await prisma.agreement.findMany({ select: { name: true } });
+  const agreementNames = new Set(existingAgreements.map((a) => a.name));
+  for (const name of data.agreements?.names ?? []) {
+    if (agreementNames.has(name)) continue;
+    await prisma.agreement.create({ data: { name, kind: "Cadastro", status: "Ativo", value: 0 } });
+    agreementNames.add(name);
+    counts.agreements++;
+  }
+
+  // Cadeiras (Arcos) — o horário vai sem o nome da profissional
+  for (const c of data.chairs ?? []) {
+    const unitId = unitIds[c.unit];
+    if (!unitId) {
+      skipped.push(`cadeira ${c.name}: unidade ${c.unit} não existe no sistema`);
+      continue;
+    }
+    let schedule = c.schedule ?? null;
+    if (schedule && c.provider) schedule = schedule.replace(c.provider + ", ", "").replace(c.provider, "").trim() || null;
+    const existing = await prisma.chair.findFirst({ where: { name: c.name, unitId } });
+    if (existing) {
+      await prisma.chair.update({ where: { id: existing.id }, data: { schedule } });
+    } else {
+      await prisma.chair.create({ data: { name: c.name, unitId, schedule } });
+    }
+    counts.chairs++;
+  }
+
+  // Prestadores (20) — só nome + username; CRO fica vazio (não extraído)
+  for (const p of data.professionals ?? []) {
+    if (!p.username) {
+      skipped.push(`prestador ${p.name}: sem username, ignorado`);
+      continue;
+    }
+    let specialtyId = null;
+    let unitId = null;
+    const firstAssignment = (p.units ?? [])[0];
+    if (firstAssignment) {
+      if (unitIds[firstAssignment.unit]) unitId = unitIds[firstAssignment.unit];
+      const firstSpec = (firstAssignment.specialties ?? [])[0];
+      if (firstSpec && specIds[firstSpec]) specialtyId = specIds[firstSpec];
+    }
+    await prisma.professional.upsert({
+      where: { username: p.username },
+      update: { name: p.name, specialtyId, unitId },
+      create: { name: p.name, username: p.username, cro: null, specialtyId, unitId },
+    });
+    counts.professionals++;
+  }
+
+  console.log("Importação concluída:", counts);
+  if (skipped.length > 0) {
+    console.log("Ignorados / observações:");
+    for (const s of skipped) console.log(" - " + s);
+  }
+  console.log("Obs.: vínculos unidade/especialidade de prestadores só foram gravados quando a unidade é uma das 4 do sistema; o resto fica só no JSON.");
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
