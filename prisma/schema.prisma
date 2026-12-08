@@ -262,8 +262,22 @@ model FinancialAccount {
   name String
   kind String
   description String?
+  bank String?
+  agency String?
+  accountNumber String?
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([bank, agency, accountNumber])
+}
+
+// Categorias de despesa do plano de contas (ex.: as 43 "Contas Essenciais"
+// da extração ao vivo). Catálogo global, sem vínculo com unidade.
+model ExpenseCategory {
+  id String @id @default(cuid())
+  name String @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

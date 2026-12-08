@@ -535,7 +535,64 @@ async function main() {
       if (!existing) await prisma.plan.create({ data: { name: planName, principal, status: "Ativo", agreementId: agr.id } });
     }
   }
-  for (const name of ["Caixa Geral", "Banco Conta Corrente", "Cartão de Crédito"]) await prisma.financialAccount.create({ data: { name, kind: "Conta", unitId: arcos.id } });
+  for (const name of ["Caixa Geral", "Banco Conta Corrente", "Cartão de Crédito"]) {
+    const existing = await prisma.financialAccount.findFirst({ where: { name, unitId: arcos.id } });
+    if (!existing) await prisma.financialAccount.create({ data: { name, kind: "Conta", unitId: arcos.id } });
+  }
+  // Contas Essenciais (despesas) — 43 categorias reais do plano de contas.
+  const CONTAS_ESSENCIAIS = [
+    "Contabilidade",
+    "Internet",
+    "Energia Elétrica",
+    "Aluguel",
+    "Agua/Esgoto",
+    "Manut. de Equipamentos - Mão de Obra",
+    "Cestas de Serviços",
+    "Empréstimo - Bancário",
+    "Gastos com Dental Geral - s/ Luvas",
+    "Gastos com Dental - Componentes IMPLANTE",
+    "Gastos com Dental Ortodontia",
+    "Salário - Gestor de Clínica",
+    "Telefone Fixo",
+    "Telefone Celular",
+    "TV",
+    "Vale Transporte - Funcionários (fixos)",
+    "( Provisões/Mensalidade ) - 13 Salário, Férias, Rescisão Trabalhista",
+    "FGTS",
+    "Gastos com Dental Geral - Luvas",
+    "Gastos com Dental - Boca Brackets",
+    "Mensalidade Soft WebDental",
+    "Correio",
+    "Mototaxi",
+    "Taxa da Maquina de Cartao de Credito",
+    "Gastos com Dental - PINOS DE IMPLANTE",
+    "CSLL",
+    "IRPJ",
+    "Retirada p/ Sócios_Lucro_da_Especialidade",
+    "Salário - Diaristas",
+    "CR Cartao Fidelidade - Clinicas",
+    "Salário - Recepcionistas, TSBs, ASBs e Auxiliares (Fixas)",
+    "INSS",
+    "PIS",
+    "COFINS",
+    "ISSQN",
+    "Retirada p/ Sócio_Lucro_Geral",
+    "Manut. de Equipamentos - Peças",
+    "CR - Impostos NF",
+    "Creditos Judiciais",
+    "Gastos com Radiologia em Geral",
+    "CR - Aluguel do Sistema",
+    "CR - SMS",
+    "IPS",
+  ];
+  for (const name of CONTAS_ESSENCIAIS) {
+    await prisma.expenseCategory.upsert({ where: { name }, update: {}, create: { name } });
+  }
+  // Contas internas da clínica (contas financeiras, sem dados bancários).
+  for (const name of ["Clínica Geral", "Ortodontia", "Implantodontia", "Prótese"]) {
+    const existing = await prisma.financialAccount.findFirst({ where: { name, unitId: arcos.id } });
+    if (!existing) await prisma.financialAccount.create({ data: { name, kind: "Conta", unitId: arcos.id } });
+  }
   const txs = [
     { kind: "Receita", description: "Recebimento tratamento - Maria Silva Exemplo", amount: 1250, payerPayee: "Maria Silva Exemplo", status: "Pago", due: "2026-12-05" },
     { kind: "Receita", description: "Recebimento ortodontia - João Santos Exemplo", amount: 2200, payerPayee: "João Santos Exemplo", status: "Pago", due: "2026-12-06" },

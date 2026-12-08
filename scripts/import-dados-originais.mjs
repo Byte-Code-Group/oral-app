@@ -20,6 +20,7 @@
 //   unidade/especialidade só é gravado quando a unidade é uma das 4 do sistema —
 //   as unidades citadas na extração são da rede toda e NÃO são criadas aqui;
 //   o detalhamento completo por prestador fica só no JSON, fora do repo)
+// - 4 contas bancárias (banco, agência, conta) como contas financeiras
 //
 // Requer DATABASE_URL no .env e o Prisma Client gerado (npx prisma generate).
 // Não roda sem Postgres; no Fedora: docker compose up -d && npx prisma migrate dev.
@@ -39,7 +40,7 @@ if (!existsSync(jsonPath)) {
 const data = JSON.parse(readFileSync(jsonPath, "utf8"));
 const PRICE_TABLE = data.priceTable?.name ?? "ORALDENTS - PARTICULAR | ORALDENTS ARCOS 02/2025";
 
-const counts = { units: 0, specialties: 0, procedures: 0, priceTableRows: 0, agreements: 0, chairs: 0, professionals: 0 };
+const counts = { units: 0, specialties: 0, procedures: 0, priceTableRows: 0, agreements: 0, chairs: 0, professionals: 0, bankAccounts: 0 };
 const skipped = [];
 
 async function main() {
@@ -179,6 +180,20 @@ async function main() {
       create: { name: p.name, username: p.username, cro: p.cro ?? null, specialtyId, unitId },
     });
     counts.professionals++;
+  }
+
+  // Contas bancárias (4) — banco, agência e conta; upsert por banco+agência+conta.
+  // A conta ASAAS veio como "{{conta}}" na extração (placeholder exibido na tela).
+  const arcosId = unitIds["OralDents - Arcos"] ?? null;
+  for (const b of data.financeiro?.contasBancarias ?? []) {
+    const short = String(b.banco ?? "").split(" - ").pop().trim();
+    const name = `${short} — Ag. ${b.agencia} — CC ${b.conta}`;
+    await prisma.financialAccount.upsert({
+      where: { bank_agency_accountNumber: { bank: b.banco, agency: b.agencia, accountNumber: b.conta } },
+      update: { name, kind: "Conta Bancária", unitId: arcosId },
+      create: { name, kind: "Conta Bancária", bank: b.banco, agency: b.agencia, accountNumber: b.conta, unitId: arcosId },
+    });
+    counts.bankAccounts++;
   }
 
   console.log("Importação concluída:", counts);
