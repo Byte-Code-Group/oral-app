@@ -99,14 +99,38 @@ async function main() {
     counts.priceTableRows++;
   }
 
-  // Convênios / operadoras (67)
-  const existingAgreements = await prisma.agreement.findMany({ select: { name: true } });
-  const agreementNames = new Set(existingAgreements.map((a) => a.name));
-  for (const name of data.agreements?.names ?? []) {
-    if (agreementNames.has(name)) continue;
-    await prisma.agreement.create({ data: { name, kind: "Cadastro", status: "Ativo", value: 0 } });
-    agreementNames.add(name);
-    counts.agreements++;
+  // Convênios / operadoras (67) — nomes completos da tela, tipo (O/C/P), status e planos.
+  // Nomes antigos abreviados são renomeados para a forma completa.
+  const RENAME_AGREEMENTS = {
+    "aSEETHUR": "aSEETHUR - Operadora",
+    "AUTO ESCOLA": "AUTO ESCOLA SUPER",
+    "BELO DENTE": "BELO DENTE SAUDE MED ODONTOLOGIA LTD",
+    "CENIBRA": "CENIBRA CELULOSE NIPO-BRASILEIRA",
+    "COPASA": "COPASA ASSOCIAÇÃO DE ASSISTÊN",
+    "SEETHUR - ACERTO NA CLINICA": "SEETHUR - ACERTO NA CLINICA (ASSOCIADOS)",
+    "UNIODONTO AMPARO": "UNIODONTO AMPARO (CONVENIO P)",
+  };
+  for (const [oldName, newName] of Object.entries(RENAME_AGREEMENTS)) {
+    const oldRec = await prisma.agreement.findFirst({ where: { name: oldName } });
+    if (oldRec && !(await prisma.agreement.findFirst({ where: { name: newName } }))) {
+      await prisma.agreement.update({ where: { id: oldRec.id }, data: { name: newName } });
+    }
+  }
+  const agreementItems = data.agreements?.items ?? (data.agreements?.names ?? []).map((name) => ({ name, type: "Cadastro", status: "Ativo" }));
+  for (const item of agreementItems) {
+    let rec = await prisma.agreement.findFirst({ where: { name: item.name } });
+    if (rec) {
+      await prisma.agreement.update({ where: { id: rec.id }, data: { kind: item.type ?? "Cadastro", status: item.status ?? "Ativo" } });
+    } else {
+      rec = await prisma.agreement.create({ data: { name: item.name, kind: item.type ?? "Cadastro", status: item.status ?? "Ativo", value: 0 } });
+      counts.agreements++;
+    }
+    if (item.plansVerified && Array.isArray(item.plans)) {
+      await prisma.plan.deleteMany({ where: { agreementId: rec.id } });
+      for (const p of item.plans) {
+        await prisma.plan.create({ data: { name: p.name, principal: p.principal === true, status: p.status ?? "Ativo", agreementId: rec.id } });
+      }
+    }
   }
 
   // Cadeiras — o horário vai sem o nome do profissional (só no JSON privado).

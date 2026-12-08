@@ -230,6 +230,19 @@ model Agreement {
   value Decimal @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  plans Plan[]
+}
+
+model Plan {
+  id String @id @default(cuid())
+  name String
+  principal Boolean @default(false)
+  status String @default("Ativo")
+  agreementId String
+  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([agreementId])
 }
 model Lead {
   id String @id @default(cuid())

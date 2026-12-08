@@ -380,30 +380,123 @@ async function main() {
     await prisma.agreement.create({ data: { name: a, kind: "Cadastro", status: "Ativo", value: 0 } });
     await prisma.agreement.create({ data: { name: `${a} - Acompanhamento`, kind: "Acompanhamento", status: "Ativo", value: 12500 } });
   }
-  // Convênios/operadoras reais da extração (67 nomes, na ordem da tela).
-  // Tipo/Status por convênio não foram extraídos — só as contagens agregadas
-  // (Tipo O=20, C=17, P=30; Ativo=59, Inativo=8); ficam com os padrões abaixo.
-  const realAgreements = [
-    "ABERTA SAUDE", "aSEETHUR", "AUTO ESCOLA", "BELO DENTE", "BOLETO ES", "BRASIL CREDCARD",
-    "CARTAO DE TODOS", "CARTAO MULTI", "CASU FAMILIA", "CENIBRA", "CIDCOM", "CONTRATO PLANO ORALVIDAS",
-    "CONVENIO - UNIMED", "CONVENIO ADEFOM", "CONVENIO ASSOCIADOS", "CONVENIO BELO DENTE",
-    "CONVENIO BIOEXTRATUS", "CONVENIO EM VIDA", "CONVENIO FABRIL", "CONVENIO FAMBACORD",
-    "CONVENIO HOSPERCARD", "CONVENIO SINDICATO", "CONVENIO SINDICATO MUNICIPAL", "CONVENIO SINTRAM",
-    "CONVENIOS (C)", "CONVENIOS (O)", "CONVENIOS (P)", "COPASA", "DENTAL VIDAS (PARTICULAR)",
-    "DENTAL VIDAS 100% PLANO", "FACIAL ESTETICA IEB/ORALDENTS FIDELIDADE", "GV CLINICAS",
-    "IEB/ORALDENTS FIDELIDADE", "INPAO", "MAIS SAUDE", "METLIFE", "NOTA PROMISSORIA/BOLETO IEB",
-    "OAB", "ODONTO EMPRESA", "ODONTOPREV", "PARTCULAR FACIAL ESTETICA", "PARTICULAR",
-    "PARTICULAR STEPHANY GV", "PLANODENT", "PM MG", "POUPA MEDIC", "PREVDENTE", "PROJETO EMPRESA",
-    "PROJETO ESCOLA", "SAUDEX", "SEETHUR - ACERTO NA CLINICA", "SEETHUR - OPERADORA", "SELETRON",
-    "SINDICATO CACHOEIRINHA", "SINDICATO MANHUACU - (ENVIAR)", "SINDICATO MANHUACU - PARTICULAR",
-    "SORRISO", "TODOS MANHUACU 2023", "UNIODONTO AMPARO", "UPTIME", "USI-CONVAÇO", "USI-DELTA",
-    "USI-EBEC", "USI-EMBASIL", "USI-HARSKO", "USI-SANKYU", "VILA RICA FIDELIDADE",
+  // Convênios/operadoras reais da extração (67, na ordem da tela): [nome, tipo (O/C/P), status].
+  // O tipo vai no campo kind, que é a coluna Tipo da tela de Convênios.
+  // Planos verificados nas linhas 1–31; linhas 32–67 ainda sem verificação de planos.
+  const realAgreements: Array<[string, string, string]> = [
+    ["ABERTA SAUDE", "O", "Ativo"],
+    ["aSEETHUR - Operadora", "O", "Inativo"],
+    ["AUTO ESCOLA SUPER", "C", "Ativo"],
+    ["BELO DENTE SAUDE MED ODONTOLOGIA LTD", "O", "Inativo"],
+    ["BOLETO ES", "P", "Ativo"],
+    ["BRASIL CREDCARD", "P", "Ativo"],
+    ["CARTAO DE TODOS", "P", "Ativo"],
+    ["CARTAO MULTI", "P", "Ativo"],
+    ["CASU FAMILIA", "P", "Ativo"],
+    ["CENIBRA CELULOSE NIPO-BRASILEIRA", "O", "Ativo"],
+    ["CIDCOM", "C", "Ativo"],
+    ["CONTRATO PLANO ORALVIDAS", "O", "Ativo"],
+    ["CONVENIO - UNIMED", "O", "Ativo"],
+    ["CONVENIO ADEFOM", "P", "Ativo"],
+    ["CONVENIO ASSOCIADOS", "P", "Ativo"],
+    ["CONVENIO BELO DENTE", "O", "Ativo"],
+    ["CONVENIO BIOEXTRATUS", "C", "Ativo"],
+    ["CONVENIO EM VIDA", "C", "Ativo"],
+    ["CONVENIO FABRIL", "C", "Ativo"],
+    ["CONVENIO FAMBACORD", "P", "Ativo"],
+    ["CONVENIO HOSPERCARD", "P", "Ativo"],
+    ["CONVENIO SINDICATO", "C", "Ativo"],
+    ["CONVENIO SINDICATO MUNICIPAL", "O", "Ativo"],
+    ["CONVENIO SINTRAM", "C", "Ativo"],
+    ["CONVENIOS (C)", "C", "Ativo"],
+    ["CONVENIOS (O)", "O", "Ativo"],
+    ["CONVENIOS (P)", "P", "Ativo"],
+    ["COPASA ASSOCIAÇÃO DE ASSISTÊN", "O", "Ativo"],
+    ["DENTAL VIDAS (PARTICULAR)", "P", "Ativo"],
+    ["DENTAL VIDAS 100% PLANO", "O", "Ativo"],
+    ["FACIAL ESTETICA IEB/ORALDENTS FIDELIDADE", "P", "Ativo"],
+    ["GV CLINICAS", "P", "Ativo"],
+    ["IEB/ORALDENTS FIDELIDADE", "P", "Ativo"],
+    ["INPAO", "O", "Inativo"],
+    ["MAIS SAUDE", "P", "Ativo"],
+    ["METLIFE", "O", "Inativo"],
+    ["NOTA PROMISSORIA/BOLETO IEB", "P", "Ativo"],
+    ["OAB", "C", "Ativo"],
+    ["ODONTO EMPRESA", "O", "Inativo"],
+    ["ODONTOPREV", "O", "Ativo"],
+    ["PARTCULAR FACIAL ESTETICA", "P", "Ativo"],
+    ["PARTICULAR", "P", "Ativo"],
+    ["PARTICULAR STEPHANY GV", "P", "Ativo"],
+    ["PLANODENT", "P", "Ativo"],
+    ["PM MG", "O", "Ativo"],
+    ["POUPA MEDIC", "P", "Ativo"],
+    ["PREVDENTE", "O", "Inativo"],
+    ["PROJETO EMPRESA", "P", "Inativo"],
+    ["PROJETO ESCOLA", "P", "Ativo"],
+    ["SAUDEX", "P", "Ativo"],
+    ["SEETHUR - ACERTO NA CLINICA (ASSOCIADOS)", "P", "Ativo"],
+    ["SEETHUR - OPERADORA", "O", "Ativo"],
+    ["SELETRON", "C", "Ativo"],
+    ["SINDICATO CACHOEIRINHA", "P", "Ativo"],
+    ["SINDICATO MANHUACU - (ENVIAR)", "O", "Ativo"],
+    ["SINDICATO MANHUACU - PARTICULAR", "P", "Ativo"],
+    ["SORRISO", "O", "Inativo"],
+    ["TODOS MANHUACU 2023", "P", "Ativo"],
+    ["UNIODONTO AMPARO (CONVENIO P)", "P", "Ativo"],
+    ["UPTIME", "C", "Ativo"],
+    ["USI-CONVAÇO", "C", "Ativo"],
+    ["USI-DELTA", "C", "Ativo"],
+    ["USI-EBEC", "C", "Ativo"],
+    ["USI-EMBASIL", "C", "Ativo"],
+    ["USI-HARSKO", "C", "Ativo"],
+    ["USI-SANKYU", "C", "Ativo"],
+    ["VILA RICA FIDELIDADE", "P", "Ativo"],
   ];
+  const realPlans: Record<string, Array<[string, boolean]>> = {
+    "ABERTA SAUDE": [["Principal", false]],
+    "aSEETHUR - Operadora": [["Principal", false]],
+    "AUTO ESCOLA SUPER": [["Principal", false]],
+    "BELO DENTE SAUDE MED ODONTOLOGIA LTD": [["Principal", false]],
+    "BOLETO ES": [["Principal", false]],
+    "BRASIL CREDCARD": [["Principal", false]],
+    "CARTAO DE TODOS": [["Principal", false]],
+    "CARTAO MULTI": [["Principal", false]],
+    "CASU FAMILIA": [["Principal", false]],
+    "CENIBRA CELULOSE NIPO-BRASILEIRA": [["Cenibra Celulose", true], ["Cenibra Logística", false]],
+    "CIDCOM": [["Principal", false]],
+    "CONVENIO - UNIMED": [["Principal", false]],
+    "CONVENIO ADEFOM": [["Principal", false]],
+    "CONVENIO ASSOCIADOS": [["Principal", false]],
+    "CONVENIO BELO DENTE": [["Principal", false]],
+    "CONVENIO BIOEXTRATUS": [["Principal", false]],
+    "CONVENIO EM VIDA": [["Principal", false]],
+    "CONVENIO FABRIL": [["Principal", false]],
+    "CONVENIO FAMBACORD": [["Principal", false]],
+    "CONVENIO HOSPERCARD": [["Principal", false]],
+    "CONVENIO SINDICATO": [["Principal", false]],
+    "CONVENIO SINDICATO MUNICIPAL": [["Principal", false]],
+    "CONVENIO SINTRAM": [["Principal", false]],
+    "CONVENIOS (C)": [["Principal", false]],
+    "CONVENIOS (O)": [["Principal", false]],
+    "CONVENIOS (P)": [["Principal", false]],
+    "COPASA ASSOCIAÇÃO DE ASSISTÊN": [["Principal", true]],
+    "DENTAL VIDAS (PARTICULAR)": [["Principal", false]],
+    "DENTAL VIDAS 100% PLANO": [["Principal", true]],
+    "FACIAL ESTETICA IEB/ORALDENTS FIDELIDADE": [["Principal", false]],
+  };
   const existingAgreementNames = new Set((await prisma.agreement.findMany({ select: { name: true } })).map((a) => a.name));
-  for (const name of realAgreements) {
+  for (const [name, kind, status] of realAgreements) {
     if (!existingAgreementNames.has(name)) {
-      await prisma.agreement.create({ data: { name, kind: "Cadastro", status: "Ativo", value: 0 } });
+      await prisma.agreement.create({ data: { name, kind, status, value: 0 } });
       existingAgreementNames.add(name);
+    }
+  }
+  for (const [name, plans] of Object.entries(realPlans)) {
+    const agr = await prisma.agreement.findFirst({ where: { name } });
+    if (!agr) continue;
+    for (const [planName, principal] of plans) {
+      const existing = await prisma.plan.findFirst({ where: { agreementId: agr.id, name: planName } });
+      if (!existing) await prisma.plan.create({ data: { name: planName, principal, status: "Ativo", agreementId: agr.id } });
     }
   }
   for (const name of ["Caixa Geral", "Banco Conta Corrente", "Cartão de Crédito"]) await prisma.financialAccount.create({ data: { name, kind: "Conta", unitId: arcos.id } });
