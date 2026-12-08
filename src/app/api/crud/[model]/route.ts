@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUnitId } from "@/lib/auth";
+import { getCurrentUnitId, getCurrentUser } from "@/lib/auth";
 // Whitelist: model slug -> prisma delegate name + searchable fields
 const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: boolean }> = {
   clients: { delegate: "client", search: ["name", "cpfCnpj", "email", "phone"], unitScoped: true },
@@ -47,6 +47,7 @@ function clean(body: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 export async function GET(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
+  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ rows: [] });
@@ -63,6 +64,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   } catch { return NextResponse.json({ rows: [] }); }
 }
 export async function POST(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
+  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
@@ -75,6 +77,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ model: str
   } catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }); }
 }
 export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
+  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
@@ -86,6 +89,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
   catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }); }
 }
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
+  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });

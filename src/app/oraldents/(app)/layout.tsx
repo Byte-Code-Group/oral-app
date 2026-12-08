@@ -1,8 +1,10 @@
 import AppShell from "@/components/AppShell";
 import { getCurrentUser, getCurrentUnit } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { redirect } from "next/navigation";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
+  if (!user) redirect("/oraldents/login");
   const unit = await getCurrentUnit();
   let units: { id: string; name: string }[] = [];
   let favs: string[] = [];

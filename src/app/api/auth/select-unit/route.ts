@@ -1,7 +1,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import { UNIT_COOKIE } from "@/lib/auth";
+import { UNIT_COOKIE, getCurrentUser } from "@/lib/auth";
 export async function POST(req: NextRequest) {
+  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   const unitId = String(body.unitId || "");
   if (!unitId) return NextResponse.json({ error: "Unidade inválida." }, { status: 400 });

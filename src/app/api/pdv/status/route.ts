@@ -1,7 +1,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
 export async function POST(req: NextRequest) {
+  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   const { id, field, value } = body as { id: string; field: string; value: string };
   const allowed = ["clinicStatus", "anamnesisStatus", "q1Status", "indicatedFriend", "installmentStatus", "approvalStatus", "q2Status", "rescheduled"];
