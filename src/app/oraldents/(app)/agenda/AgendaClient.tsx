@@ -76,7 +76,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     if (!createSlot) return;
     await fetch("/api/crud/appointments", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date: `${date}T00:00:00`, time: createSlot.time, clientId: formClient, professionalId: createSlot.profId, specialty: specFilter === "Todas" ? "Clínica Geral" : specFilter, procedureName: formProcedure, durationMin: 30, status: formStatus, notes: formNotes }),
+      body: JSON.stringify({ date: `${date}T00:00:00.000Z`, time: createSlot.time, clientId: formClient, professionalId: createSlot.profId, specialty: specFilter === "Todas" ? "Clínica Geral" : specFilter, procedureName: formProcedure, durationMin: 30, status: formStatus, notes: formNotes }),
     });
     setCreateSlot(null); location.reload();
   }

@@ -115,8 +115,8 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
               <tr key={i.id} className="border-b">
                 <td className="px-3 py-2.5">{i.clientName}</td>
                 <td className="px-3 py-2.5">{i.installment ?? "—"}</td>
-                <td className="px-3 py-2.5">{i.dueDate ? new Date(`${i.dueDate}T00:00:00`).toLocaleDateString("pt-BR") : "—"}</td>
-                <td className="px-3 py-2.5">{i.paidDate ? new Date(`${i.paidDate}T00:00:00`).toLocaleDateString("pt-BR") : "—"}</td>
+                <td className="px-3 py-2.5">{i.dueDate ? new Date(i.dueDate).toLocaleDateString("pt-BR") : "—"}</td>
+                <td className="px-3 py-2.5">{i.paidDate ? new Date(i.paidDate).toLocaleDateString("pt-BR") : "—"}</td>
                 <td className="px-3 py-2.5">{brl(i.total)}</td>
                 <td className="px-3 py-2.5">{i.billing ?? "—"}</td>
                 <td className="px-3 py-2.5">{i.status}</td>

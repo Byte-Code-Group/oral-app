@@ -37,12 +37,20 @@ function delegateFor(model: string) {
   if (!cfg) return null;
   return { cfg, d: (prisma as unknown as Record<string, { findMany: Function; create: Function; update: Function; delete: Function; count: Function }>)[cfg.delegate] };
 }
+function normalizeDate(v: unknown): unknown {
+  // O Prisma só aceita DateTime em ISO completo com fuso. As telas mandam
+  // "2026-12-09" ou "2026-12-09T00:00:00" (sem Z) e a gravação falhava.
+  if (typeof v !== "string") return v;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return `${v}T00:00:00.000Z`;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(v)) return `${v}.000Z`;
+  return v;
+}
 function clean(body: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(body)) {
     if (v === "" || v === null || v === undefined) continue;
     if (k === "passwordHash" || k === "password") continue;
-    out[k] = v;
+    out[k] = normalizeDate(v);
   }
   return out;
 }
