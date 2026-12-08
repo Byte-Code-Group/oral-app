@@ -1,7 +1,9 @@
 
 import BiShell from "@/components/BiShell";
+import { requireAuth } from "@/lib/requireAuth";
 export const dynamic = "force-dynamic";
-export default function Legado() {
+export default async function Legado() {
+  await requireAuth("/bi/pages/login");
   return (<BiShell title="B.I - Mapa Estratégico ( - 2026-12) Painel de Controle">
     <div className="bg-blue-600 text-white p-3 rounded">Oraldents | B.I — App legado (AdminLTE, cabeçalho azul) · Oraldents Dashboard · Versão 1.0</div>
     <h2 className="text-lg mt-4">2026-12 Árvores Principais</h2>

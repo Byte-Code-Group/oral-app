@@ -1,9 +1,11 @@
 
 import BiShell from "@/components/BiShell";
+import { requireAuth } from "@/lib/requireAuth";
 import { Search } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export default async function BiIndicador({ params }: { params: Promise<{ slug: string }> }) {
+  await requireAuth("/bi/pages/login");
   const { slug } = await params;
   let ind: { name: string; goal: unknown; p25: unknown; p50: unknown; p75: unknown } | null = null;
   try { ind = await prisma.biIndicator.findUnique({ where: { slug } }); } catch { /* sem banco */ }

@@ -1,9 +1,11 @@
 
 import BiShell from "@/components/BiShell";
+import { requireAuth } from "@/lib/requireAuth";
 import { Search } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export default async function Campeonatos() {
+  await requireAuth("/bi/pages/login");
   let units: { name: string }[] = [];
   try { units = await prisma.unit.findMany(); } catch { units = [{ name: "OralDents - Arcos" }]; }
   return (<BiShell title="CAMPEONATOS">

@@ -1,11 +1,13 @@
 
 import BiShell from "@/components/BiShell";
+import { requireAuth } from "@/lib/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { BI_GROUPS } from "@/lib/modules";
 import Link from "next/link";
 import { brl } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export default async function BiDashboard({ searchParams }: { searchParams: Promise<{ grupo?: string; categoria?: string }> }) {
+  await requireAuth("/bi/pages/login");
   const sp = await searchParams;
   const group = sp.grupo || "Inicial";
   let indicators: { id: string; name: string; slug: string; goal: unknown; p25: unknown; p50: unknown; p75: unknown; lowerIsBetter: boolean }[] = [];

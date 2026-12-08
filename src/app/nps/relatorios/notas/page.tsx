@@ -1,7 +1,8 @@
 
 import NpsShell from "@/components/NpsShell";
+import { requireAuth } from "@/lib/requireAuth";
 export const dynamic = "force-dynamic";
-export default function Page() { return (<NpsShell title="Relatório de Notas">
+export default async function Page() { await requireAuth("/nps/login"); return (<NpsShell title="Relatório de Notas">
 <div className="flex justify-end mb-2"><button className="btn-primary">exportar dados</button></div>
 <details className="card p-4" open><summary className="font-semibold cursor-pointer">Selecionar filtros</summary>
 <div className="grid md:grid-cols-3 gap-3 mt-3 text-sm">

@@ -1,8 +1,10 @@
 
 import NpsShell from "@/components/NpsShell";
+import { requireAuth } from "@/lib/requireAuth";
 import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export default async function NpsDashboard() {
+  await requireAuth("/nps/login");
   let s = { opinions: 21, emailShots: 18, smsShots: 0, whatsappShots: 92, crcCalls: 4, detractors: 4, neutrals: 3, promoters: 14, nps: 48 };
   let responses: { participantName: string; score: number; comment: string | null; origin: string | null; treatment: string | null }[] = [];
   try { const survey = await prisma.npsSurvey.findFirst({ orderBy: { createdAt: "desc" } }); if (survey) s = survey; responses = await prisma.npsResponse.findMany({ take: 10 }); } catch { /* seed padrão */ }

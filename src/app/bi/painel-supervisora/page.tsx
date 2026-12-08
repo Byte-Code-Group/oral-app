@@ -1,9 +1,11 @@
 
 import BiShell from "@/components/BiShell";
+import { requireAuth } from "@/lib/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { todayBR } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export default async function Supervisora() {
+  await requireAuth("/bi/pages/login");
   let clients: { name: string; phone: string | null }[] = [];
   try { clients = await prisma.client.findMany({ take: 10 }); } catch { /* sem banco */ }
   return (<BiShell title={`PAINEL SUPERVISORA: ${todayBR()}`}>
