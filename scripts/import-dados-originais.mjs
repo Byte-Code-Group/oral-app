@@ -159,7 +159,7 @@ async function main() {
     counts.chairs++;
   }
 
-  // Prestadores (20) — só nome + username; CRO fica vazio (não extraído)
+  // Prestadores (20) — nome + username + CRO (só 6 dos 20 têm CRO cadastrado)
   for (const p of data.professionals ?? []) {
     if (!p.username) {
       skipped.push(`prestador ${p.name}: sem username, ignorado`);
@@ -175,8 +175,8 @@ async function main() {
     }
     await prisma.professional.upsert({
       where: { username: p.username },
-      update: { name: p.name, specialtyId, unitId },
-      create: { name: p.name, username: p.username, cro: null, specialtyId, unitId },
+      update: { name: p.name, cro: p.cro ?? null, specialtyId, unitId },
+      create: { name: p.name, username: p.username, cro: p.cro ?? null, specialtyId, unitId },
     });
     counts.professionals++;
   }
