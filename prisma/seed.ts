@@ -382,7 +382,7 @@ async function main() {
   }
   // Convênios/operadoras reais da extração (67, na ordem da tela): [nome, tipo (O/C/P), status].
   // O tipo vai no campo kind, que é a coluna Tipo da tela de Convênios.
-  // Planos verificados nas linhas 1–31; linhas 32–67 ainda sem verificação de planos.
+  // Planos verificados nos 67 convênios.
   const realAgreements: Array<[string, string, string]> = [
     ["ABERTA SAUDE", "O", "Ativo"],
     ["aSEETHUR - Operadora", "O", "Inativo"],
@@ -483,6 +483,42 @@ async function main() {
     "DENTAL VIDAS (PARTICULAR)": [["Principal", false]],
     "DENTAL VIDAS 100% PLANO": [["Principal", true]],
     "FACIAL ESTETICA IEB/ORALDENTS FIDELIDADE": [["Principal", false]],
+    "GV CLINICAS": [["Principal", false]],
+    "IEB/ORALDENTS FIDELIDADE": [["Principal", false]],
+    "INPAO": [["Principal", false]],
+    "MAIS SAUDE": [["Principal", false]],
+    "METLIFE": [["Principal", false], ["teste8", false]],
+    "NOTA PROMISSORIA/BOLETO IEB": [["Principal", false]],
+    "OAB": [["Principal", false]],
+    "ODONTO EMPRESA": [["Principal", false]],
+    "ODONTOPREV": [["Integral", true], ["Master", false]],
+    "PARTCULAR FACIAL ESTETICA": [["Principal", false]],
+    "PARTICULAR": [["Principal", true], ["Secundário", false]],
+    "PARTICULAR STEPHANY GV": [["Principal", false]],
+    "PLANODENT": [["Principal", false]],
+    "PM MG": [["Principal", false]],
+    "POUPA MEDIC": [["Principal", false]],
+    "PREVDENTE": [["Principal", false]],
+    "PROJETO EMPRESA": [["Principal", false]],
+    "PROJETO ESCOLA": [["Principal", false]],
+    "SAUDEX": [["Principal", false]],
+    "SEETHUR - ACERTO NA CLINICA (ASSOCIADOS)": [["Principal", false]],
+    "SEETHUR - OPERADORA": [["Principal", false]],
+    "SELETRON": [["Principal", false]],
+    "SINDICATO CACHOEIRINHA": [["Principal", false]],
+    "SINDICATO MANHUACU - (ENVIAR)": [["Principal", false]],
+    "SINDICATO MANHUACU - PARTICULAR": [["Principal", false]],
+    "SORRISO": [["Principal", false]],
+    "TODOS MANHUACU 2023": [["Principal", false]],
+    "UNIODONTO AMPARO (CONVENIO P)": [["Principal", false]],
+    "UPTIME": [["Principal", false]],
+    "USI-CONVAÇO": [["Principal", false]],
+    "USI-DELTA": [["Principal", false]],
+    "USI-EBEC": [["Principal", false]],
+    "USI-EMBASIL": [["Principal", false]],
+    "USI-HARSKO": [["Principal", false]],
+    "USI-SANKYU": [["Principal", false]],
+    "VILA RICA FIDELIDADE": [["Principal", false]],
   };
   const existingAgreementNames = new Set((await prisma.agreement.findMany({ select: { name: true } })).map((a) => a.name));
   for (const [name, kind, status] of realAgreements) {
