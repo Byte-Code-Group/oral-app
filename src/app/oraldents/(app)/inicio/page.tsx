@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MapPin } from "lucide-react";
 import { MODULES } from "@/lib/modules";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getCurrentUnit } from "@/lib/auth";
@@ -22,7 +23,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
           <div className="flex items-start gap-5">
             <span className="text-base text-gray-700 flex items-center gap-1.5 pt-1"><span aria-hidden="true">🇧🇷</span> PT <span className="text-xs">▾</span></span>
             <span className="flex items-start gap-1.5">
-              <span className="text-magenta text-lg leading-none pt-0.5" aria-hidden="true">📍</span>
+              <span className="text-magenta leading-none pt-0.5 inline-flex" aria-hidden="true"><MapPin size={17} /></span>
               <span>
                 <span className="block text-xs text-muted">Você está em:</span>
                 <span className="block text-sm text-gray-800">{unitName}</span>

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "./SectionHeader";
 import VoltarButton from "./VoltarButton";
 import NovoClienteForm, { type ClientRow } from "./NovoClienteForm";
@@ -34,7 +35,7 @@ export default function ClientesHub({ userName }: { userName: string }) {
 
   return (
     <div>
-      <SectionHeader title="Clientes" icon="👥" />
+      <SectionHeader title="Clientes" icon={<ModuleIcon slug="clientes" size={20} />} />
       <div className="flex gap-5 flex-wrap">
         <button
           onClick={() => setView("novo")}

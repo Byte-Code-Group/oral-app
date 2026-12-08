@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Filter, Pencil, Trash2, Plus } from "lucide-react";
 import CrudOverlay from "./CrudOverlay";
 
 type Section = { id: string; code: string; name: string; unitId: string | null };
@@ -64,7 +65,7 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
         <div className="px-6 mt-4">
           <div className="bg-white border border-gray-200 rounded-lg p-4">
             <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-2 w-full text-left">
-              <span className="text-primary text-lg" aria-hidden="true">⧩</span>
+              <span className="text-primary inline-flex" aria-hidden="true"><Filter size={18} /></span>
               <span className="text-gray-700">Utilize o filtro para melhorar a sua pesquisa.</span>
               <span className="ml-auto text-gray-500">{showFilters ? "⌃" : "⌄"}</span>
             </button>
@@ -101,9 +102,9 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
                       <td className="px-3 py-2.5">Ativo</td>
                       <td className="px-3 py-2.5">
                         <span className="flex gap-2">
-                          <button onClick={() => setCrudOpen(true)} title="Editar" className="text-gray-600 text-base" aria-label="Editar">✎</button>
-                          <button onClick={() => remove(r.id)} title="Excluir" className="text-red-600 text-base" aria-label="Excluir">🗑</button>
-                          <button onClick={() => setCrudOpen(true)} title="Adicionar" className="text-green-600 text-base font-bold" aria-label="Adicionar">＋</button>
+                          <button onClick={() => setCrudOpen(true)} title="Editar" className="text-gray-600 text-base" aria-label="Editar"><Pencil size={16} /></button>
+                          <button onClick={() => remove(r.id)} title="Excluir" className="text-red-600 text-base" aria-label="Excluir"><Trash2 size={16} /></button>
+                          <button onClick={() => setCrudOpen(true)} title="Adicionar" className="text-green-600 text-base font-bold" aria-label="Adicionar"><Plus size={16} /></button>
                         </span>
                       </td>
                     </tr>

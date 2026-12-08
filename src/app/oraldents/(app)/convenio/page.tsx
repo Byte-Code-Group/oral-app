@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import { CONVENIO_BLOCKS } from "@/lib/modules";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
@@ -90,7 +91,7 @@ export default function ConvenioPage() {
   const [active, setActive] = useState<string | null>(null);
   return (
     <div>
-      <SectionHeader title="Convênio" icon="🤝" />
+      <SectionHeader title="Convênio" icon={<ModuleIcon slug="convenio" size={20} />} />
       <BlockHub blocks={CONVENIO_BLOCKS} onSelect={setActive} />
       <VoltarButton />
       {active === "Convênios Receber" && <ConveniosReceber onClose={() => setActive(null)} />}

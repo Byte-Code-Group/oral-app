@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -62,7 +63,7 @@ export default function ConfigPage() {
 
   return (
     <div>
-      <SectionHeader title="Configurações" icon="⚙️" />
+      <SectionHeader title="Configurações" icon={<ModuleIcon slug="configuracoes" size={20} />} />
       <div className="flex gap-2 flex-wrap">
         {Object.keys(TABS).map((k) => (
           <button key={k} onClick={() => { setTab(k); setBlock(null); }}

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BoletosDashboard from "./BoletosDashboard";
@@ -16,7 +17,7 @@ export default async function FinanceiroDashboard() {
   } catch { /* sem banco: mostra zeros e estados vazios */ }
   return (
     <div>
-      <SectionHeader title="Dashboard Financeiro" icon="📊" />
+      <SectionHeader title="Dashboard Financeiro" icon={<ModuleIcon slug="financeiro" size={20} />} />
       <BoletosDashboard invoices={invoices} />
       <VoltarButton />
     </div>

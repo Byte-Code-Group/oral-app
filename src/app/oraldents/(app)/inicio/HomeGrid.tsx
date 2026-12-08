@@ -2,12 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ModuleDef } from "@/lib/modules";
-
-const ICONS: Record<string, string> = {
-  clientes: "👥", agenda: "📅", documentos: "📄", convenio: "🤝", financeiro: "💰",
-  configuracoes: "⚙️", relatorios: "📊", captacao: "🎯", desempenho: "📈", nps: "⭐",
-  bi: "📉", estoque: "📦", nfe: "🧾", "painel-atendimento": "🖥️", crm: "💼", assinaturas: "✍️",
-};
+import { ModuleIcon } from "@/components/icons";
 
 export default function HomeGrid({ modules, favs, userId }: { modules: ModuleDef[]; favs: string[]; userId: string | null }) {
   const [favorites, setFavorites] = useState<string[]>(favs);
@@ -20,7 +15,8 @@ export default function HomeGrid({ modules, favs, userId }: { modules: ModuleDef
   }
 
   function openModule(m: ModuleDef) {
-    if (m.href) window.open(m.href, "_blank", "noopener");
+    // Tudo abre na MESMA aba, como na plataforma: nada de window.open aqui.
+    if (m.href) router.push(m.href);
     else router.push(`/oraldents/${m.slug}`);
   }
 
@@ -36,7 +32,7 @@ export default function HomeGrid({ modules, favs, userId }: { modules: ModuleDef
           className="bg-white rounded-lg border border-transparent p-5 flex gap-4 cursor-pointer hover:bg-lavender hover:border-primary transition-colors"
           style={{ minHeight: 105 }}
         >
-          <div className="w-[35px] h-[35px] flex items-center justify-center text-[30px] leading-none shrink-0 mt-1" aria-hidden="true">{ICONS[m.slug] ?? "▦"}</div>
+          <div className="w-[35px] h-[35px] flex items-center justify-center text-magenta shrink-0 mt-1" aria-hidden="true"><ModuleIcon slug={m.slug} size={35} /></div>
           <div className="flex-1 min-w-0">
             <h2 className="text-navy font-normal" style={{ fontSize: 20 }}>
               {m.name}

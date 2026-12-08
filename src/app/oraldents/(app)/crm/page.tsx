@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -13,7 +14,7 @@ export default function CrmPage() {
   const [active, setActive] = useState<string | null>(null);
   return (
     <div>
-      <SectionHeader title="CRM" icon="💼" />
+      <SectionHeader title="CRM" icon={<ModuleIcon slug="crm" size={20} />} />
       <BlockHub blocks={BLOCKS} onSelect={setActive} />
       <VoltarButton />
       {active && (

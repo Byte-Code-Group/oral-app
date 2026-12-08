@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { MapPin } from "lucide-react";
 import Link from "next/link";
 
 /** Cabeçalho padrão das telas de módulo: breadcrumb + título navy negrito
@@ -17,7 +18,7 @@ export default function SectionHeader({ title, icon, unitName }: { title: string
         <div className="flex items-start gap-4 shrink-0">
           <span className="text-[13px] text-gray-700 flex items-center gap-1 pt-0.5"><span aria-hidden="true">🇧🇷</span> PT <span className="text-[10px]">▾</span></span>
           <span className="flex items-start gap-1">
-            <span className="text-magenta text-[13px] leading-none pt-0.5" aria-hidden="true">📍</span>
+            <span className="text-magenta leading-none pt-0.5 inline-flex" aria-hidden="true"><MapPin size={13} /></span>
             <span>
               <span className="block text-[11px] text-gray-500">Você está em:</span>
               <span className="block text-[13px] text-gray-800">{unit}</span>

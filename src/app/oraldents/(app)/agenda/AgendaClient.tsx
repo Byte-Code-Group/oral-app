@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, Clock, Users, SlidersHorizontal, TriangleAlert, Lock, Search, Calculator, Pencil, MessageCircle, ThumbsUp, DoorOpen, UserX } from "lucide-react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 
@@ -109,9 +111,9 @@ export default function AgendaClient({ professionals, appointments, clients, spe
           </div>
           <span className="flex items-center gap-1.5" title="Agendamentos">
             <span className="w-6 h-6 rounded-full bg-navy text-white text-xs flex items-center justify-center font-bold">{count}</span>
-            <span className="text-gray-400" aria-hidden="true">📅</span>
-            <span className="text-gray-400" aria-hidden="true">🕐</span>
-            <span className="text-gray-400" aria-hidden="true">👥</span>
+            <span className="text-gray-400" aria-hidden="true"><CalendarDays size={16} /></span>
+            <span className="text-gray-400" aria-hidden="true"><Clock size={16} /></span>
+            <span className="text-gray-400" aria-hidden="true"><Users size={16} /></span>
           </span>
         </div>
         <div className="relative overflow-y-auto" style={{ height: 640 }}>
@@ -164,7 +166,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
 
   return (
     <div>
-      <SectionHeader title="Agenda" icon="📅" />
+      <SectionHeader title="Agenda" icon={<ModuleIcon slug="agenda" size={20} />} />
 
       {/* legenda */}
       <div className="flex items-center gap-3 bg-white rounded-lg px-3 py-2.5 border border-gray-100">
@@ -198,7 +200,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
           {showFilters && (
             <aside className="w-[290px] shrink-0 bg-white rounded-lg border border-gray-200 p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-navy font-bold flex items-center gap-2" style={{ fontSize: 16 }}><span aria-hidden="true">🎚️</span> Filtros</h2>
+                <h2 className="text-navy font-bold flex items-center gap-2" style={{ fontSize: 16 }}><span aria-hidden="true"><SlidersHorizontal size={18} /></span> Filtros</h2>
                 <button onClick={() => setShowFilters(false)} aria-label="Fechar filtros" className="text-gray-500 text-lg">×</button>
               </div>
               <div className="mt-4">
@@ -260,11 +262,16 @@ export default function AgendaClient({ professionals, appointments, clients, spe
             <div className="bg-white rounded-xl w-full p-6 relative overflow-y-auto" style={{ maxWidth: 470, maxHeight: 590 }}>
               <button onClick={() => setSelected(null)} aria-label="Fechar" className="absolute top-4 right-5 text-2xl text-gray-800 leading-none">×</button>
               <div className="flex gap-2">
-                {["⚠", "🔒", "🔍", "🧮"].map((ic, i) => (
-                  <button key={i} title={["Bloquear horário", "Detalhes do agendamento", "Remarcar", "Cliente faltou"][i]}
-                    className="w-9 h-9 rounded-md bg-navy text-white flex items-center justify-center text-base"
+                {[
+                  { Icon: TriangleAlert, title: "Bloquear horário" },
+                  { Icon: Lock, title: "Detalhes do agendamento" },
+                  { Icon: Search, title: "Remarcar" },
+                  { Icon: Calculator, title: "Cliente faltou" },
+                ].map(({ Icon, title }, i) => (
+                  <button key={i} title={title}
+                    className="w-9 h-9 rounded-md bg-navy text-white flex items-center justify-center"
                     onClick={() => { if (i === 3) changeStatus(selected.id, "Falta"); }}>
-                    {ic}
+                    <Icon size={18} />
                   </button>
                 ))}
               </div>
@@ -274,16 +281,16 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               </div>
               <div className="flex items-center gap-2 mt-3">
                 <span className="font-bold uppercase text-navy" style={{ fontSize: 18 }}>{selected.client?.name ?? "Cliente"}</span>
-                <span className="text-gray-400" aria-hidden="true">✎</span>
+                <span className="text-gray-400 inline-flex" aria-hidden="true"><Pencil size={13} /></span>
               </div>
               <p className="text-gray-600 mt-1">{fmtDateLong(selected.date)} | {selected.time} - {toTime(e)}</p>
               <span className="inline-flex items-center gap-1 mt-3 px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">
-                {selected.durationMin} minuto(s) <span className="text-gray-400" aria-hidden="true">✎</span>
+                {selected.durationMin} minuto(s) <span className="text-gray-400 inline-flex" aria-hidden="true"><Pencil size={13} /></span>
               </span>
               <p className="text-gray-700 mt-4">Origem do agendamento: Normal</p>
-              <p className="text-gray-700 mt-2">Observações: {selected.notes ?? "—"} <span className="text-gray-400" aria-hidden="true">✎</span></p>
+              <p className="text-gray-700 mt-2">Observações: {selected.notes ?? "—"} <span className="text-gray-400 inline-flex" aria-hidden="true"><Pencil size={13} /></span></p>
               <div className="flex items-center gap-2 mt-4 text-gray-700">
-                <span className="text-gray-400 text-lg" aria-hidden="true">💬</span>
+                <span className="text-gray-400 inline-flex" aria-hidden="true"><MessageCircle size={18} /></span>
                 <span>Conversar pelo Whatsapp</span>
                 <span className="text-gray-500 text-sm">Tel.: {tel ? `55${tel}` : "—"}</span>
               </div>
@@ -298,15 +305,15 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               <div className="flex gap-3 mt-6">
                 <button disabled={isChegou || isAtendido || isFaltou} onClick={() => changeStatus(selected.id, "Chegou")}
                   className="flex-1 h-11 rounded-full bg-gray-200 text-gray-700 font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
-                  <span aria-hidden="true">👍</span> Chegou
+                  <span aria-hidden="true" className="inline-flex"><ThumbsUp size={16} /></span> Chegou
                 </button>
                 <button disabled={isAtendido || isFaltou} onClick={() => changeStatus(selected.id, "Atendido")}
                   className="flex-1 h-11 rounded-full bg-gray-200 text-gray-700 font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
-                  <span aria-hidden="true">🚪</span> Finalizar
+                  <span aria-hidden="true" className="inline-flex"><DoorOpen size={16} /></span> Finalizar
                 </button>
                 <button disabled={isFaltou} onClick={() => changeStatus(selected.id, "Falta")}
                   className="flex-1 h-11 rounded-full bg-gray-200 text-gray-700 font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
-                  <span aria-hidden="true">🚶</span> Faltou
+                  <span aria-hidden="true" className="inline-flex"><UserX size={16} /></span> Faltou
                 </button>
               </div>
             </div>

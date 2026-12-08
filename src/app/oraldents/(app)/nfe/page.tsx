@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -16,7 +17,7 @@ export default function NfePage() {
   const isPrice = active === "Planos N F Disponíveis";
   return (
     <div>
-      <SectionHeader title="Emissão de NF-e" icon="🧾" />
+      <SectionHeader title="Emissão de NF-e" icon={<ModuleIcon slug="nfe" size={20} />} />
       <BlockHub blocks={BLOCKS} onSelect={setActive} />
       <VoltarButton />
       {active && (

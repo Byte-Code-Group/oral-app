@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -7,7 +8,7 @@ import CrudOverlay from "@/components/CrudOverlay";
 import PatientSearchModal from "@/components/PatientSearchModal";
 import NovoClienteForm, { type ClientRow } from "@/components/NovoClienteForm";
 
-const BLOCKS = ["Atestados", "Receitas", "Imprime Documentos", "Anexar Documentos", "Contratos Franqueados"];
+const BLOCKS = ["Atestados", "Receitas", "Imprime Documentos", "Anexar Documentos", "Contratos"];
 const DOC_COLS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }];
 const DOC_FIELDS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }, { key: "fileName", label: "Arquivo" }];
 
@@ -17,7 +18,7 @@ export default function DocumentosPage() {
 
   return (
     <div>
-      <SectionHeader title="Documentos" icon="📄" />
+      <SectionHeader title="Documentos" icon={<ModuleIcon slug="documentos" size={20} />} />
       <BlockHub blocks={BLOCKS} onSelect={setActive} />
       <VoltarButton />
 

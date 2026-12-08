@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -22,7 +23,7 @@ export default function EstoqueClient({ units }: { units: { id: string; name: st
   const cfg = active ? MODEL_BY_BLOCK[active] : undefined;
   return (
     <div>
-      <SectionHeader title="Estoque" icon="📦" />
+      <SectionHeader title="Estoque" icon={<ModuleIcon slug="estoque" size={20} />} />
       <BlockHub blocks={BLOCKS} onSelect={setActive} />
       <VoltarButton />
       {active === "Controle Estoque" && <SecaoEstoqueModal units={units} onClose={() => setActive(null)} />}

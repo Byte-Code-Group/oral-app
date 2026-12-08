@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -16,7 +17,7 @@ export default function AssinaturasPage() {
   const isTpl = active === "Configurações";
   return (
     <div>
-      <SectionHeader title="Assinaturas Digitais" icon="✍️" />
+      <SectionHeader title="Assinaturas Digitais" icon={<ModuleIcon slug="assinaturas" size={20} />} />
       <BlockHub blocks={BLOCKS} onSelect={setActive} />
       <VoltarButton />
       {active && (

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { FINANCEIRO_BLOCKS } from "@/lib/modules";
 import SectionHeader from "@/components/SectionHeader";
@@ -42,7 +43,7 @@ export default function FinanceiroPage() {
 
   return (
     <div>
-      <SectionHeader title="Financeiro" icon="💰" />
+      <SectionHeader title="Financeiro" icon={<ModuleIcon slug="financeiro" size={20} />} />
       <BlockHub blocks={FINANCEIRO_BLOCKS} onSelect={select} />
       <VoltarButton />
       {active && cfg && (

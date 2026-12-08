@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Home, Coins, Search, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 const SECTIONS: Record<string, string[]> = {
@@ -57,10 +58,10 @@ export default function DesempenhoPage() {
       <div className="bg-white min-h-full p-6">
         <div className="flex items-center gap-6 flex-wrap border-b pb-3">
           <button onClick={() => setTab("Geral")} className={`flex items-center gap-1.5 text-base ${tab === "Geral" ? "text-red-600 font-semibold" : "text-gray-600"}`}>
-            <span aria-hidden="true">🏠</span> Geral
+            <span aria-hidden="true" className="inline-flex"><Home size={16} /></span> Geral
           </button>
           <button onClick={() => setTab("Financeiro")} className={`flex items-center gap-1.5 text-base ${tab === "Financeiro" ? "text-red-600 font-semibold" : "text-gray-600"}`}>
-            <span aria-hidden="true">🪙</span> Financeiro
+            <span aria-hidden="true" className="inline-flex"><Coins size={16} /></span> Financeiro
           </button>
           <button onClick={() => setValues(null)} className="text-red-600 font-semibold text-base">LIMPAR DADOS</button>
           <button onClick={() => router.push("/oraldents/inicio")} className="text-gray-500 text-base">CANCELAR</button>
@@ -71,8 +72,8 @@ export default function DesempenhoPage() {
           <label className="text-sm">Data Final* <input defaultValue="12/2026" className="input-box !w-28" /></label>
           <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" defaultChecked /> Todas Unidades</label>
           <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" defaultChecked /> Todas Índices</label>
-          <button className="btn-primary" onClick={filtrar} disabled={loading}>{loading ? "Calculando..." : "🔍 Filtrar"}</button>
-          <button className="btn-ghost" onClick={() => window.print()}>🖨 Imprimir</button>
+          <button className="btn-primary" onClick={filtrar} disabled={loading}><span className="inline-flex items-center gap-1.5"><Search size={15} />{loading ? "Calculando..." : "Filtrar"}</span></button>
+          <button className="btn-ghost" onClick={() => window.print()}><span className="inline-flex items-center gap-1.5"><Printer size={15} />Imprimir</span></button>
           <span className="text-sm ml-2">Legenda: <span className="inline-block px-2 py-0.5 rounded text-xs" style={{ background: "#DBEAFE" }}>Calculado agora</span></span>
         </div>
 

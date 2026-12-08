@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -33,7 +34,7 @@ export default function RelatoriosPage() {
 
   return (
     <div>
-      <SectionHeader title="Relatórios" icon="📊" />
+      <SectionHeader title="Relatórios" icon={<ModuleIcon slug="relatorios" size={20} />} />
       <div className="flex gap-2 flex-wrap">
         {Object.keys(TABS).map((k) => (
           <button key={k} onClick={() => { setTab(k); setBlock(null); }}

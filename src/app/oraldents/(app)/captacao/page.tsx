@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -115,7 +116,7 @@ export default function CaptacaoPage() {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <SectionHeader title="Captação" icon="🎯" />
+      <SectionHeader title="Captação" icon={<ModuleIcon slug="captacao" size={20} />} />
       <BlockHub blocks={BLOCKS} onSelect={() => setOpen(true)} />
       <VoltarButton />
       {open && <LeadForm onClose={() => setOpen(false)} />}
