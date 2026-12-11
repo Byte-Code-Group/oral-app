@@ -5,7 +5,8 @@ import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
-import CrudOverlay from "@/components/CrudOverlay";
+import InlineBlock from "@/components/InlineBlock";
+import CrudTable from "@/components/CrudTable";
 
 const BLOCKS = ["Nota Fiscal Serviço da Matriz", "Nota Fiscal Produto", "Planos N F Disponíveis", "Nota Fiscal Serviço Avulsa"];
 const INV_COLS = [{ key: "number", label: "Número" }, { key: "clientName", label: "Cliente" }, { key: "total", label: "Total" }, { key: "status", label: "Status" }];
@@ -19,17 +20,20 @@ export default function NfePage() {
   return (
     <div>
       <SectionHeader title="Emissão de NF-e" icon={<ModuleIcon slug="nfe" size={20} />} />
-      <BlockHub blocks={BLOCKS} onSelect={setActive} />
-      <VoltarButton />
-      {active && (
-        <CrudOverlay
-          title={active}
-          model={isPrice ? "priceTables" : "invoices"}
-          columns={isPrice ? PRICE_COLS : INV_COLS}
-          createLabel={isPrice ? "Novo Plano" : "Nova Nota"}
-          fields={isPrice ? PRICE_FIELDS : INV_FIELDS}
-          onClose={() => setActive(null)}
-        />
+      {active ? (
+        <InlineBlock title={active} onBack={() => setActive(null)}>
+          <CrudTable
+            model={isPrice ? "priceTables" : "invoices"}
+            columns={isPrice ? PRICE_COLS : INV_COLS}
+            createLabel={isPrice ? "Novo Plano" : "Nova Nota"}
+            fields={isPrice ? PRICE_FIELDS : INV_FIELDS}
+          />
+        </InlineBlock>
+      ) : (
+        <>
+          <BlockHub blocks={BLOCKS} onSelect={setActive} />
+          <VoltarButton />
+        </>
       )}
     </div>
   );

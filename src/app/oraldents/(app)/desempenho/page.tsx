@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Home, Coins, Search, Printer } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { ModuleIcon } from "@/components/icons";
+import SectionHeader from "@/components/SectionHeader";
+import VoltarButton from "@/components/VoltarButton";
 
 const SECTIONS: Record<string, string[]> = {
   "Cadeira": ["Cadeiras"],
@@ -21,7 +23,6 @@ const UNIT_COLS = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formi
 type KpiValues = Record<string, { total: string | number; units: Record<string, string | number> }>;
 
 export default function DesempenhoPage() {
-  const router = useRouter();
   const [tab, setTab] = useState("Geral");
   const [values, setValues] = useState<KpiValues | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,8 +55,9 @@ export default function DesempenhoPage() {
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-black/40 overflow-auto">
-      <div className="bg-white min-h-full p-6">
+    <div>
+      <SectionHeader title="Desempenho" icon={<ModuleIcon slug="desempenho" size={20} />} />
+      <div className="card p-5 sm:p-6">
         <div className="flex items-center gap-6 flex-wrap border-b pb-3">
           <button onClick={() => setTab("Geral")} className={`flex items-center gap-1.5 text-base ${tab === "Geral" ? "text-blue-600 font-semibold" : "text-gray-600"}`}>
             <span aria-hidden="true" className="inline-flex"><Home size={16} /></span> Geral
@@ -63,8 +65,7 @@ export default function DesempenhoPage() {
           <button onClick={() => setTab("Financeiro")} className={`flex items-center gap-1.5 text-base ${tab === "Financeiro" ? "text-blue-600 font-semibold" : "text-gray-600"}`}>
             <span aria-hidden="true" className="inline-flex"><Coins size={16} /></span> Financeiro
           </button>
-          <button onClick={() => setValues(null)} className="text-red-600 font-semibold text-base">LIMPAR DADOS</button>
-          <button onClick={() => router.push("/oraldents/inicio")} className="text-gray-500 text-base">CANCELAR</button>
+          <button onClick={() => setValues(null)} className="text-red-600 font-semibold text-base">Limpar dados</button>
         </div>
 
         <div className="flex gap-3 flex-wrap items-end mt-4">
@@ -117,6 +118,7 @@ export default function DesempenhoPage() {
         )}
         <p className="text-xs text-slate-500 mt-4">Os KPIs são calculados a partir dos dados do banco (unidades, cadeiras, clientes, agendamentos, leads, estoque e financeiro).</p>
       </div>
+      <VoltarButton />
     </div>
   );
 }

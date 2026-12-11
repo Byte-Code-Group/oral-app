@@ -5,7 +5,8 @@ import { CONFIG_TABS as TABS } from "@/lib/modules";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
-import CrudOverlay from "@/components/CrudOverlay";
+import InlineBlock from "@/components/InlineBlock";
+import CrudTable from "@/components/CrudTable";
 
 type Cfg = { model: string; cols: { key: string; label: string }[]; fields: { key: string; label: string; type?: string }[]; label: string };
 const NAME_COLS = [{ key: "name", label: "Nome" }];
@@ -77,12 +78,19 @@ export default function ConfigPage() {
           </button>
         ))}
       </div>
-      <div className="mt-6">
-        <BlockHub blocks={TABS[tab]} onSelect={setBlock} />
-      </div>
-      <VoltarButton />
-      {block && cfg && (
-        <CrudOverlay title={block} model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} onClose={() => setBlock(null)} />
+      {block && cfg ? (
+        <div className="mt-6">
+          <InlineBlock title={block} onBack={() => setBlock(null)}>
+            <CrudTable model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} />
+          </InlineBlock>
+        </div>
+      ) : (
+        <>
+          <div className="mt-6">
+            <BlockHub blocks={TABS[tab]} onSelect={setBlock} />
+          </div>
+          <VoltarButton />
+        </>
       )}
     </div>
   );

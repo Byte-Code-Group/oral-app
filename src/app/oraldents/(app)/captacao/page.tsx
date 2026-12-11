@@ -53,10 +53,9 @@ function LeadForm({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 overflow-auto">
-      <div className="bg-white rounded-xl w-full max-w-[1240px] my-6 p-6 relative border border-slate-200 shadow-2xl">
-        <button onClick={onClose} aria-label="Fechar" title="Fechar" className="absolute top-4 right-5 w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={20} /></button>
-        <h2 className="text-xl text-slate-900 font-semibold">Cadastro Leads</h2>
+    <div className="card p-5 sm:p-6 relative animate-fade-up">
+      <button onClick={onClose} aria-label="Fechar" title="Fechar" className="btn-icon absolute top-4 right-5"><X size={20} /></button>
+      <h2 className="text-xl text-slate-900 font-semibold">Cadastro Leads</h2>
         <div className="flex gap-4 flex-wrap items-end mt-5">
           <label className="text-xs font-bold">QTD Telefones:
             <select className="input-box !w-24 mt-1" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
@@ -104,11 +103,11 @@ function LeadForm({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         {msg && <p className="text-sm text-blue-600 mt-4">{msg}</p>}
-        <div className="mt-6">
-          <button onClick={enviar} disabled={saving} className="btn-primary inline-flex items-center gap-2 disabled:opacity-60">
-            <Send size={16} />{saving ? "Enviando..." : "Enviar"}
-          </button>
-        </div>
+      <div className="mt-6 flex gap-2">
+        <button onClick={enviar} disabled={saving} className="btn-primary inline-flex items-center gap-2 disabled:opacity-60">
+          <Send size={16} />{saving ? "Enviando..." : "Enviar"}
+        </button>
+        <button onClick={onClose} className="btn-ghost">Cancelar</button>
       </div>
     </div>
   );
@@ -122,9 +121,14 @@ export default function CaptacaoPage() {
   return (
     <div>
       <SectionHeader title="Captação" icon={<ModuleIcon slug="captacao" size={20} />} />
-      <BlockHub blocks={BLOCKS} onSelect={() => setOpen(true)} />
-      <VoltarButton />
-      {open && <LeadForm onClose={() => setOpen(false)} />}
+      {open ? (
+        <LeadForm onClose={() => setOpen(false)} />
+      ) : (
+        <>
+          <BlockHub blocks={BLOCKS} onSelect={() => setOpen(true)} />
+          <VoltarButton />
+        </>
+      )}
     </div>
   );
 }

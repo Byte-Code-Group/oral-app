@@ -7,7 +7,8 @@ import { usePageParam } from "@/lib/usePageParam";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
-import CrudOverlay from "@/components/CrudOverlay";
+import InlineBlock from "@/components/InlineBlock";
+import CrudTable from "@/components/CrudTable";
 
 const TX_COLS = [{ key: "description", label: "Descrição" }, { key: "amount", label: "Valor" }, { key: "status", label: "Status" }, { key: "payerPayee", label: "Cliente/Fornecedor" }];
 const TX_FIELDS = [{ key: "description", label: "Descrição" }, { key: "kind", label: "Tipo" }, { key: "amount", label: "Valor", type: "number" }, { key: "payerPayee", label: "Cliente/Fornecedor" }, { key: "status", label: "Status" }];
@@ -50,17 +51,15 @@ export default function FinanceiroPage() {
   return (
     <div>
       <SectionHeader title="Financeiro" icon={<ModuleIcon slug="financeiro" size={20} />} />
-      <BlockHub blocks={FINANCEIRO_BLOCKS} onSelect={select} />
-      <VoltarButton />
-      {active && cfg && (
-        <CrudOverlay
-          title={active}
-          model={cfg.model}
-          columns={cfg.cols}
-          createLabel={cfg.label}
-          fields={cfg.fields}
-          onClose={() => setActive(null)}
-        />
+      {active && cfg ? (
+        <InlineBlock title={active} onBack={() => setActive(null)}>
+          <CrudTable model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} />
+        </InlineBlock>
+      ) : (
+        <>
+          <BlockHub blocks={FINANCEIRO_BLOCKS} onSelect={select} />
+          <VoltarButton />
+        </>
       )}
     </div>
   );

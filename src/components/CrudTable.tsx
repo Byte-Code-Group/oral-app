@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { Pencil, Trash2, Plus, ChevronLeft, ChevronRight, Check } from "lucide-react";
 import FilterBar from "./FilterBar";
+import Drawer from "./Drawer";
 export type Col = { key: string; label: string };
-export default function CrudTable({ model, columns, createLabel, fields, title }: { model: string; columns: Col[]; createLabel: string; fields: { key: string; label: string; type?: string }[]; title: string }) {
+export default function CrudTable({ model, columns, createLabel, fields, title }: { model: string; columns: Col[]; createLabel: string; fields: { key: string; label: string; type?: string }[]; title?: string }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -36,17 +37,28 @@ export default function CrudTable({ model, columns, createLabel, fields, title }
   }
   return (
     <div>
-      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap"><h2 className="text-lg text-slate-900 font-semibold">{title}</h2><button className="btn-primary inline-flex items-center gap-1.5" onClick={() => { setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
+      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">{title ? <h2 className="text-lg text-slate-900 font-semibold">{title}</h2> : <span /> }<button className="btn-primary inline-flex items-center gap-1.5" onClick={() => { setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
       <FilterBar onSearch={(v) => { setQ(v); setPage(1); }} />
       {showForm && (
-        <form onSubmit={save} className="card p-4 mb-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-          {fields.map((f) => (
-            <label key={f.key} className="text-sm text-slate-500">{f.label}
-              <input className="input-box mt-1" type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={f.key === "name" || f.key === "title"} />
-            </label>
-          ))}
-          <div className="md:col-span-2 flex gap-2"><button className="btn-primary inline-flex items-center gap-2" type="submit"><Check size={16} />Salvar</button><button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button></div>
-        </form>
+        <Drawer
+          title={editing && title ? `Editar — ${title}` : createLabel}
+          subtitle={editing ? "Altere os campos e salve." : "Preencha os campos para criar."}
+          onClose={() => setShowForm(false)}
+          footer={
+            <div className="flex gap-2">
+              <button type="submit" form="crud-form" className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5"><Check size={16} />Salvar</button>
+              <button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button>
+            </div>
+          }
+        >
+          <form id="crud-form" onSubmit={save} className="space-y-4">
+            {fields.map((f) => (
+              <label key={f.key} className="block text-sm font-medium text-slate-700">{f.label}
+                <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={f.key === "name" || f.key === "title"} />
+              </label>
+            ))}
+          </form>
+        </Drawer>
       )}
       {loading ? (
         <div className="space-y-2 py-2" aria-label="Carregando">

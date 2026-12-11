@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Filter, Pencil, Trash2, Plus, X, ChevronLeft, ChevronRight } from "lucide-react";
-import CrudOverlay from "./CrudOverlay";
+import InlineBlock from "./InlineBlock";
+import CrudTable from "./CrudTable";
 
 type Section = { id: string; code: string; name: string; unitId: string | null };
 type Product = { id: string; unitId: string | null };
@@ -10,7 +11,6 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
   const [rows, setRows] = useState<Section[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState(true);
   const [fCode, setFCode] = useState("");
   const [fUnit, setFUnit] = useState("");
   const [fName, setFName] = useState("");
@@ -30,7 +30,6 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
         ]);
         if (alive) { setRows(r1.rows || []); setProducts(r2.rows || []); }
       } finally { if (alive) setLoading(false); }
-      setTimeout(() => { if (alive) setToast(false); }, 2000);
     })();
     return () => { alive = false; };
   }, []);
@@ -54,15 +53,26 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
   }
   function limpar() { setFCode(""); setFUnit(""); setFName(""); setFStock(""); setFStatus("Todos"); }
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg w-full overflow-y-auto relative" style={{ maxWidth: 1850, maxHeight: 930, height: "95vh" }}>
-        <div className="flex items-start justify-between px-6 pt-5">
-          <h2 className="font-light text-gray-800" style={{ fontSize: 28 }}>Seção de estoque</h2>
-          <button onClick={onClose} aria-label="Fechar" title="Fechar" className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={20} /></button>
-        </div>
+  if (crudOpen) {
+    return (
+      <InlineBlock title="Seção de estoque" onBack={() => setCrudOpen(false)}>
+        <CrudTable
+          model="stockSections"
+          columns={[{ key: "code", label: "Cód" }, { key: "name", label: "Nome da seção" }]}
+          createLabel="Nova seção"
+          fields={[{ key: "code", label: "Código" }, { key: "name", label: "Nome da seção" }]}
+        />
+      </InlineBlock>
+    );
+  }
 
-        <div className="px-6 mt-4">
+  return (
+    <div className="card p-5 sm:p-6 animate-fade-up">
+      <div className="flex items-start justify-between gap-3 mb-5">
+        <h2 className="text-lg text-slate-900 font-semibold">Seção de estoque</h2>
+        <button onClick={onClose} aria-label="Voltar aos blocos" title="Voltar" className="btn-icon border border-slate-200 bg-white shrink-0"><X size={18} /></button>
+      </div>
+      <div>
           <div className="bg-white border border-gray-200 rounded-lg p-4">
             <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-2 w-full text-left">
               <span className="text-blue-600 inline-flex" aria-hidden="true"><Filter size={18} /></span>
@@ -86,14 +96,14 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
           </div>
 
           {loading ? <p className="text-center text-slate-500 py-10">Carregando...</p> : (
-            <div className="overflow-x-auto mt-4">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto mt-4 rounded-2xl border border-slate-200/80">
+              <table className="w-full text-sm min-w-[640px]">
                 <thead className="table-head"><tr><th></th><th>Cód</th><th>Unidade</th><th>Nome da seção</th><th>Estoques</th><th>Status</th><th>Ações</th></tr></thead>
                 <tbody>
                   {pageRows.length === 0 ? (
                     <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">Nenhuma seção encontrada.</td></tr>
                   ) : pageRows.map((r) => (
-                    <tr key={r.id} className="border-b bg-slate-50">
+                    <tr key={r.id} className="table-row border-b border-slate-100 last:border-0">
                       <td className="px-3 py-2.5"><input type="checkbox" /></td>
                       <td className="px-3 py-2.5">{r.code}</td>
                       <td className="px-3 py-2.5">{unitName(r.unitId)}</td>
@@ -117,31 +127,15 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
           <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2">
             <span>Itens por página 10 ▾</span>
             <span>Itens {from}-{to} de {filtered.length} itens</span>
-            <span className="flex gap-2">
-              <button className="btn-ghost text-sm inline-flex items-center" disabled aria-label="Página anterior"><ChevronLeft size={15} /></button>
-              <button className="btn-ghost text-sm inline-flex items-center" disabled aria-label="Próxima página"><ChevronRight size={15} /></button>
+            <span className="flex gap-1.5 items-center">
+              <button className="btn-icon border border-slate-200 bg-white disabled:opacity-40" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Página anterior"><ChevronLeft size={16} /></button>
+              <span className="px-1 font-medium text-slate-700">Página {page}</span>
+              <button className="btn-icon border border-slate-200 bg-white disabled:opacity-40" disabled={to >= filtered.length} onClick={() => setPage(page + 1)} aria-label="Próxima página"><ChevronRight size={16} /></button>
             </span>
           </div>
           <div className="flex justify-center mt-6 mb-6">
             <button onClick={() => setCrudOpen(true)} className="px-8 h-12 rounded-xl text-white font-semibold bg-blue-600 hover:bg-blue-700 inline-flex items-center gap-2" style={{ fontSize: 16 }}><Plus size={18} />Nova seção</button>
           </div>
-        </div>
-
-        {toast && (
-          <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-md text-white text-sm shadow-xl" style={{ background: "#64748B" }}>
-            Listando seções...
-          </div>
-        )}
-        {crudOpen && (
-          <CrudOverlay
-            title="Seção de estoque"
-            model="stockSections"
-            columns={[{ key: "code", label: "Cód" }, { key: "name", label: "Nome da seção" }]}
-            createLabel="Nova seção"
-            fields={[{ key: "code", label: "Código" }, { key: "name", label: "Nome da seção" }]}
-            onClose={() => setCrudOpen(false)}
-          />
-        )}
       </div>
     </div>
   );

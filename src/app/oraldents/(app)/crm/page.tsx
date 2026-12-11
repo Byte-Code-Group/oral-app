@@ -5,7 +5,8 @@ import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
-import CrudOverlay from "@/components/CrudOverlay";
+import InlineBlock from "@/components/InlineBlock";
+import CrudTable from "@/components/CrudTable";
 
 const BLOCKS = ["Dashboard", "Cadastro Leads", "Painéis"];
 const LEAD_COLS = [{ key: "name", label: "Nome" }, { key: "phone", label: "Telefone" }, { key: "origin", label: "Origem" }, { key: "status", label: "Status" }];
@@ -16,17 +17,15 @@ export default function CrmPage() {
   return (
     <div>
       <SectionHeader title="CRM" icon={<ModuleIcon slug="crm" size={20} />} />
-      <BlockHub blocks={BLOCKS} onSelect={setActive} />
-      <VoltarButton />
-      {active && (
-        <CrudOverlay
-          title={active}
-          model="leads"
-          columns={LEAD_COLS}
-          createLabel="Novo Lead"
-          fields={LEAD_FIELDS}
-          onClose={() => setActive(null)}
-        />
+      {active ? (
+        <InlineBlock title={active} onBack={() => setActive(null)}>
+          <CrudTable model="leads" columns={LEAD_COLS} createLabel="Novo Lead" fields={LEAD_FIELDS} />
+        </InlineBlock>
+      ) : (
+        <>
+          <BlockHub blocks={BLOCKS} onSelect={setActive} />
+          <VoltarButton />
+        </>
       )}
     </div>
   );

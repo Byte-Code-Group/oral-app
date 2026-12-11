@@ -5,7 +5,8 @@ import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
-import CrudOverlay from "@/components/CrudOverlay";
+import InlineBlock from "@/components/InlineBlock";
+import CrudTable from "@/components/CrudTable";
 import SecaoEstoqueModal from "@/components/SecaoEstoqueModal";
 
 const BLOCKS = ["Cadastro Fornecedor", "Controle Estoque", "Cadastro Produto", "Ajustes Programados", "Entrada X M L", "Grupo Taxas"];
@@ -25,11 +26,17 @@ export default function EstoqueClient({ units }: { units: { id: string; name: st
   return (
     <div>
       <SectionHeader title="Estoque" icon={<ModuleIcon slug="estoque" size={20} />} />
-      <BlockHub blocks={BLOCKS} onSelect={setActive} />
-      <VoltarButton />
-      {active === "Controle Estoque" && <SecaoEstoqueModal units={units} onClose={() => setActive(null)} />}
-      {active && cfg && (
-        <CrudOverlay title={active} model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} onClose={() => setActive(null)} />
+      {active === "Controle Estoque" ? (
+        <SecaoEstoqueModal units={units} onClose={() => setActive(null)} />
+      ) : active && cfg ? (
+        <InlineBlock title={active} onBack={() => setActive(null)}>
+          <CrudTable model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} />
+        </InlineBlock>
+      ) : (
+        <>
+          <BlockHub blocks={BLOCKS} onSelect={setActive} />
+          <VoltarButton />
+        </>
       )}
     </div>
   );

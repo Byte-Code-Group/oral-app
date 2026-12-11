@@ -5,7 +5,8 @@ import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
-import CrudOverlay from "@/components/CrudOverlay";
+import InlineBlock from "@/components/InlineBlock";
+import CrudTable from "@/components/CrudTable";
 import PatientSearchModal from "@/components/PatientSearchModal";
 import NovoClienteForm, { type ClientRow } from "@/components/NovoClienteForm";
 
@@ -20,23 +21,21 @@ export default function DocumentosPage() {
   return (
     <div>
       <SectionHeader title="Documentos" icon={<ModuleIcon slug="documentos" size={20} />} />
-      <BlockHub blocks={BLOCKS} onSelect={setActive} />
-      <VoltarButton />
+      {active && active !== "Atestados" ? (
+        <InlineBlock title={active} onBack={() => setActive(null)}>
+          <CrudTable model="documents" columns={DOC_COLS} createLabel="Novo Documento" fields={DOC_FIELDS} />
+        </InlineBlock>
+      ) : (
+        <>
+          <BlockHub blocks={BLOCKS} onSelect={setActive} />
+          <VoltarButton />
+        </>
+      )}
 
       {active === "Atestados" && (
         <PatientSearchModal
           onClose={() => setActive(null)}
           onSelect={(c) => { setActive(null); setFicha(c); }}
-        />
-      )}
-      {active && active !== "Atestados" && (
-        <CrudOverlay
-          title={active}
-          model="documents"
-          columns={DOC_COLS}
-          createLabel="Novo Documento"
-          fields={DOC_FIELDS}
-          onClose={() => setActive(null)}
         />
       )}
       {ficha && (

@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, Trash2, X } from "lucide-react";
+import Drawer from "./Drawer";
 
 export type ClientRow = Record<string, unknown>;
 
@@ -149,24 +150,20 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   const showGuardianWarning = !form.informCpf || String(form.cpf ?? "").trim() === "";
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40">
-      <div className="absolute left-[50px] right-0 top-0 bottom-0 bg-white overflow-y-auto">
-        <div className="max-w-5xl mx-auto px-8 py-8">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <h2 className="text-slate-900 font-light" style={{ fontSize: 32 }}>{editing ? "Editar Cliente" : "Novo Cliente"}</h2>
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex gap-2">
-                {tabs.map((t, i) => (
-                  <button key={t} onClick={() => { if (i < tab || validate(tab)) setTab(i); }}
-                    className="rounded-full font-semibold text-sm"
-                    style={{ width: 165, height: 45, background: tab === i ? "#2563EB" : "#EFF6FF", color: tab === i ? "#fff" : "#0F172A" }}>
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <button onClick={onClose} aria-label="Fechar" title="Fechar" className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={24} /></button>
-            </div>
-          </div>
+    <Drawer
+      title={editing ? "Editar Cliente" : "Novo Cliente"}
+      subtitle={editing ? "Altere os dados do cliente." : "Preencha os dados do novo cliente."}
+      onClose={onClose}
+      size="xwide"
+    >
+      <div className="tab-group flex-wrap mb-2">
+        {tabs.map((t, i) => (
+          <button key={t} onClick={() => { if (i < tab || validate(tab)) setTab(i); }}
+            className={`tab-pill ${tab === i ? "active" : ""}`}>
+            {t}
+          </button>
+        ))}
+      </div>
 
           {error && <p className="mt-4 text-red-600 text-sm bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>}
 
@@ -350,8 +347,6 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
             </div>
           </div>)}
-        </div>
-      </div>
-    </div>
+    </Drawer>
   );
 }

@@ -6,8 +6,8 @@ import { CONVENIO_BLOCKS } from "@/lib/modules";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
-import LegacyOverlay from "@/components/LegacyOverlay";
-import CrudOverlay from "@/components/CrudOverlay";
+import InlineBlock from "@/components/InlineBlock";
+import CrudTable from "@/components/CrudTable";
 
 const AGR_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor" }];
 const AGR_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor", type: "number" }];
@@ -31,7 +31,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <LegacyOverlay title="Convênios Receber" onClose={onClose}>
+    <InlineBlock title="Convênios Receber" onBack={onClose}>
       <div className="flex gap-6 border-b flex-wrap">
         {RECEBER_TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={tab === t ? "pb-2 border-b-2 border-blue-600 text-blue-600 font-semibold" : "pb-2 text-slate-500"}>{t}</button>
@@ -84,7 +84,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
           </table>
         </div>
       )}
-    </LegacyOverlay>
+    </InlineBlock>
   );
 }
 
@@ -93,18 +93,17 @@ export default function ConvenioPage() {
   return (
     <div>
       <SectionHeader title="Convênio" icon={<ModuleIcon slug="convenio" size={20} />} />
-      <BlockHub blocks={CONVENIO_BLOCKS} onSelect={setActive} />
-      <VoltarButton />
-      {active === "Convênios Receber" && <ConveniosReceber onClose={() => setActive(null)} />}
-      {active && active !== "Convênios Receber" && (
-        <CrudOverlay
-          title={active}
-          model="agreements"
-          columns={AGR_COLS}
-          createLabel="Novo Convênio"
-          fields={AGR_FIELDS}
-          onClose={() => setActive(null)}
-        />
+      {active === "Convênios Receber" ? (
+        <ConveniosReceber onClose={() => setActive(null)} />
+      ) : active ? (
+        <InlineBlock title={active} onBack={() => setActive(null)}>
+          <CrudTable model="agreements" columns={AGR_COLS} createLabel="Novo Convênio" fields={AGR_FIELDS} />
+        </InlineBlock>
+      ) : (
+        <>
+          <BlockHub blocks={CONVENIO_BLOCKS} onSelect={setActive} />
+          <VoltarButton />
+        </>
       )}
     </div>
   );

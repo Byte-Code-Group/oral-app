@@ -5,7 +5,8 @@ import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
-import CrudOverlay from "@/components/CrudOverlay";
+import InlineBlock from "@/components/InlineBlock";
+import CrudTable from "@/components/CrudTable";
 
 const BLOCKS = ["Gestão de Documentos", "Configurações"];
 const SIG_COLS = [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }];
@@ -19,17 +20,20 @@ export default function AssinaturasPage() {
   return (
     <div>
       <SectionHeader title="Assinaturas Digitais" icon={<ModuleIcon slug="assinaturas" size={20} />} />
-      <BlockHub blocks={BLOCKS} onSelect={setActive} />
-      <VoltarButton />
-      {active && (
-        <CrudOverlay
-          title={active}
-          model={isTpl ? "documentTemplates" : "digitalSignatures"}
-          columns={isTpl ? TPL_COLS : SIG_COLS}
-          createLabel={isTpl ? "Novo Modelo" : "Novo Documento"}
-          fields={isTpl ? TPL_FIELDS : SIG_FIELDS}
-          onClose={() => setActive(null)}
-        />
+      {active ? (
+        <InlineBlock title={active} onBack={() => setActive(null)}>
+          <CrudTable
+            model={isTpl ? "documentTemplates" : "digitalSignatures"}
+            columns={isTpl ? TPL_COLS : SIG_COLS}
+            createLabel={isTpl ? "Novo Modelo" : "Novo Documento"}
+            fields={isTpl ? TPL_FIELDS : SIG_FIELDS}
+          />
+        </InlineBlock>
+      ) : (
+        <>
+          <BlockHub blocks={BLOCKS} onSelect={setActive} />
+          <VoltarButton />
+        </>
       )}
     </div>
   );

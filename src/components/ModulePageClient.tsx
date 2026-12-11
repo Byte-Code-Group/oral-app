@@ -18,7 +18,7 @@ export default function ModulePageClient({ title, blocks, configs, intro, icon }
           <button className="btn-ghost mb-5 inline-flex items-center gap-2" onClick={() => setActive(null)}><ArrowLeft size={16} />Voltar</button>
           <h2 className="text-lg text-slate-900 font-bold mb-3">{active}</h2>
           {cfg.note && <p className="text-sm text-slate-500 mb-3">{cfg.note}</p>}
-          <CrudTable model={cfg.model} columns={cfg.columns} createLabel={cfg.createLabel} fields={cfg.fields} title={active} />
+          <CrudTable model={cfg.model} columns={cfg.columns} createLabel={cfg.createLabel} fields={cfg.fields} />
           <VoltarButton />
         </div>
       ) : active ? (
