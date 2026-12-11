@@ -37,15 +37,15 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
           <button key={t} onClick={() => setTab(t)} className={tab === t ? "pb-2 border-b-2 border-blue-600 text-blue-600 font-semibold" : "pb-2 text-slate-500"}>{t}</button>
         ))}
       </div>
-      <div className="flex gap-3 flex-wrap items-end mt-4 text-xs">
-        <label className="font-bold">Início <input defaultValue="08/11/2026" className="input-box !w-28 font-normal" /></label>
-        <label className="font-bold">Fim <input defaultValue="08/12/2026" className="input-box !w-28 font-normal" /></label>
-        <label className="font-bold">Convênio <select className="input-box !w-28 font-normal"><option>Todos</option><option>Dentalvidas</option><option>Oralvidas</option></select></label>
-        <label className="font-bold">Tp Tratamento <select className="input-box !w-32 font-normal"><option>Todos</option><option>Clínica Geral</option><option>Ortodontia</option></select></label>
-        <label className="font-bold">Filial <select className="input-box !w-44 font-normal"><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option></select></label>
-        <label className="font-bold">Paciente <select className="input-box !w-28 font-normal"><option>Todos</option></select></label>
-        <label className="font-bold">Data Ação <input defaultValue="08/12/2026" className="input-box !w-28 font-normal" /></label>
-        <button className="btn-primary text-sm" onClick={filtrar}>Filtrar</button>
+      <div className="grid grid-cols-2 md:grid-cols-4 2xl:grid-cols-8 gap-3 mt-4 items-end text-sm">
+        <label className="block font-medium text-slate-700">Início<input defaultValue="08/11/2026" className="input-box mt-1 w-full" /></label>
+        <label className="block font-medium text-slate-700">Fim<input defaultValue="08/12/2026" className="input-box mt-1 w-full" /></label>
+        <label className="block font-medium text-slate-700">Convênio<select className="input-box mt-1 w-full"><option>Todos</option><option>Dentalvidas</option><option>Oralvidas</option></select></label>
+        <label className="block font-medium text-slate-700">Tp Tratamento<select className="input-box mt-1 w-full"><option>Todos</option><option>Clínica Geral</option><option>Ortodontia</option></select></label>
+        <label className="block font-medium text-slate-700">Filial<select className="input-box mt-1 w-full"><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option></select></label>
+        <label className="block font-medium text-slate-700">Paciente<select className="input-box mt-1 w-full"><option>Todos</option></select></label>
+        <label className="block font-medium text-slate-700">Data Ação<input defaultValue="08/12/2026" className="input-box mt-1 w-full" /></label>
+        <button className="btn-primary text-sm w-full" onClick={filtrar}>Filtrar</button>
       </div>
       <div className="flex gap-6 mt-4 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" checked={selAllReceber} onChange={(e) => setSelAllReceber(e.target.checked)} /> Seleciona Todos a Receber</label>

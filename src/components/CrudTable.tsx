@@ -1,12 +1,15 @@
 
 "use client";
 import { useEffect, useState } from "react";
-import { Pencil, Trash2, Plus, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { Pencil, Trash2, Plus, Check } from "lucide-react";
 import FilterBar from "./FilterBar";
 import Drawer from "./Drawer";
+import Pagination from "./Pagination";
 export type Col = { key: string; label: string };
-export default function CrudTable({ model, columns, createLabel, fields = [], title, onCreate, onEditRow, refreshKey }: {
+export default function CrudTable({ model, columns, createLabel, fields = [], title, onCreate, onEditRow, refreshKey, kindFilter }: {
   model: string; columns: Col[]; createLabel: string; fields?: { key: string; label: string; type?: string }[]; title?: string;
+  /** Filtro exato por tipo (ex.: "Atestado" lista só atestados). */
+  kindFilter?: string;
   /** Quando informado, o botão criar chama isto (ex.: formulário completo) em vez do formulário simples. */
   onCreate?: () => void;
   /** Quando informado, o lápis (e o clique na linha) chama isto com a linha. */
@@ -21,12 +24,21 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
   const [editing, setEditing] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState<number | null>(null);
   async function load() {
     setLoading(true);
-    try { const r = await fetch(`/api/crud/${model}?q=${encodeURIComponent(q)}&page=${page}`); const j = await r.json(); setRows(j.rows || []); } catch { setRows([]); }
+    try {
+      const kind = kindFilter ? `&kind=${encodeURIComponent(kindFilter)}` : "";
+      const r = await fetch(`/api/crud/${model}?q=${encodeURIComponent(q)}&page=${page}${kind}`);
+      const j = await r.json();
+      setRows(j.rows || []);
+      setTotal(typeof j.total === "number" ? j.total : null);
+    } catch { setRows([]); }
     setLoading(false);
   }
-  useEffect(() => { load(); }, [q, page, refreshKey]);
+  useEffect(() => { load(); }, [q, page, refreshKey, kindFilter]);
+  const totalPages = total != null ? Math.max(1, Math.ceil(total / 10)) : (rows.length < 10 ? page : page + 1);
+  useEffect(() => { if (total != null && page > totalPages) setPage(totalPages); }, [total]);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const body: Record<string, unknown> = {};
@@ -76,7 +88,10 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
         <div className="overflow-x-auto rounded-2xl border border-slate-200/80"><table className="w-full text-sm min-w-[560px]"><thead className="table-head"><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
         <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={`table-row border-b border-slate-100 last:border-0 ${onEditRow ? "cursor-pointer" : ""}`}>{columns.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt((r as Record<string, unknown>)[c.key])}</td>)}<td className="px-3 py-2" onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon !w-8 !h-8" onClick={() => { if (onEditRow) { onEditRow(r); return; } setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" ? v : v == null ? "" : String(v)]))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger !w-8 !h-8" onClick={() => remove(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
       )}
-      <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2"><span>10 por página</span><div className="flex gap-1.5 items-center"><button className="btn-icon border border-slate-200 bg-white disabled:opacity-40" disabled={page <= 1} aria-label="Página anterior" title="Anterior" onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button><span className="px-2 font-medium text-slate-700">Página {page}</span><button className="btn-icon border border-slate-200 bg-white" aria-label="Próxima página" title="Próximo" onClick={() => setPage(page + 1)}><ChevronRight size={16} /></button></div></div>
+      <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2">
+        <span>{total != null ? `${total} registro${total === 1 ? "" : "s"} · 10 por página` : "10 por página"}</span>
+        <Pagination page={page} totalPages={totalPages} onPage={setPage} />
+      </div>
     </div>
   );
 }

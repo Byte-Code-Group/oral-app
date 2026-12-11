@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Filter, Pencil, Trash2, Plus, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Filter, Pencil, Trash2, Plus, X } from "lucide-react";
 import InlineBlock from "./InlineBlock";
 import CrudTable from "./CrudTable";
+import Pagination from "./Pagination";
 
 type Section = { id: string; code: string; name: string; unitId: string | null };
 type Product = { id: string; unitId: string | null };
@@ -80,17 +81,17 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
               <span className="ml-auto text-gray-500">{showFilters ? "⌃" : "⌄"}</span>
             </button>
             {showFilters && (
-              <div className="grid md:grid-cols-5 gap-3 mt-4 items-end">
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mt-4 items-end">
                 <label className="block text-sm">Cód<input className="input-box mt-1" value={fCode} onChange={(e) => setFCode(e.target.value)} /></label>
                 <label className="block text-sm">Unidade<input className="input-box mt-1" value={fUnit} onChange={(e) => setFUnit(e.target.value)} /></label>
                 <label className="block text-sm">Nome da seção<input className="input-box mt-1" value={fName} onChange={(e) => setFName(e.target.value)} /></label>
                 <label className="block text-sm">Estoques<input className="input-box mt-1" value={fStock} onChange={(e) => setFStock(e.target.value)} /></label>
-                <div className="flex items-center gap-3">
-                  <select className="input-box" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
+                <label className="block text-sm">Status
+                  <select className="input-box mt-1" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
                     <option>Todos</option><option>Ativo</option><option>Inativo</option>
                   </select>
-                  <button onClick={limpar} className="btn-ghost text-sm inline-flex items-center gap-1.5 whitespace-nowrap"><X size={15} />Limpar filtro</button>
-                </div>
+                </label>
+                <button onClick={limpar} className="btn-ghost text-sm inline-flex items-center justify-center gap-1.5 w-full"><X size={15} />Limpar filtro</button>
               </div>
             )}
           </div>
@@ -125,13 +126,9 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
           )}
 
           <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2">
-            <span>Itens por página 10 ▾</span>
-            <span>Itens {from}-{to} de {filtered.length} itens</span>
-            <span className="flex gap-1.5 items-center">
-              <button className="btn-icon border border-slate-200 bg-white disabled:opacity-40" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Página anterior"><ChevronLeft size={16} /></button>
-              <span className="px-1 font-medium text-slate-700">Página {page}</span>
-              <button className="btn-icon border border-slate-200 bg-white disabled:opacity-40" disabled={to >= filtered.length} onClick={() => setPage(page + 1)} aria-label="Próxima página"><ChevronRight size={16} /></button>
-            </span>
+            <span>{filtered.length} {filtered.length === 1 ? "item" : "itens"} · 10 por página</span>
+            <span>Itens {from}-{to} de {filtered.length}</span>
+            <Pagination page={page} totalPages={Math.max(1, Math.ceil(filtered.length / perPage))} onPage={setPage} />
           </div>
           <div className="flex justify-center mt-6 mb-6">
             <button onClick={() => setCrudOpen(true)} className="px-8 h-12 rounded-xl text-white font-semibold bg-blue-600 hover:bg-blue-700 inline-flex items-center gap-2" style={{ fontSize: 16 }}><Plus size={18} />Nova seção</button>

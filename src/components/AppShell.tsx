@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { HelpCircle } from "lucide-react";
 import AppNav from "./AppNav";
 import Topbar, { type TopbarUnit } from "./Topbar";
 
@@ -29,16 +28,6 @@ export default function AppShell({ children, userName, units, currentUnitId, fav
           <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>
-      <a
-        href="https://centraldofranqueado.com.br/"
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Ajuda — Central de Atendimento"
-        title="Ajuda — Central de Atendimento"
-        className="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-[0_8px_20px_rgba(37,99,235,0.4)] hover:bg-blue-700 hover:-translate-y-0.5 transition-all"
-      >
-        <HelpCircle size={22} />
-      </a>
     </div>
   );
 }

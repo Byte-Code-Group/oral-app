@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import { brl } from "@/lib/utils";
-import { Eye, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { Eye, RefreshCw } from "lucide-react";
+import Pagination from "@/components/Pagination";
 
 type Invoice = {
   id: string; number: string; clientName: string; total: number; status: string;
@@ -132,9 +133,8 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
         <span className="text-sm text-slate-500">Itens {from}-{to} de {filtered.length} itens</span>
         <span className="font-bold text-slate-900">Total {brl(total)}</span>
       </div>
-      <div className="flex justify-end gap-2 mt-2">
-        <button className="btn-ghost text-sm inline-flex items-center gap-1" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} />Anterior</button>
-        <button className="btn-ghost text-sm inline-flex items-center gap-1" disabled={to >= filtered.length} onClick={() => setPage(page + 1)}>Próximo<ChevronRight size={15} /></button>
+      <div className="flex justify-end mt-2">
+        <Pagination page={page} totalPages={Math.max(1, Math.ceil(filtered.length / 10))} onPage={setPage} />
       </div>
     </div>
   );

@@ -61,14 +61,20 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   if (!found) return NextResponse.json({ rows: [] });
   const { cfg, d } = found;
   const q = req.nextUrl.searchParams.get("q") || "";
+  const kind = req.nextUrl.searchParams.get("kind") || "";
   const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1"));
   try {
     const unitId = cfg.unitScoped ? await getCurrentUnitId() : null;
     const where: Record<string, unknown> = {};
     if (unitId) where.unitId = unitId;
     if (q) where.OR = cfg.search.map((f) => ({ [f]: { contains: q, mode: "insensitive" } }));
-    const rows = await d.findMany({ where, take: 10, skip: (page - 1) * 10, orderBy: { createdAt: "desc" } });
-    return NextResponse.json({ rows });
+    // Filtro exato por tipo (ex.: kind=Atestado na lista de atestados).
+    if (kind && ["documents", "agreements", "financialAccounts"].includes(model)) where.kind = kind;
+    const [rows, total] = await Promise.all([
+      d.findMany({ where, take: 10, skip: (page - 1) * 10, orderBy: { createdAt: "desc" } }),
+      d.count({ where }),
+    ]);
+    return NextResponse.json({ rows, total });
   } catch { return NextResponse.json({ rows: [] }); }
 }
 export async function POST(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
