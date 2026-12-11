@@ -49,7 +49,8 @@ export default function Topbar({ userName, units, currentUnitId, onMenu }: { use
     if (switching || id === currentUnitId) { setUnitOpen(false); return; }
     setSwitching(true);
     try {
-      await fetch("/api/auth/select-unit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unitId: id }) });
+      const r = await fetch("/api/auth/select-unit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unitId: id }) });
+      if (!r.ok) throw new Error("unit");
       window.location.reload();
     } catch { setSwitching(false); }
   }

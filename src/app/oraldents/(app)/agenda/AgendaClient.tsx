@@ -67,6 +67,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   const [formNotes, setFormNotes] = useState("");
   const [formProcedure, setFormProcedure] = useState(PROCEDURES[0]);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Quando o servidor devolve dados novos (router.refresh), sincroniza a lista local.
   useEffect(() => { setAppts(appointments); }, [appointments]);
@@ -86,9 +87,22 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   const pos = (min: number) => ((min - DAY_START) / interval) * ROW_H;
 
   async function changeStatus(id: string, s: string) {
+    const prev = appts.find((a) => a.id === id)?.status;
+    setError(null);
     setAppts((xs) => xs.map((a) => (a.id === id ? { ...a, status: s } : a)));
     setSelected((cur) => (cur && cur.id === id ? { ...cur, status: s } : cur));
-    await fetch(`/api/crud/appointments?id=${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: s }) });
+    try {
+      const r = await fetch(`/api/crud/appointments?id=${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: s }) });
+      if (!r.ok) throw new Error("status");
+    } catch {
+      // Não finge que mudou: volta ao status anterior e avisa.
+      if (prev) {
+        setAppts((xs) => xs.map((a) => (a.id === id ? { ...a, status: prev } : a)));
+        setSelected((cur) => (cur && cur.id === id ? { ...cur, status: prev } : cur));
+      }
+      setError("Não foi possível mudar o status do agendamento. Tente novamente.");
+      return;
+    }
     router.refresh();
   }
 
@@ -117,15 +131,25 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       specialty: specFilter === "Todas" ? "Clínica Geral" : specFilter,
       procedureName: formProcedure, durationMin: 30, status: formStatus, notes: formNotes,
     };
-    if (slot.editing) {
-      await fetch(`/api/crud/appointments?id=${slot.editing.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      setAppts((xs) => xs.map((a) => (a.id === slot.editing!.id ? { ...a, time: slot.time, status: formStatus, notes: formNotes, procedureName: formProcedure } : a)));
-      setSelected((cur) => (cur && cur.id === slot.editing!.id ? { ...cur, time: slot.time, status: formStatus, notes: formNotes, procedureName: formProcedure } : cur));
-    } else {
-      const r = await fetch("/api/crud/appointments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const j = await r.json().catch(() => null);
-      const created: Appt | null = j?.row ?? j ?? null;
-      if (created && created.id) setAppts((xs) => [...xs, created]);
+    setError(null);
+    try {
+      if (slot.editing) {
+        const r = await fetch(`/api/crud/appointments?id=${slot.editing.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!r.ok) throw new Error("edit");
+        setAppts((xs) => xs.map((a) => (a.id === slot.editing!.id ? { ...a, time: slot.time, status: formStatus, notes: formNotes, procedureName: formProcedure } : a)));
+        setSelected((cur) => (cur && cur.id === slot.editing!.id ? { ...cur, time: slot.time, status: formStatus, notes: formNotes, procedureName: formProcedure } : cur));
+      } else {
+        const r = await fetch("/api/crud/appointments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!r.ok) throw new Error("create");
+        const j = await r.json().catch(() => null);
+        const created: Appt | null = j?.row ?? j ?? null;
+        if (created && created.id) setAppts((xs) => [...xs, created]);
+      }
+    } catch {
+      // Mantém o painel aberto com os dados: nada foi salvo.
+      setError("Não foi possível salvar o agendamento. Confira os dados e tente novamente.");
+      setSaving(false);
+      return;
     }
     setSaving(false);
     setSlot(null);
@@ -219,6 +243,8 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   return (
     <div>
       <SectionHeader title="Agenda" icon={<ModuleIcon slug="agenda" size={20} />} subtitle={`${fmtDateLong(date)} · ${dayTotal} atendimento${dayTotal === 1 ? "" : "s"} · ${dayDone} concluído${dayDone === 1 ? "" : "s"}${dayMissing > 0 ? ` · ${dayMissing} falta${dayMissing === 1 ? "" : "s"}` : ""}`} />
+
+      {error && !slot && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
 
       {/* Barra do dia */}
       <div className="card px-3 sm:px-4 py-3 flex items-center gap-2 flex-wrap">
@@ -367,6 +393,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
           }
         >
           <div className="space-y-4">
+            {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{error}</p>}
             <label className="block text-sm font-medium text-slate-700">Cliente
               <select className="input-box mt-1.5" value={formClient} onChange={(e) => setFormClient(e.target.value)}>
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

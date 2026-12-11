@@ -14,7 +14,13 @@ export default function DashboardModules({ favs, userId }: { favs: string[]; use
     const next = favorites.includes(slug) ? favorites.filter((f) => f !== slug) : [...favorites, slug];
     setFavorites(next);
     if (userId) {
-      await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ module: slug, favorite: next.includes(slug) }) });
+      try {
+        const r = await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ module: slug, favorite: next.includes(slug) }) });
+        if (!r.ok) throw new Error("fav");
+      } catch {
+        setFavorites(favorites);
+        return;
+      }
       router.refresh();
     }
   }

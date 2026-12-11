@@ -20,6 +20,7 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
   const [showFilters, setShowFilters] = useState(true);
   const [crudOpen, setCrudOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -49,7 +50,14 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
 
   async function remove(id: string) {
     if (!confirm("Excluir esta seção?")) return;
-    await fetch(`/api/crud/stockSections?id=${id}`, { method: "DELETE" });
+    setError(null);
+    try {
+      const r = await fetch(`/api/crud/stockSections?id=${id}`, { method: "DELETE" });
+      if (!r.ok) throw new Error("delete");
+    } catch {
+      setError("Não foi possível excluir esta seção. Ela continua na lista — tente novamente.");
+      return;
+    }
     setRows((rs) => rs.filter((r) => r.id !== id));
   }
   function limpar() { setFCode(""); setFUnit(""); setFName(""); setFStock(""); setFStatus("Todos"); }
@@ -73,6 +81,7 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
         <h2 className="text-lg text-slate-900 font-semibold">Seção de estoque</h2>
         <button onClick={onClose} aria-label="Voltar aos blocos" title="Voltar" className="btn-icon border border-slate-200 bg-white shrink-0"><X size={18} /></button>
       </div>
+      {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
       <div>
           <div className="bg-white border border-gray-200 rounded-lg p-4">
             <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-2 w-full text-left">

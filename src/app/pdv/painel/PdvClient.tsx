@@ -9,9 +9,17 @@ export default function PdvClient({ rows, units, periodo, title, selectedUnit }:
   const router = useRouter();
   const [modal, setModal] = useState<Row | null>(null);
   const [control, setControl] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   async function toggle(id: string, field: string, current: string) {
     const value = NEXT[current] ?? "Concluido";
-    await fetch("/api/pdv/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, field, value }) });
+    setError(null);
+    try {
+      const r = await fetch("/api/pdv/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, field, value }) });
+      if (!r.ok) throw new Error("status");
+    } catch {
+      setError("Não foi possível salvar a alteração. O status continua como estava — tente novamente.");
+      return;
+    }
     router.refresh();
   }
   function Dot({ s }: { s: string }) { return <span className="inline-block w-3 h-3 rounded-full" style={{ background: DOT[s] ?? "#9ca3af" }} title={s} />; }
@@ -32,6 +40,7 @@ export default function PdvClient({ rows, units, periodo, title, selectedUnit }:
           <details><summary className="cursor-pointer py-1">DashBoard</summary><div className="pl-3"><a href="/pdv/painel" className="block py-0.5">Todas as Unidades</a><a href="/pdv/painel" className="block py-0.5">Unidades Selecionadas</a></div></details>
         </aside>
         <main className="flex-1 p-4">
+          {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
           <h1 className="text-xl">{title}</h1>
           <div className="flex gap-2 mt-3"><button onClick={() => router.push(`/pdv/painel?periodo=Manhã${selectedUnit ? `&unidade=${encodeURIComponent(selectedUnit)}` : ""}`)} className={periodo === "Manhã" ? "bg-blue-600 text-white px-4 py-1.5 rounded" : "bg-white px-4 py-1.5 rounded border"}>Manhã</button><button onClick={() => router.push(`/pdv/painel?periodo=Tarde${selectedUnit ? `&unidade=${encodeURIComponent(selectedUnit)}` : ""}`)} className={periodo === "Tarde" ? "bg-blue-600 text-white px-4 py-1.5 rounded" : "bg-white px-4 py-1.5 rounded border"}>Tarde</button></div>
           <p className="text-xs text-slate-500 mt-2">Legenda: <span className="text-gray-500">● Pendente</span> <span className="text-green-600">● Concluido</span> <span className="text-red-600">● Faltou</span> <span>● Cancelado</span> <span className="text-yellow-600">● Atraso superior ao tempo limite</span> <span className="text-orange-500">● Indicação sem agendamento</span></p>

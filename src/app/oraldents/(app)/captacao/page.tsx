@@ -42,10 +42,11 @@ function LeadForm({ onClose }: { onClose: () => void }) {
     setSaving(true);
     try {
       for (const p of valid) {
-        await fetch("/api/crud/leads", {
+        const r = await fetch("/api/crud/leads", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: p.name, phone: p.phone, origin: origem, interest: tratamento === "Selecione" ? "" : tratamento, status: "Novo", notes: `Campanha: ${campanha} | Filial: ${filial} | Tel2: ${p.phone2}` }),
         });
+        if (!r.ok) throw new Error("lead");
       }
       setMsg(`${valid.length} lead(s) cadastrado(s) com sucesso.`);
       setTimeout(onClose, 1200);

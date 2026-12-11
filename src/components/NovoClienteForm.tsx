@@ -145,7 +145,13 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
 
   async function remove() {
     if (!editing || !confirm("Excluir este cliente?")) return;
-    await fetch(`/api/crud/clients?id=${initial!.id}`, { method: "DELETE" });
+    try {
+      const r = await fetch(`/api/crud/clients?id=${initial!.id}`, { method: "DELETE" });
+      if (!r.ok) throw new Error("delete");
+    } catch {
+      setError("Não foi possível excluir o cliente. Ele continua cadastrado — tente novamente.");
+      return;
+    }
     onSaved();
   }
 
