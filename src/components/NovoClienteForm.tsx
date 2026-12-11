@@ -97,7 +97,10 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       if (form.informEmail) r.push(["email", "E-mail"]);
       return r;
     }
-    if (tabIdx === 2) return [["guardianName", "Nome Completo do responsável"], ["guardianBirthDate", "Data de Nascimento do responsável"], ["guardianRelation", "Relação com o Paciente"], ["guardianCpf", "CPF do responsável"], ["guardianPhone", "Telefone do responsável"], ["guardianEmail", "E-mail do responsável"], ["guardianCep", "CEP do responsável"], ["guardianState", "UF do responsável"], ["guardianCity", "Cidade do responsável"], ["guardianDistrict", "Bairro do responsável"], ["guardianStreet", "Logradouro do responsável"], ["guardianNumber", "Número do responsável"]];
+    // Dados do responsável só são obrigatórios quando o botão
+    // "Responsável" está ligado; sem ele, um cliente adulto cadastra
+    // sem preencher nada do responsável.
+    if (tabIdx === 2) return form.guardianActive ? [["guardianName", "Nome Completo do responsável"], ["guardianBirthDate", "Data de Nascimento do responsável"], ["guardianRelation", "Relação com o Paciente"], ["guardianCpf", "CPF do responsável"], ["guardianPhone", "Telefone do responsável"], ["guardianEmail", "E-mail do responsável"], ["guardianCep", "CEP do responsável"], ["guardianState", "UF do responsável"], ["guardianCity", "Cidade do responsável"], ["guardianDistrict", "Bairro do responsável"], ["guardianStreet", "Logradouro do responsável"], ["guardianNumber", "Número do responsável"]] : [];
     return [];
   }
 
