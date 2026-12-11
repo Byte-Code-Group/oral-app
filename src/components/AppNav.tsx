@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LayoutDashboard, MessageCircle, Search } from "lucide-react";
+import { ChevronDown, LayoutDashboard, Search } from "lucide-react";
 import { MODULES, MODULE_SUBS, type ModuleDef } from "@/lib/modules";
 import { BlockIcon, ModuleIcon } from "@/components/icons";
 
@@ -260,23 +260,11 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
         )}
       </nav>
 
-      <div className="p-3 border-t border-slate-100 shrink-0">
-        <a
-          href="https://centraldofranqueado.com.br/"
-          target="_blank"
-          rel="noreferrer"
-          title="Central de Atendimento"
-          className={
-            collapsed
-              ? "flex items-center justify-center w-11 h-11 mx-auto rounded-xl text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-              : "flex items-center gap-3 px-3 h-11 rounded-xl text-[14.5px] text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors"
-          }
-        >
-          <span className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-500" aria-hidden="true"><MessageCircle size={17} strokeWidth={2} /></span>
-          {!collapsed && <span className="truncate">Central de Atendimento</span>}
-        </a>
-        {!collapsed && <p className="text-center text-[11px] text-slate-400 mt-2">Oraldents · v0.1.0</p>}
-      </div>
+      {!collapsed && (
+        <div className="p-3 border-t border-slate-100 shrink-0">
+          <p className="text-center text-[11px] text-slate-400">Oraldents · v0.1.0</p>
+        </div>
+      )}
     </aside>
   );
 }
