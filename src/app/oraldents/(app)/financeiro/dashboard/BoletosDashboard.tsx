@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { brl } from "@/lib/utils";
+import { brl, fmtDate } from "@/lib/utils";
 import { Eye, RefreshCw } from "lucide-react";
 import Pagination from "@/components/Pagination";
 
@@ -116,8 +116,8 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
               <tr key={i.id} className="border-b">
                 <td className="px-3 py-2.5">{i.clientName}</td>
                 <td className="px-3 py-2.5">{i.installment ?? "—"}</td>
-                <td className="px-3 py-2.5">{i.dueDate ? new Date(i.dueDate).toLocaleDateString("pt-BR") : "—"}</td>
-                <td className="px-3 py-2.5">{i.paidDate ? new Date(i.paidDate).toLocaleDateString("pt-BR") : "—"}</td>
+                <td className="px-3 py-2.5">{i.dueDate ? fmtDate(i.dueDate) : "—"}</td>
+                <td className="px-3 py-2.5">{i.paidDate ? fmtDate(i.paidDate) : "—"}</td>
                 <td className="px-3 py-2.5">{brl(i.total)}</td>
                 <td className="px-3 py-2.5">{i.billing ?? "—"}</td>
                 <td className="px-3 py-2.5">{i.status}</td>

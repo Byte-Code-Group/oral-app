@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { fmtCell } from "@/lib/utils";
 import { Printer, FileDown, RefreshCw } from "lucide-react";
 
 export const REPORT_COLUMNS: Record<string, { key: string; label: string }[]> = {
@@ -31,11 +32,8 @@ export const REPORT_COLUMNS: Record<string, { key: string; label: string }[]> = 
   ],
 };
 
-function fmt(v: unknown): string {
-  if (v === null || v === undefined) return "";
-  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return new Date(v).toLocaleDateString("pt-BR");
-  if (typeof v === "object") { const d = v as { name?: string }; return d.name ?? JSON.stringify(v); }
-  return String(v);
+function fmt(v: unknown, key?: string, label?: string): string {
+  return fmtCell(v, key, label);
 }
 
 export default function ReportView({ block, model }: { block: string; model: string }) {
@@ -72,7 +70,7 @@ export default function ReportView({ block, model }: { block: string; model: str
   function downloadXls() {
     const cols = columns.filter((c) => checked.includes(c.key));
     const header = cols.map((c) => c.label).join(";");
-    const body = rows.map((r) => cols.map((c) => fmt(r[c.key]).replace(/;/g, ",")).join(";")).join("\n");
+    const body = rows.map((r) => cols.map((c) => fmt(r[c.key], c.key, c.label).replace(/;/g, ",")).join(";")).join("\n");
     const blob = new Blob([`${header}\n${body}`], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -178,7 +176,7 @@ export default function ReportView({ block, model }: { block: string; model: str
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i} className={`border-b ${i % 2 === 1 ? "bg-slate-50" : ""}`}>
-                      {shownCols.map((c) => <td key={c.key} className="px-3 py-2">{fmt(r[c.key])}</td>)}
+                      {shownCols.map((c) => <td key={c.key} className="px-3 py-2">{fmt(r[c.key], c.key, c.label)}</td>)}
                     </tr>
                   ))}
                 </tbody>

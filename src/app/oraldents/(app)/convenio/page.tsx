@@ -7,6 +7,7 @@ import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
 import InlineBlock from "@/components/InlineBlock";
+import { brl } from "@/lib/utils";
 import CrudTable from "@/components/CrudTable";
 
 const AGR_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor" }];
@@ -73,9 +74,9 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
                   <td className="px-3 py-2">{r.kind}</td>
                   <td className="px-3 py-2">—</td>
                   <td className="px-3 py-2">—</td>
-                  <td className="px-3 py-2">{String(r.value ?? "0")}</td>
+                  <td className="px-3 py-2">{brl(Number(r.value ?? 0))}</td>
                   <td className="px-3 py-2">—</td>
-                  <td className="px-3 py-2">{String(r.value ?? "0")}</td>
+                  <td className="px-3 py-2">{brl(Number(r.value ?? 0))}</td>
                   <td className="px-3 py-2">—</td>
                   <td className="px-3 py-2">{r.kind}</td>
                 </tr>

@@ -2,6 +2,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Pencil, Trash2, Plus, Check } from "lucide-react";
+import { fmtCell } from "@/lib/utils";
 import FilterBar from "./FilterBar";
 import Drawer from "./Drawer";
 import Pagination from "./Pagination";
@@ -50,10 +51,8 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     if (!confirm("Excluir este registro?")) return;
     await fetch(`/api/crud/${model}?id=${id}`, { method: "DELETE" }); load();
   }
-  function fmt(v: unknown): string {
-    if (v === null || v === undefined) return "";
-    if (typeof v === "object") { const d = v as { name?: string }; return d.name ?? JSON.stringify(v); }
-    return String(v);
+  function fmt(v: unknown, key?: string, label?: string): string {
+    return fmtCell(v, key, label);
   }
   return (
     <div>
@@ -86,7 +85,11 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
         </div>
       ) : rows.length === 0 ? <p className="text-slate-500 py-6 text-center">Nenhum item encontrado</p> : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200/80"><table className="w-full text-sm min-w-[560px]"><thead className="table-head"><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
-        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={`table-row border-b border-slate-100 last:border-0 ${onEditRow ? "cursor-pointer" : ""}`}>{columns.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt((r as Record<string, unknown>)[c.key])}</td>)}<td className="px-3 py-2" onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon !w-8 !h-8" onClick={() => { if (onEditRow) { onEditRow(r); return; } setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" ? v : v == null ? "" : String(v)]))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger !w-8 !h-8" onClick={() => remove(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
+        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={`table-row border-b border-slate-100 last:border-0 ${onEditRow ? "cursor-pointer" : ""}`}>{columns.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td className="px-3 py-2" onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon !w-8 !h-8" onClick={() => { if (onEditRow) { onEditRow(r); return; } setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
+                  const f = fields.find((x) => x.key === k);
+                  if (f?.type === "date" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return [k, v.slice(0, 10)];
+                  return [k, typeof v === "string" ? v : v == null ? "" : String(v)];
+                }))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger !w-8 !h-8" onClick={() => remove(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
       )}
       <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2">
         <span>{total != null ? `${total} registro${total === 1 ? "" : "s"} · 10 por página` : "10 por página"}</span>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowLeft, FileDown, FileBarChart } from "lucide-react";
+import { brl } from "@/lib/utils";
 import CrudTable, { type Col } from "./CrudTable";
 import SectionHeader from "./SectionHeader";
 import VoltarButton from "./VoltarButton";
@@ -55,6 +56,6 @@ function ReportView({ block }: { block: string }) {
   return (<div className="mt-4">
     <div className="flex gap-2 flex-wrap"><button className="btn-primary inline-flex items-center gap-1.5" onClick={gerar}><FileBarChart size={16} />Gerar</button><button className="btn-ghost inline-flex items-center gap-1.5" onClick={csv}><FileDown size={16} />Exportar</button></div>
     {!done ? <p className="text-slate-500 mt-4">Clique em Gerar Relatório para ver os dados.</p> : rows.length === 0 ? <p className="text-slate-500 mt-4">Nenhum item encontrado</p> : (
-      <table className="w-full text-sm mt-4"><thead className="table-head"><tr><th>Descrição</th><th>Valor</th><th>Status</th></tr></thead><tbody>{rows.map((r, i) => (<tr key={i} className="border-b"><td className="px-3 py-2">{String(r.description ?? "")}</td><td className="px-3 py-2">{String(r.amount ?? "")}</td><td className="px-3 py-2">{String(r.status ?? "")}</td></tr>))}</tbody></table>)}
+      <table className="w-full text-sm mt-4"><thead className="table-head"><tr><th>Descrição</th><th>Valor</th><th>Status</th></tr></thead><tbody>{rows.map((r, i) => (<tr key={i} className="border-b"><td className="px-3 py-2">{String(r.description ?? "")}</td><td className="px-3 py-2">{brl(Number(r.amount ?? 0))}</td><td className="px-3 py-2">{String(r.status ?? "")}</td></tr>))}</tbody></table>)}
   </div>);
 }
