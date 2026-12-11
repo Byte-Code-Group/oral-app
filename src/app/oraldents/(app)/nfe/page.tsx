@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { useState } from "react";
 import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
@@ -14,7 +15,7 @@ const INV_FIELDS = [{ key: "number", label: "Número" }, { key: "clientName", la
 const PRICE_COLS = [{ key: "name", label: "Nome" }, { key: "procedureName", label: "Procedimento" }, { key: "price", label: "Preço" }];
 const PRICE_FIELDS = [{ key: "name", label: "Nome" }, { key: "procedureName", label: "Procedimento" }, { key: "price", label: "Preço", type: "number" }];
 
-export default function NfePage() {
+function NfePage() {
   const [active, setActive] = usePageParam("sub", BLOCKS);
   const isPrice = active === "Planos N F Disponíveis";
   return (
@@ -36,5 +37,15 @@ export default function NfePage() {
         </>
       )}
     </div>
+  );
+}
+
+/** O <Suspense> é exigido pelo useSearchParams (leitura da URL sem
+ *  recarregar a página) usado dentro desta página. */
+export default function NfePageWrapper() {
+  return (
+    <Suspense>
+      <NfePage />
+    </Suspense>
   );
 }

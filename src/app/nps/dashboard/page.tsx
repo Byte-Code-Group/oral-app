@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +11,7 @@ export default async function NpsDashboard() {
   try { const survey = await prisma.npsSurvey.findFirst({ orderBy: { createdAt: "desc" } }); if (survey) s = survey; responses = await prisma.npsResponse.findMany({ take: 10 }); } catch { /* seed padrão */ }
   const cards = [["Opniões", s.opinions, "/nps/relatorios/notas"], ["Disparos email", s.emailShots, "/nps/relatorios/disparos"], ["Disparos SMS", s.smsShots, "/nps/relatorios/disparos"], ["Disparos Whatsapp", s.whatsappShots, "/nps/relatorios/disparos"], ["Ligações CRC", s.crcCalls, "/nps/callcenter/responder"]];
   return (<NpsShell title="Dashboard: OralDents - Arcos Dezembro/2026">
-    <div className="grid md:grid-cols-5 gap-3">{cards.map(([label, v, href]) => (<div key={label as string} className="card p-4"><div className="text-2xl">{v}</div><div className="text-sm text-slate-500">{label}</div><a href={href as string} className="text-blue-600 text-xs underline">ver detalhes</a></div>))}</div>
+    <div className="grid md:grid-cols-5 gap-3">{cards.map(([label, v, href]) => (<div key={label as string} className="card p-4"><div className="text-2xl">{v}</div><div className="text-sm text-slate-500">{label}</div><Link href={href as string} className="text-blue-600 text-xs underline">ver detalhes</Link></div>))}</div>
     <div className="grid md:grid-cols-4 gap-3 mt-4">{[["DETRATORES", s.detractors, "19%"], ["NEUTROS", s.neutrals, "14,3%"], ["PROMOTORES", s.promoters, "66,7%"], ["NPS", s.nps, ""]].map(([l, v, p]) => (<div key={l as string} className="card p-4 text-center"><div className="text-sm">{l}</div><div className="text-3xl text-blue-600">{v}</div><div className="text-sm text-slate-500">{p}</div></div>))}</div>
     <div className="grid md:grid-cols-2 gap-3 mt-4">
       <div className="card p-4"><h3 className="font-semibold">Opiniões por mês</h3><p className="text-sm text-slate-500">Jan–Dez: %Detratores / %Neutros / %Promotores (barras). Dezembro: 19% / 14,3% / 66,7%.</p><div className="flex gap-1 mt-2 h-16 items-end"><div className="bg-red-500 w-8" style={{ height: "19%" }} /><div className="bg-yellow-400 w-8" style={{ height: "14%" }} /><div className="bg-green-500 w-8" style={{ height: "67%" }} /></div></div>

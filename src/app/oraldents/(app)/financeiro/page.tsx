@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { useEffect } from "react";
 import { ModuleIcon } from "@/components/icons";
 import { useRouter } from "next/navigation";
@@ -33,7 +34,7 @@ const MODEL_BY_BLOCK: Record<string, { model: string; cols: typeof TX_COLS; fiel
   "Recebimento Mensalidade Dentalvidas": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Recebimento" },
 };
 
-export default function FinanceiroPage() {
+function FinanceiroPage() {
   const [active, setActive] = usePageParam("sub", FINANCEIRO_BLOCKS);
   const router = useRouter();
   const cfg = active ? MODEL_BY_BLOCK[active] : undefined;
@@ -62,5 +63,15 @@ export default function FinanceiroPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** O <Suspense> é exigido pelo useSearchParams (leitura da URL sem
+ *  recarregar a página) usado dentro desta página. */
+export default function FinanceiroPageWrapper() {
+  return (
+    <Suspense>
+      <FinanceiroPage />
+    </Suspense>
   );
 }

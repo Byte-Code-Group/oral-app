@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { useEffect, useState } from "react";
 import { Send, X } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
@@ -113,7 +114,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function CaptacaoPage() {
+function CaptacaoPage() {
   const [open, setOpen] = useState(false);
   const [sub] = usePageParam("sub", CAPTACAO_BLOCKS);
   // Subaba da sidebar abre o formulário de lead direto.
@@ -130,5 +131,15 @@ export default function CaptacaoPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** O <Suspense> é exigido pelo useSearchParams (leitura da URL sem
+ *  recarregar a página) usado dentro desta página. */
+export default function CaptacaoPageWrapper() {
+  return (
+    <Suspense>
+      <CaptacaoPage />
+    </Suspense>
   );
 }

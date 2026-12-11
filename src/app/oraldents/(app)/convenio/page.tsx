@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { useState } from "react";
 import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
@@ -89,7 +90,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function ConvenioPage() {
+function ConvenioPage() {
   const [active, setActive] = usePageParam("sub", CONVENIO_BLOCKS);
   return (
     <div>
@@ -107,5 +108,15 @@ export default function ConvenioPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** O <Suspense> é exigido pelo useSearchParams (leitura da URL sem
+ *  recarregar a página) usado dentro desta página. */
+export default function ConvenioPageWrapper() {
+  return (
+    <Suspense>
+      <ConvenioPage />
+    </Suspense>
   );
 }

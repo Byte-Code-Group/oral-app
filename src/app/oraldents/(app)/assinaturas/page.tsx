@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { useState } from "react";
 import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
@@ -14,7 +15,7 @@ const SIG_FIELDS = [{ key: "documentTitle", label: "Documento" }, { key: "signer
 const TPL_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }];
 const TPL_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }];
 
-export default function AssinaturasPage() {
+function AssinaturasPage() {
   const [active, setActive] = usePageParam("sub", BLOCKS);
   const isTpl = active === "Configurações";
   return (
@@ -36,5 +37,15 @@ export default function AssinaturasPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** O <Suspense> é exigido pelo useSearchParams (leitura da URL sem
+ *  recarregar a página) usado dentro desta página. */
+export default function AssinaturasPageWrapper() {
+  return (
+    <Suspense>
+      <AssinaturasPage />
+    </Suspense>
   );
 }

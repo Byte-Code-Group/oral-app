@@ -66,10 +66,16 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
   );
   const [activeSub, setActiveSub] = useState<string | null>(null);
 
-  // Subaba ativa vem da URL (?sub= / ?aba=), lida a cada navegação.
+  // Subaba ativa vem da URL (?sub= / ?aba=), lida a cada navegação
+  // (troca de rota ou voltar/avançar do navegador).
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    setActiveSub(p.get("sub") ?? p.get("aba"));
+    const sync = () => {
+      const p = new URLSearchParams(window.location.search);
+      setActiveSub(p.get("sub") ?? p.get("aba"));
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
   }, [pathname]);
 
   // Garante a seção do módulo atual sempre aberta.
@@ -162,9 +168,9 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
                     const subActive = activeSub === s.label && m.slug === activeSlug;
                     return (
                       <li key={s.label}>
-                        <a
+                        <Link
                           href={`${hrefOf(m)}?${s.kind}=${encodeURIComponent(s.label)}`}
-                          onClick={onNavigate}
+                          onClick={() => { setActiveSub(s.label); onNavigate(); }}
                           aria-current={subActive ? "true" : undefined}
                           className={`flex items-center gap-2 px-2.5 h-8 rounded-lg text-[13px] transition-colors ${
                             subActive ? "bg-blue-600 text-white font-medium shadow-[0_2px_8px_rgba(37,99,235,0.35)]" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
@@ -172,7 +178,7 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
                         >
                           <span className="shrink-0 inline-flex" aria-hidden="true"><BlockIcon name={s.label} size={14} /></span>
                           <span className="truncate">{s.label}</span>
-                        </a>
+                        </Link>
                       </li>
                     );
                   })}

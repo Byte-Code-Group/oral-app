@@ -1,5 +1,7 @@
 "use client";
+import { Suspense } from "react";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
 import { RELATORIOS_TABS as TABS } from "@/lib/modules";
@@ -19,21 +21,21 @@ const MODEL_BY_TAB: Record<string, string> = {
   "Estoque": "stockProducts",
 };
 
-export default function RelatoriosPage() {
+function RelatoriosPage() {
   const [tab, setTab] = useState("Captação");
   const [block, setBlock] = useState<string | null>(null);
 
+  const sp = useSearchParams();
   // Subaba da sidebar (?aba=Aba ou ?sub=Bloco) abre direto no lugar certo.
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    const aba = p.get("aba");
-    const sub = p.get("sub");
+    const aba = sp.get("aba");
+    const sub = sp.get("sub");
     if (aba && TABS[aba]) { setTab(aba); setBlock(null); return; }
     if (sub) {
       const found = Object.entries(TABS).find(([, blocks]) => blocks.includes(sub));
       if (found) { setTab(found[0]); setBlock(sub); }
     }
-  }, []);
+  }, [sp]);
 
   return (
     <div>
@@ -60,5 +62,15 @@ export default function RelatoriosPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** O <Suspense> é exigido pelo useSearchParams (leitura da URL sem
+ *  recarregar a página) usado dentro desta página. */
+export default function RelatoriosPageWrapper() {
+  return (
+    <Suspense>
+      <RelatoriosPage />
+    </Suspense>
   );
 }

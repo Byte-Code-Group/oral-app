@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { useState } from "react";
 import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
@@ -12,7 +13,7 @@ const BLOCKS = ["Dashboard", "Cadastro Leads", "Painéis"];
 const LEAD_COLS = [{ key: "name", label: "Nome" }, { key: "phone", label: "Telefone" }, { key: "origin", label: "Origem" }, { key: "status", label: "Status" }];
 const LEAD_FIELDS = [{ key: "name", label: "Nome" }, { key: "phone", label: "Telefone" }, { key: "origin", label: "Origem" }, { key: "interest", label: "Interesse" }, { key: "status", label: "Status" }];
 
-export default function CrmPage() {
+function CrmPage() {
   const [active, setActive] = usePageParam("sub", BLOCKS);
   return (
     <div>
@@ -28,5 +29,15 @@ export default function CrmPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** O <Suspense> é exigido pelo useSearchParams (leitura da URL sem
+ *  recarregar a página) usado dentro desta página. */
+export default function CrmPageWrapper() {
+  return (
+    <Suspense>
+      <CrmPage />
+    </Suspense>
   );
 }

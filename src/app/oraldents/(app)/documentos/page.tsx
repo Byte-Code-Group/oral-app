@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { useState } from "react";
 import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
@@ -12,7 +13,7 @@ const BLOCKS = ["Atestados", "Receitas", "Imprime Documentos", "Anexar Documento
 const DOC_COLS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }];
 const DOC_FIELDS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }, { key: "fileName", label: "Arquivo" }];
 
-export default function DocumentosPage() {
+function DocumentosPage() {
   const [active, setActive] = usePageParam("sub", BLOCKS);
   const isAtestado = active === "Atestados";
 
@@ -36,5 +37,15 @@ export default function DocumentosPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** O <Suspense> é exigido pelo useSearchParams (leitura da URL sem
+ *  recarregar a página) usado dentro desta página. */
+export default function DocumentosPageWrapper() {
+  return (
+    <Suspense>
+      <DocumentosPage />
+    </Suspense>
   );
 }

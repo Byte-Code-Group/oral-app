@@ -1,29 +1,32 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 /** Lê um parâmetro da URL (?sub=Bloco ou ?aba=Aba) e mantém o estado
  *  sincronizado com ela: abrir um link da barra lateral abre o módulo
  *  direto no bloco/aba, e trocar o bloco dentro da página atualiza a
- *  URL (recarregar mantém onde você estava). Sem useSearchParams, para
- *  não exigir Suspense nas páginas. */
+ *  URL (recarregar mantém onde você estava). Reativo a navegação
+ *  interna (Link): trocar de subaba não recarrega a página, o valor
+ *  muda sozinho quando a URL muda. O setter usa router.replace, sem
+ *  recarregar e sem empilhar histórico. Quem usa este hook precisa
+ *  estar dentro de um <Suspense> (a página faz isso). */
 export function usePageParam(key: "sub" | "aba", valid: string[]): [string | null, (v: string | null) => void] {
-  const [value, setValueState] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get(key);
-    if (v && valid.includes(v)) setValueState(v);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  const raw = searchParams.get(key);
+  const value = raw && valid.includes(raw) ? raw : null;
 
   const setValue = useCallback(
     (v: string | null) => {
-      setValueState(v);
-      const url = new URL(window.location.href);
-      if (v) url.searchParams.set(key, v);
-      else url.searchParams.delete(key);
-      window.history.replaceState(null, "", url);
+      const params = new URLSearchParams(searchParams.toString());
+      if (v) params.set(key, v);
+      else params.delete(key);
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [key],
+    [key, pathname, router, searchParams],
   );
 
   return [value, setValue];
