@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUnitId, getCurrentUser } from "@/lib/auth";
+import bcrypt from "bcryptjs";
 // Whitelist: model slug -> prisma delegate name + searchable fields
 const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: boolean }> = {
   clients: { delegate: "client", search: ["name", "cpfCnpj", "email", "phone"], unitScoped: true },
@@ -45,11 +46,23 @@ function normalizeDate(v: unknown): unknown {
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(v)) return `${v}.000Z`;
   return v;
 }
+/** Usuário: a senha digitada vira hash; nunca grava nem devolve a senha pura. */
+async function prepareUserPassword(model: string, body: Record<string, unknown>) {
+  const password = body.password;
+  delete body.password;
+  if (model === "users" && typeof password === "string" && password) {
+    body.passwordHash = await bcrypt.hash(password, 10);
+  }
+}
+function stripSecrets<T extends Record<string, unknown>>(row: T): T {
+  const { passwordHash: _ph, ...rest } = row as Record<string, unknown>;
+  return rest as T;
+}
 function clean(body: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(body)) {
     if (v === "" || v === null || v === undefined) continue;
-    if (k === "passwordHash" || k === "password") continue;
+    if (k === "passwordHash") continue;
     out[k] = normalizeDate(v);
   }
   return out;
@@ -74,7 +87,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
       d.findMany({ where, take: 10, skip: (page - 1) * 10, orderBy: { createdAt: "desc" } }),
       d.count({ where }),
     ]);
-    return NextResponse.json({ rows, total });
+    return NextResponse.json({ rows: rows.map((r: Record<string, unknown>) => stripSecrets(r)), total });
   } catch { return NextResponse.json({ rows: [] }); }
 }
 export async function POST(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
@@ -86,8 +99,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ model: str
   const body = clean(await req.json().catch(() => ({})));
   try {
     if (cfg.unitScoped) { const unitId = await getCurrentUnitId(); if (unitId) body.unitId = unitId; }
+    await prepareUserPassword(model, body);
     const row = await d.create({ data: body });
-    return NextResponse.json({ row });
+    return NextResponse.json({ row: stripSecrets(row) });
   } catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }); }
 }
 export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
@@ -99,7 +113,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
   const id = req.nextUrl.searchParams.get("id") || "";
   const body = clean(await req.json().catch(() => ({})));
   delete body.unitId; delete body.id;
-  try { const row = await d.update({ where: { id }, data: body }); return NextResponse.json({ row }); }
+  try { await prepareUserPassword(model, body); const row = await d.update({ where: { id }, data: body }); return NextResponse.json({ row: stripSecrets(row) }); }
   catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }); }
 }
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {

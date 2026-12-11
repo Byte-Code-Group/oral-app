@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { brl } from "@/lib/utils";
 
 const UNIT_NAMES = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
 
@@ -82,7 +83,7 @@ export async function GET() {
     put("Clínica Geral|% Efet. C.G. sobre Orç.", ({ appts }) => pct(apptsSpec(appts, "Clínica Geral").filter((a) => a.status === "Atendido").length, apptsSpec(appts, "Clínica Geral").length));
     put("Clínica Geral|Media Parcelamento C.G.", () => {
       const rec = installments.filter((i) => i.kind === "Receber");
-      return rec.length ? `R$ ${(rec.reduce((s, i) => s + Number(i.totalValue), 0) / rec.length).toFixed(2).replace(".", ",")}` : "R$ 0,00";
+      return rec.length ? brl(rec.reduce((s, i) => s + Number(i.totalValue), 0) / rec.length) : "R$ 0,00";
     });
     for (const s of ["Prótese", "Implante", "Ortodontia"]) {
       put(`${s}|Tratamentos`, ({ appts }) => apptsSpec(appts, s).length);
@@ -94,7 +95,7 @@ export async function GET() {
     put("Agendas|Faltas", ({ appts }) => appts.filter((a) => a.status === "Falta" || a.status === "Faltou").length);
     put("Agendas|Taxa de presença", ({ appts }) => pct(appts.length - appts.filter((a) => a.status === "Falta" || a.status === "Faltou").length, appts.length));
     put("Produtos|Vendas de produtos", () => stockMovements.length);
-    put("Produtos|Ticket médio produto", () => stockProducts.length ? `R$ ${(stockProducts.reduce((s, p) => s + Number(p.price), 0) / stockProducts.length).toFixed(2).replace(".", ",")}` : "R$ 0,00");
+    put("Produtos|Ticket médio produto", () => stockProducts.length ? brl(stockProducts.reduce((s, p) => s + Number(p.price), 0) / stockProducts.length) : "R$ 0,00");
     put("Controles de Orto|Controles de orto", ({ appts }) => apptsSpec(appts, "Ortodontia").length);
     put("Controles de Orto|Cancelamentos de orto", () => 0);
     put("Sistema|Uso do Sistema", () => users.length);

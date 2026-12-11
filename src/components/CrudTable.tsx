@@ -26,6 +26,8 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   async function load() {
     setLoading(true);
     try {
@@ -42,22 +44,46 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
   useEffect(() => { if (total != null && page > totalPages) setPage(totalPages); }, [total]);
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true); setError(null);
     const body: Record<string, unknown> = {};
     for (const f of fields) { const v = form[f.key] ?? ""; body[f.key] = f.type === "number" ? Number(v) || 0 : v; }
-    await fetch(`/api/crud/${model}${editing ? `?id=${editing}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    try {
+      const r = await fetch(`/api/crud/${model}${editing ? `?id=${editing}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) {
+        // Não fecha o painel fingindo que salvou: mostra o erro e mantém os dados.
+        const j = await r.json().catch(() => ({}));
+        const raw = String(j.error ?? "");
+        setError(/unique/i.test(raw)
+          ? "Já existe um registro com esse valor (ex.: usuário repetido). Altere e tente de novo."
+          : "Não foi possível salvar. Confira os campos obrigatórios (*) e tente novamente.");
+        setSaving(false);
+        return;
+      }
+    } catch {
+      setError("Falha de conexão ao salvar. Tente novamente.");
+      setSaving(false);
+      return;
+    }
+    setSaving(false);
     setShowForm(false); setEditing(null); setForm({}); load();
   }
   async function remove(id: string) {
     if (!confirm("Excluir este registro?")) return;
-    await fetch(`/api/crud/${model}?id=${id}`, { method: "DELETE" }); load();
+    setError(null);
+    try {
+      const r = await fetch(`/api/crud/${model}?id=${id}`, { method: "DELETE" });
+      if (!r.ok) { setError("Não foi possível excluir este registro."); return; }
+    } catch { setError("Falha de conexão ao excluir. Tente novamente."); return; }
+    load();
   }
   function fmt(v: unknown, key?: string, label?: string): string {
     return fmtCell(v, key, label);
   }
   return (
     <div>
-      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">{title ? <h2 className="text-lg text-slate-900 font-semibold">{title}</h2> : <span /> }<button className="btn-primary inline-flex items-center gap-1.5" onClick={() => { if (onCreate) { onCreate(); return; } setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
+      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">{title ? <h2 className="text-lg text-slate-900 font-semibold">{title}</h2> : <span /> }<button className="btn-primary inline-flex items-center gap-1.5" onClick={() => { if (onCreate) { onCreate(); return; } setError(null); setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
       <FilterBar onSearch={(v) => { setQ(v); setPage(1); }} />
+      {error && !showForm && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
       {showForm && (
         <Drawer
           title={editing && title ? `Editar — ${title}` : createLabel}
@@ -65,17 +91,21 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
           onClose={() => setShowForm(false)}
           footer={
             <div className="flex gap-2">
-              <button type="submit" form="crud-form" className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5"><Check size={16} />Salvar</button>
+              <button type="submit" form="crud-form" disabled={saving} className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 disabled:opacity-60"><Check size={16} />{saving ? "Salvando..." : "Salvar"}</button>
               <button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button>
             </div>
           }
         >
           <form id="crud-form" onSubmit={save} className="space-y-4">
-            {fields.map((f) => (
-              <label key={f.key} className="block text-sm font-medium text-slate-700">{f.label}
-                <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={f.key === "name" || f.key === "title"} />
+            {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{error}</p>}
+            {fields.map((f) => {
+              const req = ["name", "title", "description", "documentTitle", "username", "displayName", "productName", "number", "clientName", "code", "date", "time"].includes(f.key) || (f.key === "password" && !editing);
+              return (
+              <label key={f.key} className="block text-sm font-medium text-slate-700">{f.label}{req && <span className="text-red-600"> *</span>}
+                <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "password" ? "password" : "text"} step={f.type === "number" ? "any" : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={req} autoComplete={f.type === "password" ? "new-password" : undefined} placeholder={f.key === "password" && editing ? "Deixe em branco para manter" : undefined} />
               </label>
-            ))}
+              );
+            })}
           </form>
         </Drawer>
       )}
@@ -85,7 +115,7 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
         </div>
       ) : rows.length === 0 ? <p className="text-slate-500 py-6 text-center">Nenhum item encontrado</p> : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200/80"><table className="w-full text-sm min-w-[560px]"><thead className="table-head"><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
-        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={`table-row border-b border-slate-100 last:border-0 ${onEditRow ? "cursor-pointer" : ""}`}>{columns.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td className="px-3 py-2" onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon !w-8 !h-8" onClick={() => { if (onEditRow) { onEditRow(r); return; } setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
+        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={`table-row border-b border-slate-100 last:border-0 ${onEditRow ? "cursor-pointer" : ""}`}>{columns.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td className="px-3 py-2" onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon !w-8 !h-8" onClick={() => { if (onEditRow) { onEditRow(r); return; } setError(null); setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
                   const f = fields.find((x) => x.key === k);
                   if (f?.type === "date" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return [k, v.slice(0, 10)];
                   return [k, typeof v === "string" ? v : v == null ? "" : String(v)];
