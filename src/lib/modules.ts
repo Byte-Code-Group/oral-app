@@ -53,10 +53,6 @@ export const RELATORIOS_TABS: Record<string, string[]> = {
  *  (?aba=Nome) quando o módulo é organizado por abas. */
 export type ModuleSub = { label: string; kind: "sub" | "aba" };
 export const MODULE_SUBS: Record<string, ModuleSub[]> = {
-  clientes: [
-    { label: "Cadastrar Novo Cliente", kind: "sub" },
-    { label: "Selecionar Cliente", kind: "sub" },
-  ],
   documentos: DOCUMENTOS_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
   convenio: CONVENIO_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
   financeiro: FINANCEIRO_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
