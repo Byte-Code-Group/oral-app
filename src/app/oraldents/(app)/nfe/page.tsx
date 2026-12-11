@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
@@ -13,7 +14,7 @@ const PRICE_COLS = [{ key: "name", label: "Nome" }, { key: "procedureName", labe
 const PRICE_FIELDS = [{ key: "name", label: "Nome" }, { key: "procedureName", label: "Procedimento" }, { key: "price", label: "Preço", type: "number" }];
 
 export default function NfePage() {
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = usePageParam("sub", BLOCKS);
   const isPrice = active === "Planos N F Disponíveis";
   return (
     <div>

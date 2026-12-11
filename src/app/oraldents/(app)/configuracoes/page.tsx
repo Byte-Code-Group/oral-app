@@ -1,18 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ModuleIcon } from "@/components/icons";
+import { CONFIG_TABS as TABS } from "@/lib/modules";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
 import CrudOverlay from "@/components/CrudOverlay";
-
-const TABS: Record<string, string[]> = {
-  "Clínica": ["Unidade Atendimento", "Tabelas Auxiliares", "Anamnese", "Alíquota Impostos Retenção NF", "Prestadores", "Permissões", "Gastos Protéticos", "Assinatura Responsável Unidade", "Painel Comissões", "Questionários", "Assinatura Responsável Técnico"],
-  "Agenda": ["Cadeiras", "Agenda"],
-  "Procedimentos": ["Símbolos Gráficos", "Procedimentos Genéricos", "Combos Intervenções", "Símbolos Diagrama", "Tabela Intervenções", "Convênios Planos", "Clubes", "Tabela Protéticos", "Tabela Radiologias", "Componentes Implante", "Tabela Materiais", "Tabela Implantes", "Cadastro Bloqueios Dentalvidas", "Grupo Taxas Procedimentos Genéricos"],
-  "Sistema": ["Opções Sistema", "Triagem", "Medicamentos", "Restrições Terapêuticas", "Doenças"],
-  "Rotinas Diárias": ["Campanha S M S", "Modelos de Mensagem", "Contextos"],
-};
 
 type Cfg = { model: string; cols: { key: string; label: string }[]; fields: { key: string; label: string; type?: string }[]; label: string };
 const NAME_COLS = [{ key: "name", label: "Nome" }];
@@ -61,18 +54,25 @@ export default function ConfigPage() {
   const [block, setBlock] = useState<string | null>(null);
   const cfg = block ? MODEL_BY_BLOCK[block] : undefined;
 
+  // Subaba da sidebar (?aba=Aba ou ?sub=Bloco) abre direto no lugar certo.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const aba = p.get("aba");
+    const sub = p.get("sub");
+    if (aba && TABS[aba]) { setTab(aba); setBlock(null); return; }
+    if (sub) {
+      const found = Object.entries(TABS).find(([, blocks]) => blocks.includes(sub));
+      if (found) { setTab(found[0]); setBlock(sub); }
+    }
+  }, []);
+
   return (
     <div>
       <SectionHeader title="Configurações" icon={<ModuleIcon slug="configuracoes" size={20} />} />
-      <div className="flex gap-2 flex-wrap">
+      <div className="tab-group flex-wrap">
         {Object.keys(TABS).map((k) => (
           <button key={k} onClick={() => { setTab(k); setBlock(null); }}
-            className="px-4 font-semibold"
-            style={{
-              height: 40, borderRadius: 12,
-              background: tab === k ? "#2563EB" : "#EDEDED",
-              color: tab === k ? "#fff" : "#6b7280",
-            }}>
+            className={`tab-pill ${tab === k ? "active" : ""}`}>
             {k}
           </button>
         ))}

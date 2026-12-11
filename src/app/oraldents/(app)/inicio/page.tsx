@@ -130,10 +130,10 @@ export default async function InicioPage() {
 
   function kpi(icon: React.ReactNode, label: string, value: string, sub: string, varInfo?: { label: string; up: boolean | null }) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <div className="card card-hover p-5">
         <div className="flex items-center justify-between">
           <span className="text-sm text-slate-500">{label}</span>
-          <span className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center" aria-hidden="true">{icon}</span>
+          <span className="icon-tile w-10 h-10" aria-hidden="true">{icon}</span>
         </div>
         <div className="text-[28px] leading-tight font-semibold text-slate-900 mt-2">{value}</div>
         <div className="flex items-center gap-2 mt-1">
@@ -165,7 +165,7 @@ export default async function InicioPage() {
         <p className="text-sm text-slate-500 mt-0.5">{dateLineCap} · {unit?.name ?? "OralDents - Arcos"}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpi(<CalendarDays size={20} />, "Atendimentos hoje", String(todayCount), todayDone > 0 ? `${todayDone} concluído${todayDone === 1 ? "" : "s"}` : "nenhum concluído ainda")}
         {kpi(<Wallet size={20} />, "Receita do mês", brl(revenue), "recebimentos pagos", revVar)}
         {kpi(<Users size={20} />, "Clientes ativos", String(clientsCount), clientsNew > 0 ? `+${clientsNew} neste mês` : "nenhum cliente novo no mês")}
@@ -173,7 +173,7 @@ export default async function InicioPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 xl:col-span-2">
+        <div className="card p-5 xl:col-span-2">
           <h2 className="text-base font-semibold text-slate-900">Atendimentos — últimos 7 dias</h2>
           {chart7.every((d) => d.count === 0) ? (
             <p className="text-sm text-slate-500 mt-6">Sem atendimentos registrados nos últimos 7 dias.</p>
@@ -182,7 +182,7 @@ export default async function InicioPage() {
               {chart7.map((d) => (
                 <div key={d.label} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end min-w-0">
                   <span className="text-xs font-medium text-slate-700">{d.count}</span>
-                  <div className="w-full max-w-[44px] rounded-t-lg bg-blue-600" style={{ height: `${Math.max(d.count > 0 ? 6 : 0, (d.count / maxChart) * 100)}%` }} />
+                  <div className="w-full max-w-[44px] rounded-t-lg bg-gradient-to-t from-blue-700 to-blue-400 animate-grow-bar" style={{ height: `${Math.max(d.count > 0 ? 6 : 0, (d.count / maxChart) * 100)}%` }} />
                   <span className="text-xs text-slate-500 capitalize">{d.label}</span>
                 </div>
               ))}
@@ -190,7 +190,7 @@ export default async function InicioPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <div className="card p-5">
           <h2 className="text-base font-semibold text-slate-900">Atendimentos por status</h2>
           <p className="text-xs text-slate-500">Últimos 30 dias</p>
           {donutTotal === 0 ? (
@@ -225,7 +225,7 @@ export default async function InicioPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 xl:col-span-2">
+        <div className="card p-5 xl:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900">Próximos atendimentos</h2>
             <Link href="/oraldents/agenda" className="text-sm text-blue-600 hover:text-blue-700 font-medium">Ver agenda →</Link>
@@ -252,12 +252,12 @@ export default async function InicioPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <div className="card p-5">
             <h2 className="text-base font-semibold text-slate-900 mb-3">Ações rápidas</h2>
             <div className="grid grid-cols-2 gap-2.5">
               {quickActions.map((a) => (
-                <Link key={a.href} href={a.href} className="flex flex-col items-start gap-1.5 rounded-xl border border-slate-200 p-3 hover:bg-blue-50 hover:border-blue-200 transition-colors">
-                  <span className="text-blue-600" aria-hidden="true">{a.icon}</span>
+                <Link key={a.href} href={a.href} className="card card-hover flex flex-col items-start gap-2 p-3">
+                  <span className="icon-tile w-9 h-9" aria-hidden="true">{a.icon}</span>
                   <span className="text-sm font-medium text-slate-800 leading-tight">{a.label}</span>
                   <span className="text-[11px] text-slate-500 leading-tight">{a.desc}</span>
                 </Link>
@@ -266,7 +266,7 @@ export default async function InicioPage() {
           </div>
 
           {nps && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <div className="card p-5">
               <div className="flex items-center gap-2">
                 <span className="text-blue-600" aria-hidden="true"><Star size={18} /></span>
                 <h2 className="text-base font-semibold text-slate-900">NPS — {nps.campaign}</h2>

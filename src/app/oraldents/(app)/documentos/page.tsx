@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
@@ -13,7 +14,7 @@ const DOC_COLS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tip
 const DOC_FIELDS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }, { key: "fileName", label: "Arquivo" }];
 
 export default function DocumentosPage() {
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = usePageParam("sub", BLOCKS);
   const [ficha, setFicha] = useState<ClientRow | null>(null);
 
   return (

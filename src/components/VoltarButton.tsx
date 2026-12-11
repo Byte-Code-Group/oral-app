@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
-/** Botão "Voltar" padrão das telas de módulo: centralizado no fim da
- *  área de conteúdo, azul, texto branco com seta. */
+/** Botão "Voltar" padrão das telas de módulo: pílula discreta,
+ *  centralizada no fim da área de conteúdo. */
 export default function VoltarButton({ href = "/oraldents/inicio", label = "Voltar" }: { href?: string; label?: string }) {
   return (
-    <div className="flex justify-center mt-10">
+    <div className="flex justify-center mt-8">
       <Link
         href={href}
-        className="flex items-center justify-center gap-2 text-white font-semibold bg-blue-600 hover:bg-blue-700 transition-colors"
-        style={{ width: 135, height: 33, borderRadius: 10, fontSize: 18 }}
+        className="btn-ghost inline-flex items-center gap-2 !rounded-full !px-5 !py-2.5 shadow-sm"
       >
-        <span className="w-5 h-5 rounded-full border border-white flex items-center justify-center leading-none"><ArrowLeft size={13} /></span>
+        <ArrowLeft size={16} className="text-blue-600" aria-hidden="true" />
         {label}
       </Link>
     </div>

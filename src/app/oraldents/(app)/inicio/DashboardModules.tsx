@@ -24,7 +24,7 @@ export default function DashboardModules({ favs, userId }: { favs: string[]; use
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+    <div className="stagger grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
       {MODULES.map((m) => (
         <div
           key={m.slug}
@@ -32,18 +32,18 @@ export default function DashboardModules({ favs, userId }: { favs: string[]; use
           tabIndex={0}
           onClick={() => openModule(m)}
           onKeyDown={(e) => { if (e.key === "Enter") openModule(m); }}
-          className="relative bg-white rounded-xl border border-slate-200 shadow-sm px-3 py-4 flex flex-col items-center gap-2 cursor-pointer hover:bg-blue-50 hover:border-blue-200 transition-colors text-center"
+          className="card card-hover relative px-3 py-4 flex flex-col items-center gap-2.5 cursor-pointer text-center"
         >
           <button
             onClick={(e) => { e.stopPropagation(); toggleFav(m.slug); }}
             aria-label={`Favoritar módulo: ${m.name}`}
             title={`Favoritar módulo: ${m.name}`}
-            className={favorites.includes(m.slug) ? "absolute top-1.5 right-2 text-yellow-500 text-lg leading-none" : "absolute top-1.5 right-2 text-slate-300 text-lg leading-none hover:text-yellow-400"}
+            className={favorites.includes(m.slug) ? "absolute top-1.5 right-2 text-yellow-500 text-lg leading-none transition-transform hover:scale-125" : "absolute top-1.5 right-2 text-slate-300 text-lg leading-none hover:text-yellow-400 transition-transform hover:scale-125"}
           >
             ★
           </button>
-          <span className="text-blue-600 inline-flex" aria-hidden="true"><ModuleIcon slug={m.slug} size={26} /></span>
-          <span className="text-[13px] leading-tight text-slate-800">
+          <span className="icon-tile w-11 h-11" aria-hidden="true"><ModuleIcon slug={m.slug} size={22} /></span>
+          <span className="text-[13px] leading-tight text-slate-800 font-medium">
             {m.name}
             {m.beta && <sup className="text-blue-600 font-semibold ml-0.5" style={{ fontSize: 9 }}>Beta</sup>}
           </span>

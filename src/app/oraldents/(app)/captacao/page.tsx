@@ -1,7 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Send, X } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
+import { CAPTACAO_BLOCKS } from "@/lib/modules";
+import { usePageParam } from "@/lib/usePageParam";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -114,6 +116,9 @@ function LeadForm({ onClose }: { onClose: () => void }) {
 
 export default function CaptacaoPage() {
   const [open, setOpen] = useState(false);
+  const [sub] = usePageParam("sub", CAPTACAO_BLOCKS);
+  // Subaba da sidebar abre o formulário de lead direto.
+  useEffect(() => { if (sub) setOpen(true); }, [sub]);
   return (
     <div>
       <SectionHeader title="Captação" icon={<ModuleIcon slug="captacao" size={20} />} />

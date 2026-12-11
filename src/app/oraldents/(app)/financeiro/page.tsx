@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect } from "react";
 import { ModuleIcon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { FINANCEIRO_BLOCKS } from "@/lib/modules";
+import { usePageParam } from "@/lib/usePageParam";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -32,9 +33,14 @@ const MODEL_BY_BLOCK: Record<string, { model: string; cols: typeof TX_COLS; fiel
 };
 
 export default function FinanceiroPage() {
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = usePageParam("sub", FINANCEIRO_BLOCKS);
   const router = useRouter();
   const cfg = active ? MODEL_BY_BLOCK[active] : undefined;
+
+  // "Boletos" e "Dashboard Financeiro" vivem na página de dashboard.
+  useEffect(() => {
+    if (active === "Dashboard Financeiro" || active === "Boletos") router.push("/oraldents/financeiro/dashboard");
+  }, [active, router]);
 
   function select(name: string) {
     if (name === "Dashboard Financeiro" || name === "Boletos") router.push("/oraldents/financeiro/dashboard");

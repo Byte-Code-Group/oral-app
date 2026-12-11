@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ModuleIcon } from "@/components/icons";
+import { usePageParam } from "@/lib/usePageParam";
 import SectionHeader from "./SectionHeader";
 import VoltarButton from "./VoltarButton";
 import NovoClienteForm, { type ClientRow } from "./NovoClienteForm";
@@ -27,6 +28,13 @@ function PersonIcon({ variant }: { variant: "plus" | "search" }) {
 export default function ClientesHub({ userName }: { userName: string }) {
   const [view, setView] = useState<"hub" | "novo" | "selecionar">("hub");
   const [editClient, setEditClient] = useState<ClientRow | null>(null);
+  const [sub] = usePageParam("sub", ["Cadastrar Novo Cliente", "Selecionar Cliente"]);
+
+  // Subaba da sidebar abre direto na ação de cliente.
+  useEffect(() => {
+    if (sub === "Cadastrar Novo Cliente") setView("novo");
+    else if (sub === "Selecionar Cliente") setView("selecionar");
+  }, [sub]);
 
   function saved() {
     setView("hub");
@@ -36,22 +44,20 @@ export default function ClientesHub({ userName }: { userName: string }) {
   return (
     <div>
       <SectionHeader title="Clientes" icon={<ModuleIcon slug="clientes" size={20} />} />
-      <div className="flex gap-5 flex-wrap">
+      <div className="stagger grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 max-w-3xl">
         <button
           onClick={() => setView("novo")}
-          className="bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col items-center justify-center gap-3 hover:bg-blue-50 hover:border-blue-200 transition-colors"
-          style={{ width: 160, height: 160 }}
+          className="card card-hover flex flex-col items-center justify-center gap-3 px-3 py-7 animate-fade-up"
         >
-          <PersonIcon variant="plus" />
-          <span className="text-slate-900 text-center leading-snug" style={{ fontSize: 16 }}>Cadastrar<br />Novo Cliente</span>
+          <span className="icon-tile w-14 h-14 !rounded-2xl" aria-hidden="true"><PersonIcon variant="plus" /></span>
+          <span className="text-slate-900 text-center leading-snug text-[15px] font-medium">Cadastrar<br />Novo Cliente</span>
         </button>
         <button
           onClick={() => setView("selecionar")}
-          className="bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col items-center justify-center gap-3 hover:bg-blue-50 hover:border-blue-200 transition-colors"
-          style={{ width: 160, height: 160 }}
+          className="card card-hover flex flex-col items-center justify-center gap-3 px-3 py-7 animate-fade-up"
         >
-          <PersonIcon variant="search" />
-          <span className="text-slate-900 text-center leading-snug" style={{ fontSize: 16 }}>Selecionar<br />Cliente</span>
+          <span className="icon-tile w-14 h-14 !rounded-2xl" aria-hidden="true"><PersonIcon variant="search" /></span>
+          <span className="text-slate-900 text-center leading-snug text-[15px] font-medium">Selecionar<br />Cliente</span>
         </button>
       </div>
       <VoltarButton />

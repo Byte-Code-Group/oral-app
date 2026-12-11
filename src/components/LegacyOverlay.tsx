@@ -12,15 +12,15 @@ export default function LegacyOverlay({ title, onClose, children, wide = false }
 }) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 1200);
+    const t = setTimeout(() => setLoading(false), 150);
     return () => clearTimeout(t);
   }, []);
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center p-4 overflow-auto">
-      <div className={`bg-white rounded-xl w-full ${wide ? "max-w-[1240px]" : "max-w-6xl"} my-6 p-6 relative shadow-2xl`}>
+    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-start justify-center p-4 overflow-auto animate-fade-in" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className={`bg-white rounded-2xl w-full ${wide ? "max-w-[1240px]" : "max-w-6xl"} my-6 p-5 sm:p-6 relative shadow-pop animate-pop-in`}>
         <div className="flex items-start justify-between gap-4">
           {title ? <h2 className="text-xl text-slate-900 font-semibold">{title}</h2> : <span />}
-          <button onClick={onClose} title="Fechar" className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 shrink-0" aria-label="Fechar">
+          <button onClick={onClose} title="Fechar" className="btn-icon shrink-0" aria-label="Fechar">
             <X size={20} />
           </button>
         </div>

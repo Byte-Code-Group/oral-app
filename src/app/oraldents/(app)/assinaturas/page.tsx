@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
@@ -13,7 +14,7 @@ const TPL_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }
 const TPL_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }];
 
 export default function AssinaturasPage() {
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = usePageParam("sub", BLOCKS);
   const isTpl = active === "Configurações";
   return (
     <div>

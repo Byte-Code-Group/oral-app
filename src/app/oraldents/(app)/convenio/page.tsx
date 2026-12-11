@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
 import { CONVENIO_BLOCKS } from "@/lib/modules";
 import SectionHeader from "@/components/SectionHeader";
@@ -88,7 +89,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
 }
 
 export default function ConvenioPage() {
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = usePageParam("sub", CONVENIO_BLOCKS);
   return (
     <div>
       <SectionHeader title="Convênio" icon={<ModuleIcon slug="convenio" size={20} />} />

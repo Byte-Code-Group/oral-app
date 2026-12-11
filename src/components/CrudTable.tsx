@@ -36,7 +36,7 @@ export default function CrudTable({ model, columns, createLabel, fields, title }
   }
   return (
     <div>
-      <div className="flex justify-between items-center mb-3"><h2 className="text-lg text-slate-900">{title}</h2><button className="btn-primary inline-flex items-center gap-2" onClick={() => { setShowForm(true); setEditing(null); setForm({}); }}><Plus size={16} />{createLabel}</button></div>
+      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap"><h2 className="text-lg text-slate-900 font-semibold">{title}</h2><button className="btn-primary inline-flex items-center gap-1.5" onClick={() => { setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
       <FilterBar onSearch={(v) => { setQ(v); setPage(1); }} />
       {showForm && (
         <form onSubmit={save} className="card p-4 mb-4 grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -48,11 +48,15 @@ export default function CrudTable({ model, columns, createLabel, fields, title }
           <div className="md:col-span-2 flex gap-2"><button className="btn-primary inline-flex items-center gap-2" type="submit"><Check size={16} />Salvar</button><button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button></div>
         </form>
       )}
-      {loading ? <p>Carregando...</p> : rows.length === 0 ? <p className="text-slate-500 py-6 text-center">Nenhum item encontrado</p> : (
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="table-head"><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
-        <tbody>{rows.map((r) => (<tr key={String(r.id)} className="border-b">{columns.map((c) => <td key={c.key} className="px-3 py-2">{fmt((r as Record<string, unknown>)[c.key])}</td>)}<td className="px-3 py-2"><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50" onClick={() => { setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" ? v : v == null ? "" : String(v)]))); setShowForm(true); }}><Pencil size={16} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50" onClick={() => remove(String(r.id))}><Trash2 size={16} /></button></span></td></tr>))}</tbody></table></div>
+      {loading ? (
+        <div className="space-y-2 py-2" aria-label="Carregando">
+          {[0, 1, 2].map((i) => <div key={i} className="h-11 rounded-xl bg-slate-100 animate-pulse" />)}
+        </div>
+      ) : rows.length === 0 ? <p className="text-slate-500 py-6 text-center">Nenhum item encontrado</p> : (
+        <div className="overflow-x-auto rounded-2xl border border-slate-200/80"><table className="w-full text-sm min-w-[560px]"><thead className="table-head"><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
+        <tbody>{rows.map((r) => (<tr key={String(r.id)} className="table-row border-b border-slate-100 last:border-0">{columns.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt((r as Record<string, unknown>)[c.key])}</td>)}<td className="px-3 py-2"><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon !w-8 !h-8" onClick={() => { setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" ? v : v == null ? "" : String(v)]))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger !w-8 !h-8" onClick={() => remove(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
       )}
-      <div className="flex justify-between items-center mt-3 text-sm text-slate-500"><span>Itens por página: 10</span><div className="flex gap-2 items-center"><button className="btn-ghost inline-flex items-center gap-1" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} />Anterior</button><span>Página {page}</span><button className="btn-ghost inline-flex items-center gap-1" onClick={() => setPage(page + 1)}>Próximo<ChevronRight size={15} /></button></div></div>
+      <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2"><span>10 por página</span><div className="flex gap-1.5 items-center"><button className="btn-icon border border-slate-200 bg-white disabled:opacity-40" disabled={page <= 1} aria-label="Página anterior" title="Anterior" onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button><span className="px-2 font-medium text-slate-700">Página {page}</span><button className="btn-icon border border-slate-200 bg-white" aria-label="Próxima página" title="Próximo" onClick={() => setPage(page + 1)}><ChevronRight size={16} /></button></div></div>
     </div>
   );
 }

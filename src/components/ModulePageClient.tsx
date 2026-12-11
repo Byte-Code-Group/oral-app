@@ -14,7 +14,7 @@ export default function ModulePageClient({ title, blocks, configs, intro, icon }
     <div>
       <SectionHeader title={title} icon={icon} />
       {active && cfg ? (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+        <div className="card p-5 sm:p-6 animate-fade-up">
           <button className="btn-ghost mb-5 inline-flex items-center gap-2" onClick={() => setActive(null)}><ArrowLeft size={16} />Voltar</button>
           <h2 className="text-lg text-slate-900 font-bold mb-3">{active}</h2>
           {cfg.note && <p className="text-sm text-slate-500 mb-3">{cfg.note}</p>}
@@ -22,7 +22,7 @@ export default function ModulePageClient({ title, blocks, configs, intro, icon }
           <VoltarButton />
         </div>
       ) : active ? (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+        <div className="card p-5 sm:p-6 animate-fade-up">
           <button className="btn-ghost mb-5 inline-flex items-center gap-2" onClick={() => setActive(null)}><ArrowLeft size={16} />Voltar</button>
           <h2 className="text-lg text-slate-900 font-bold mb-3">{active}</h2>
           <p className="text-slate-500">Use os filtros abaixo para gerar e exportar este relatório a partir dos dados do banco.</p>
@@ -53,7 +53,7 @@ function ReportView({ block }: { block: string }) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${block}.csv`; a.click();
   }
   return (<div className="mt-4">
-    <div className="flex gap-2 flex-wrap"><button className="btn-primary inline-flex items-center gap-2" onClick={gerar}><FileBarChart size={16} />Gerar Relatório</button><button className="btn-ghost inline-flex items-center gap-2" onClick={csv}><FileDown size={16} />Exportar CSV</button></div>
+    <div className="flex gap-2 flex-wrap"><button className="btn-primary inline-flex items-center gap-1.5" onClick={gerar}><FileBarChart size={16} />Gerar</button><button className="btn-ghost inline-flex items-center gap-1.5" onClick={csv}><FileDown size={16} />Exportar</button></div>
     {!done ? <p className="text-slate-500 mt-4">Clique em Gerar Relatório para ver os dados.</p> : rows.length === 0 ? <p className="text-slate-500 mt-4">Nenhum item encontrado</p> : (
       <table className="w-full text-sm mt-4"><thead className="table-head"><tr><th>Descrição</th><th>Valor</th><th>Status</th></tr></thead><tbody>{rows.map((r, i) => (<tr key={i} className="border-b"><td className="px-3 py-2">{String(r.description ?? "")}</td><td className="px-3 py-2">{String(r.amount ?? "")}</td><td className="px-3 py-2">{String(r.status ?? "")}</td></tr>))}</tbody></table>)}
   </div>);
