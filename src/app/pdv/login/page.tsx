@@ -7,8 +7,10 @@ export default function PdvLogin() {
   const [u, setU] = useState(""); const [p, setP] = useState(""); const [err, setErr] = useState("");
   const router = useRouter();
   async function submit(e: React.FormEvent) { e.preventDefault();
-    const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: p }) });
-    if (r.ok) router.push("/pdv/painel"); else setErr("Usuário ou senha inválidos.");
+    try {
+      const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: p }) });
+      if (r.ok) router.push("/pdv/painel"); else setErr("Usuário ou senha inválidos.");
+    } catch { setErr("Falha de conexão. Verifique sua internet e tente novamente."); }
   }
   return (<div className="min-h-screen bg-[#F4F7FC] flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 w-full max-w-md shadow-sm border border-slate-200">
     <Logo size={44} />

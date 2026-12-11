@@ -13,9 +13,14 @@ export default function LoginPage() {
   const router = useRouter();
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(""); setLoading(true);
-    const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password, remember }) });
-    if (r.ok) router.push("/oraldents/selecionar-unidade");
-    else { const j = await r.json().catch(() => ({})); setError(j.error || "Usuário ou senha inválidos."); setLoading(false); }
+    try {
+      const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password, remember }) });
+      if (r.ok) { router.push("/oraldents/selecionar-unidade"); return; }
+      const j = await r.json().catch(() => ({})); setError(j.error || "Usuário ou senha inválidos.");
+    } catch {
+      setError("Falha de conexão. Verifique sua internet e tente novamente.");
+    }
+    setLoading(false);
   }
   return (
     <div className="flex min-h-screen">

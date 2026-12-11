@@ -137,10 +137,16 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       guardianNumber: form.guardianNumber, guardianComplement: form.guardianComplement,
     };
     const url = editing ? `/api/crud/clients?id=${initial!.id}` : "/api/crud/clients";
-    const r = await fetch(url, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    setSaving(false);
-    if (r.ok) onSaved();
-    else setError("Não foi possível salvar o cliente. Verifique os dados e tente novamente.");
+    try {
+      const r = await fetch(url, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (r.ok) { onSaved(); return; }
+      setError("Não foi possível salvar o cliente. Verifique os dados e tente novamente.");
+    } catch {
+      // Sem isto, uma falha de conexão deixava o botão travado em "Salvando...".
+      setError("Falha de conexão ao salvar o cliente. Ele não foi salvo — tente novamente.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function remove() {
