@@ -150,7 +150,6 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   }
 
   const tabs = ["Dados Pessoais", "Dados Complementares", "Dados Responsável"];
-  const showGuardianWarning = !form.informCpf || String(form.cpf ?? "").trim() === "";
 
   return (
     <Drawer
@@ -311,33 +310,33 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
           </div>)}
 
           {tab === 2 && (<div>
-            {showGuardianWarning && <p className="text-red-600 text-sm mt-2">O cadastro do responsável é obrigatório para este paciente, pois não foi informado um CPF.</p>}
+            {!form.guardianActive && <p className="text-slate-500 text-sm mt-2">Responsável desligado: esta aba é opcional e pode ficar em branco. Ligue o botão abaixo só se o paciente tiver um responsável.</p>}
             <div className="mt-4"><Toggle label="Responsável" value={Boolean(form.guardianActive)} onChange={(v) => set("guardianActive", v)} /></div>
             <SectionTitle>Dados Responsável</SectionTitle>
             <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
-              <Field label="Nome Completo" required><input className={INPUT} value={String(form.guardianName)} onChange={(e) => set("guardianName", e.target.value)} /></Field>
-              <Field label="Data de Nascimento" required><input type="date" className={INPUT} value={String(form.guardianBirthDate)} onChange={(e) => set("guardianBirthDate", e.target.value)} /></Field>
-              <Field label="Relação com o Paciente" required>
+              <Field label="Nome Completo" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianName)} onChange={(e) => set("guardianName", e.target.value)} /></Field>
+              <Field label="Data de Nascimento" required={Boolean(form.guardianActive)}><input type="date" className={INPUT} value={String(form.guardianBirthDate)} onChange={(e) => set("guardianBirthDate", e.target.value)} /></Field>
+              <Field label="Relação com o Paciente" required={Boolean(form.guardianActive)}>
                 <select className={SELECT} value={String(form.guardianRelation)} onChange={(e) => set("guardianRelation", e.target.value)}>
                   <option value="">Selecione</option>{["Pai", "Mãe", "Responsável Legal", "Cônjuge", "Outro"].map((o) => <option key={o}>{o}</option>)}
                 </select>
               </Field>
-              <Field label="CPF" required><input className={INPUT} value={String(form.guardianCpf)} onChange={(e) => set("guardianCpf", e.target.value)} /></Field>
-              <Field label="Telefone" required><input className={INPUT} value={String(form.guardianPhone)} onChange={(e) => set("guardianPhone", e.target.value)} /></Field>
-              <Field label="E-mail" required><input type="email" className={INPUT} value={String(form.guardianEmail)} onChange={(e) => set("guardianEmail", e.target.value)} /></Field>
+              <Field label="CPF" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianCpf)} onChange={(e) => set("guardianCpf", e.target.value)} /></Field>
+              <Field label="Telefone" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianPhone)} onChange={(e) => set("guardianPhone", e.target.value)} /></Field>
+              <Field label="E-mail" required={Boolean(form.guardianActive)}><input type="email" className={INPUT} value={String(form.guardianEmail)} onChange={(e) => set("guardianEmail", e.target.value)} /></Field>
             </div>
             <SectionTitle>Endereço do Responsável</SectionTitle>
             <div className="grid md:grid-cols-3 gap-x-6 gap-y-6">
-              <Field label="CEP" required><input className={INPUT} value={String(form.guardianCep)} onChange={(e) => set("guardianCep", e.target.value)} /></Field>
-              <Field label="UF" required>
+              <Field label="CEP" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianCep)} onChange={(e) => set("guardianCep", e.target.value)} /></Field>
+              <Field label="UF" required={Boolean(form.guardianActive)}>
                 <select className={SELECT} value={String(form.guardianState)} onChange={(e) => set("guardianState", e.target.value)}>
                   {UFS.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </Field>
-              <Field label="Cidade" required><input className={INPUT} value={String(form.guardianCity)} onChange={(e) => set("guardianCity", e.target.value)} /></Field>
-              <Field label="Bairro" required><input className={INPUT} value={String(form.guardianDistrict)} onChange={(e) => set("guardianDistrict", e.target.value)} /></Field>
-              <Field label="Logradouro" required><input className={INPUT} value={String(form.guardianStreet)} onChange={(e) => set("guardianStreet", e.target.value)} /></Field>
-              <Field label="Número" required><input type="number" className={INPUT} value={String(form.guardianNumber)} onChange={(e) => set("guardianNumber", e.target.value)} /></Field>
+              <Field label="Cidade" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianCity)} onChange={(e) => set("guardianCity", e.target.value)} /></Field>
+              <Field label="Bairro" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianDistrict)} onChange={(e) => set("guardianDistrict", e.target.value)} /></Field>
+              <Field label="Logradouro" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianStreet)} onChange={(e) => set("guardianStreet", e.target.value)} /></Field>
+              <Field label="Número" required={Boolean(form.guardianActive)}><input type="number" className={INPUT} value={String(form.guardianNumber)} onChange={(e) => set("guardianNumber", e.target.value)} /></Field>
               <Field label="Complemento"><input className={INPUT} value={String(form.guardianComplement)} onChange={(e) => set("guardianComplement", e.target.value)} /></Field>
             </div>
             <SectionTitle>Outras Informações de Cadastro</SectionTitle>
