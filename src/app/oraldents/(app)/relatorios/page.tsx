@@ -2,12 +2,12 @@
 import { Suspense } from "react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
 import { RELATORIOS_TABS as TABS } from "@/lib/modules";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
+import InlineBlock from "@/components/InlineBlock";
 import ReportView from "@/components/ReportView";
 
 const MODEL_BY_TAB: Record<string, string> = {
@@ -50,9 +50,9 @@ function RelatoriosPage() {
       </div>
       {block ? (
         <div className="mt-6">
-          <button className="btn-ghost mb-5 inline-flex items-center gap-2" onClick={() => setBlock(null)}><ArrowLeft size={16} />Voltar</button>
-          <h2 className="text-lg text-slate-900 font-bold mb-5">{block}</h2>
-          <ReportView block={block} model={MODEL_BY_TAB[tab]} />
+          <InlineBlock title={block} onBack={() => setBlock(null)}>
+            <ReportView block={block} model={MODEL_BY_TAB[tab]} />
+          </InlineBlock>
           <VoltarButton />
         </div>
       ) : (

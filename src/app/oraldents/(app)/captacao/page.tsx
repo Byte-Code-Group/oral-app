@@ -83,7 +83,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
       size="xwide"
       footer={
         <div className="flex gap-2">
-          <button onClick={enviar} disabled={saving} className="btn-primary flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60">
+          <button onClick={enviar} disabled={saving} className="btn-primary flex-1">
             <Send size={16} />{saving ? "Enviando..." : "Enviar"}
           </button>
           <button onClick={onClose} className="btn-ghost">Cancelar</button>
@@ -91,12 +91,12 @@ function LeadForm({ onClose }: { onClose: () => void }) {
       }
     >
         <div className="flex gap-4 flex-wrap items-end mt-5">
-          <label className="text-xs font-bold block">QTD Telefones:
+          <label className="field-label">QTD Telefones:
             <select className="input-box !w-24 mt-1 block" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
               {Array.from({ length: 100 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          <label className="text-xs font-bold block">Tipo Tratamento:
+          <label className="field-label">Tipo Tratamento:
             <select className="input-box !w-56 mt-1 block" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
               {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
             </select>
@@ -104,40 +104,40 @@ function LeadForm({ onClose }: { onClose: () => void }) {
         </div>
         <div className="mt-6 space-y-5">
           {patients.slice(0, 10).map((p, i) => (
-            <div key={i} className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 items-end border border-slate-100 rounded-2xl p-4">
-              <label className="text-xs font-bold block">Nome Paciente {i + 1}:
-                <input className="input-box mt-1" value={p.name} onChange={(e) => setPatient(i, "name", e.target.value)} />
+            <div key={i} className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 items-end border border-slate-200/80 rounded-card p-4 bg-slate-50/50">
+              <label className="field-label">Nome Paciente {i + 1}:
+                <input className="input-box mt-1.5" value={p.name} onChange={(e) => setPatient(i, "name", e.target.value)} />
               </label>
-              <label className="text-xs font-bold block">Origem:
-                <select className="input-box mt-1" value={origem} onChange={(e) => setOrigem(e.target.value)}>
+              <label className="field-label">Origem:
+                <select className="input-box mt-1.5" value={origem} onChange={(e) => setOrigem(e.target.value)}>
                   {ORIGENS.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-bold block">Campanha:
-                <input className="input-box mt-1" value={campanha} onChange={(e) => setCampanha(e.target.value)} />
+              <label className="field-label">Campanha:
+                <input className="input-box mt-1.5" value={campanha} onChange={(e) => setCampanha(e.target.value)} />
               </label>
-              <label className="text-xs font-bold block">Tipo Tratamento:
-                <select className="input-box mt-1" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
+              <label className="field-label">Tipo Tratamento:
+                <select className="input-box mt-1.5" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
                   {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-bold block">Telefone:
-                <input className="input-box mt-1" value={p.phone} onChange={(e) => setPatient(i, "phone", e.target.value)} />
+              <label className="field-label">Telefone:
+                <input className="input-box mt-1.5" value={p.phone} onChange={(e) => setPatient(i, "phone", e.target.value)} />
               </label>
-              <label className="text-xs font-bold block">Telefone 2:
-                <input className="input-box mt-1" value={p.phone2} onChange={(e) => setPatient(i, "phone2", e.target.value)} />
+              <label className="field-label">Telefone 2:
+                <input className="input-box mt-1.5" value={p.phone2} onChange={(e) => setPatient(i, "phone2", e.target.value)} />
               </label>
             </div>
           ))}
           {qtd > 10 && <p className="text-xs text-slate-500">Exibindo 10 de {qtd} telefones.</p>}
-          <label className="text-xs font-bold block">Filial:
+          <label className="field-label">Filial:
             <select className="input-box !w-64 mt-1 block" value={filial} onChange={(e) => setFilial(e.target.value)}>
               {FILIAIS.map((f) => <option key={f}>{f}</option>)}
             </select>
           </label>
         </div>
         {msg && (
-          <p role={msg.kind === "error" ? "alert" : "status"} className={`rounded-xl border text-sm px-3 py-2 mt-4 inline-flex items-center gap-2 ${msg.kind === "error" ? "bg-red-50 border-red-200 text-red-700" : "bg-emerald-50 border-emerald-200 text-emerald-700"}`}>
+          <p role={msg.kind === "error" ? "alert" : "status"} className={`alert mt-4 inline-flex items-center gap-2 ${msg.kind === "error" ? "alert-error" : "alert-success"}`}>
             {msg.kind === "ok" && <Check size={15} />}{msg.text}
           </p>
         )}

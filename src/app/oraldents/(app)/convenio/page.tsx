@@ -82,54 +82,54 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
 
   return (
     <InlineBlock title="Convênios Receber" onBack={onClose}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end text-sm">
-        <label className="block font-medium text-slate-700">Convênio
-          <input className="input-box mt-1 w-full" value={fName} onChange={(e) => { setFName(e.target.value); setPage(1); }} placeholder="Buscar pelo nome..." />
+      <div className="filter-panel grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
+        <label className="field-label">Convênio
+          <input className="input-box mt-1.5" value={fName} onChange={(e) => { setFName(e.target.value); setPage(1); }} placeholder="Buscar pelo nome..." />
         </label>
-        <label className="block font-medium text-slate-700">Tipo
-          <select className="input-box mt-1 w-full" value={fKind} onChange={(e) => { setFKind(e.target.value); setPage(1); }}>
+        <label className="field-label">Tipo
+          <select className="input-box mt-1.5" value={fKind} onChange={(e) => { setFKind(e.target.value); setPage(1); }}>
             <option>Todos</option>
             {kinds.map((k) => <option key={k}>{k}</option>)}
           </select>
         </label>
-        <label className="block font-medium text-slate-700">Status
-          <select className="input-box mt-1 w-full" value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(1); }}>
+        <label className="field-label">Status
+          <select className="input-box mt-1.5" value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(1); }}>
             <option>Todos</option>
             {statuses.map((st) => <option key={st}>{st}</option>)}
           </select>
         </label>
-        <button className="btn-ghost text-sm w-full inline-flex items-center justify-center gap-1.5" onClick={() => { setFName(""); setFKind("Todos"); setFStatus("Todos"); setPage(1); }}>
+        <button className="btn-ghost w-full" onClick={() => { setFName(""); setFKind("Todos"); setFStatus("Todos"); setPage(1); }}>
           <X size={15} />Limpar filtro
         </button>
       </div>
 
       {loading ? (
-        <div className="space-y-2 py-4" aria-label="Carregando">
-          {[0, 1, 2].map((i) => <div key={i} className="h-11 rounded-xl bg-slate-100 animate-pulse" />)}
+        <div className="skeleton" aria-label="Carregando">
+          {[0, 1, 2].map((i) => <div key={i} className="skeleton-row" />)}
         </div>
       ) : loadError ? (
-        <div className="py-8 text-center">
-          <p role="alert" className="text-red-700 text-sm">{loadError}</p>
-          <button className="btn-ghost text-sm mt-3" onClick={load}>Tentar novamente</button>
+        <div className="empty-state">
+          <p role="alert" className="text-red-700">{loadError}</p>
+          <button className="btn-ghost mt-3" onClick={load}>Tentar novamente</button>
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto mt-4 rounded-2xl border border-slate-200/80">
-            <table className="w-full text-sm min-w-[560px]">
-              <thead className="table-head"><tr>
+          <div className="table-wrap mt-4 ">
+            <table className="data-table min-w-[560px]">
+              <thead><tr>
                 <th>Convênio</th><th>Tipo</th><th>Status</th><th>Valor</th>
               </tr></thead>
               <tbody>
                 {pageRows.length === 0 ? (
-                  <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-500">Nenhum convênio encontrado com esses filtros.</td></tr>
+                  <tr><td colSpan={4} className="empty-cell">Nenhum convênio encontrado com esses filtros.</td></tr>
                 ) : pageRows.map((r) => (
-                  <tr key={r.id} className="table-row border-b border-slate-100 last:border-0">
-                    <td className="px-3 py-2.5">{r.name}</td>
-                    <td className="px-3 py-2.5">{r.kind}</td>
-                    <td className="px-3 py-2.5">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${r.status === "Ativo" ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{r.status}</span>
+                  <tr key={r.id}>
+                    <td>{r.name}</td>
+                    <td>{r.kind}</td>
+                    <td>
+                      <span className={`pill ${r.status === "Ativo" ? "pill-success" : "pill-neutral"}`}>{r.status}</span>
                     </td>
-                    <td className="px-3 py-2.5">{brl(Number(r.value ?? 0))}</td>
+                    <td>{brl(Number(r.value ?? 0))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -137,7 +137,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
           </div>
           <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2">
             <span>{filtered.length} {filtered.length === 1 ? "convênio" : "convênios"} · 10 por página</span>
-            <span className="font-bold text-slate-900">Total {brl(total)}</span>
+            <span className="font-semibold text-slate-900">Total {brl(total)}</span>
             <Pagination page={page} totalPages={Math.max(1, Math.ceil(filtered.length / perPage))} onPage={setPage} />
           </div>
         </>

@@ -9,6 +9,7 @@ import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import Drawer from "@/components/Drawer";
+import { STATUS_STYLE } from "@/lib/statusStyles";
 
 type Prof = { id: string; name: string; cro: string | null; chair: string | null; specialty: string | null };
 type Appt = {
@@ -20,23 +21,6 @@ type Appt = {
 const DAY_START = 8 * 60;
 const DAY_END = 20 * 60;
 
-/** Paleta profissional por status: fundo suave + borda lateral forte. */
-const STATUS_STYLE: Record<string, { bg: string; border: string; pill: string; label: string }> = {
-  Agendado: { bg: "#EFF6FF", border: "#2563EB", pill: "bg-blue-100 text-blue-700", label: "Agendado" },
-  Confirmado: { bg: "#ECFDF5", border: "#059669", pill: "bg-emerald-100 text-emerald-700", label: "Confirmado" },
-  Atendido: { bg: "#F0F9FF", border: "#0284C7", pill: "bg-sky-100 text-sky-700", label: "Atendido" },
-  Chegou: { bg: "#FFFBEB", border: "#D97706", pill: "bg-amber-100 text-amber-700", label: "Chegou" },
-  Falta: { bg: "#FEF2F2", border: "#DC2626", pill: "bg-red-100 text-red-700", label: "Faltou" },
-  Faltou: { bg: "#FEF2F2", border: "#DC2626", pill: "bg-red-100 text-red-700", label: "Faltou" },
-  Remarcado: { bg: "#F1F5F9", border: "#64748B", pill: "bg-slate-200 text-slate-700", label: "Remarcado" },
-  "Atendido/Não Confirmado": { bg: "#F0F9FF", border: "#7DD3FC", pill: "bg-sky-50 text-sky-600", label: "Atendido/Não Confirmado" },
-  Bloqueio: { bg: "#F8FAFC", border: "#334155", pill: "bg-slate-700 text-white", label: "Bloqueio" },
-  "Em Atendimento": { bg: "#F5F3FF", border: "#7C3AED", pill: "bg-violet-100 text-violet-700", label: "Em Atendimento" },
-  Retorno: { bg: "#F0FDF9", border: "#0D9488", pill: "bg-teal-100 text-teal-700", label: "Retorno" },
-  Avaliação: { bg: "#FFF7ED", border: "#EA580C", pill: "bg-orange-100 text-orange-700", label: "Avaliação" },
-  "Manutenção Ortodôntica": { bg: "#FDF2F8", border: "#DB2777", pill: "bg-pink-100 text-pink-700", label: "Manutenção Ortodôntica" },
-  "Sala de Espera": { bg: "#FEFCE8", border: "#CA8A04", pill: "bg-yellow-100 text-yellow-700", label: "Sala de Espera" },
-};
 const PROCEDURES = ["Avaliação Clínica", "Limpeza e Profilaxia", "Restauração", "Manutenção Ortodôntica", "Implante Dentário", "Prótese Total", "Radiografia Panorâmica"];
 // Os 12 status da agenda, como no sistema de referência.
 const STATUSES = ["Agendado", "Confirmado", "Sala de Espera", "Em Atendimento", "Atendido", "Atendido/Não Confirmado", "Falta", "Remarcado", "Retorno", "Avaliação", "Manutenção Ortodôntica", "Bloqueio"];
@@ -211,8 +195,8 @@ export default function AgendaClient({ professionals, appointments, clients, spe
             <div className="text-slate-900 font-semibold truncate" style={{ fontSize: 15 }}>{p.name}</div>
             <div className="text-slate-500 text-xs truncate">{p.chair ?? "Consultório"} · CRO {p.cro ?? "—"}</div>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 bg-blue-50 rounded-full px-2.5 py-1 shrink-0">
-            <CalendarDays size={13} aria-hidden="true" /> {list.length}
+          <span className="pill pill-info shrink-0">
+            <CalendarDays size={14} aria-hidden="true" /> {list.length}
           </span>
         </header>
         <div className="relative overflow-y-auto" style={{ height: 620 }}>
@@ -225,14 +209,14 @@ export default function AgendaClient({ professionals, appointments, clients, spe
                 <div key={h} className="absolute left-0 right-0 border-t border-slate-100" style={{ top: pos(h * 60), height: pos((h + 1) * 60) - pos(h * 60) }}>
                   <div className="w-[64px] shrink-0 pl-3 pt-1.5 text-slate-400 text-xs font-medium">
                     {String(h).padStart(2, "0")}:00
-                    {faltas > 0 && <span className="mt-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center font-bold" title={`${faltas} falta(s)`}>{faltas}</span>}
+                    {faltas > 0 && <span className="mt-1 w-4 h-4 rounded-full bg-red-500 text-white text-micro flex items-center justify-center font-bold" title={`${faltas} falta(s)`}>{faltas}</span>}
                   </div>
                 </div>
               );
             })}
             {ranges.map((r, i) => (
               <button key={`e-${i}`} onClick={() => openCreate(p.id, toTime(r.start))} title={`Horário livre às ${toTime(r.start)} — clicar para agendar`}
-                className="absolute left-[64px] right-2 rounded-xl border border-dashed border-slate-200 hover:border-blue-300 hover:bg-blue-50/70 text-left px-3 flex items-center gap-1.5 text-slate-400 hover:text-blue-600 transition-colors"
+                className="absolute left-[64px] right-2 rounded-control border border-dashed border-slate-200 hover:border-blue-300 hover:bg-blue-50/70 text-left px-3 flex items-center gap-1.5 text-slate-400 hover:text-blue-600 transition-colors"
                 style={{ top: pos(r.start) + 2, height: Math.max(pos(r.end) - pos(r.start) - 4, 26) }}>
                 <Plus size={14} aria-hidden="true" />
                 <span className="text-xs">Livre · {toTime(r.start)}</span>
@@ -244,11 +228,11 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               const phone = a.client?.phone?.replace(/\D/g, "") ?? "";
               return (
                 <button key={a.id} onClick={() => setSelected(a)} title={`${a.client?.name ?? "Cliente"} — ${a.time}`}
-                  className="absolute left-[64px] right-2 rounded-xl px-3 py-2 text-left overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-px transition-all border border-black/5"
+                  className="absolute left-[64px] right-2 rounded-control px-3 py-2 text-left overflow-hidden shadow-card hover:shadow-lift hover:-translate-y-px transition-all border border-black/5"
                   style={{ top: pos(s) + 1, height: Math.max(pos(e) - pos(s) - 2, 44), background: st.bg, borderLeft: `4px solid ${st.border}` }}>
                   <span className="flex items-center gap-2">
-                    <span className="text-slate-900 font-semibold truncate text-[13px]">{a.time} · {a.client?.name ?? "Cliente"}</span>
-                    <span className={`ml-auto shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${st.pill}`}>{st.label}</span>
+                    <span className="text-slate-900 font-semibold truncate text-small">{a.time} · {a.client?.name ?? "Cliente"}</span>
+                    <span className={`pill !text-micro !px-2 !py-0 ml-auto shrink-0 ${st.pill}`}>{st.label}</span>
                   </span>
                   <span className="block text-slate-600 truncate text-xs mt-0.5">{a.procedureName ?? "Clínica Geral"}{phone ? ` · ${phone}` : ""}</span>
                 </button>
@@ -268,33 +252,33 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     <div>
       <SectionHeader title="Agenda" icon={<ModuleIcon slug="agenda" size={20} />} subtitle={`${fmtDateLong(date)} · ${dayTotal} atendimento${dayTotal === 1 ? "" : "s"} · ${dayDone} concluído${dayDone === 1 ? "" : "s"}${dayMissing > 0 ? ` · ${dayMissing} falta${dayMissing === 1 ? "" : "s"}` : ""}`} />
 
-      {error && !slot && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
-      {notice && <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-3 py-2 mb-3">{notice}</p>}
+      {error && !slot && <p role="alert" className="alert alert-error mb-3">{error}</p>}
+      {notice && <p role="status" className="alert alert-success mb-3">{notice}</p>}
 
       {/* Barra do dia */}
       <div className="card px-3 sm:px-4 py-3 flex items-center gap-2 flex-wrap">
         <div className="flex items-center gap-1">
-          <button className="btn-icon" onClick={() => setDate(shiftDay(date, -1))} aria-label="Dia anterior" title="Dia anterior"><ChevronLeft size={19} /></button>
-          <button className={`h-9 px-3.5 rounded-full text-[13px] font-semibold transition-colors ${isToday ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`} onClick={() => setDate(todayIso())}>Hoje</button>
-          <button className="btn-icon" onClick={() => setDate(shiftDay(date, 1))} aria-label="Próximo dia" title="Próximo dia"><ChevronRight size={19} /></button>
+          <button className="btn-icon" onClick={() => setDate(shiftDay(date, -1))} aria-label="Dia anterior" title="Dia anterior"><ChevronLeft size={20} /></button>
+          <button className={`h-10 px-4 rounded-full text-small font-semibold transition-colors ${isToday ? "bg-blue-600 text-white shadow-brand" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`} onClick={() => setDate(todayIso())}>Hoje</button>
+          <button className="btn-icon" onClick={() => setDate(shiftDay(date, 1))} aria-label="Próximo dia" title="Próximo dia"><ChevronRight size={20} /></button>
         </div>
-        <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Escolher data" className="input-box !w-auto h-9 !py-0 text-sm font-medium" />
+        <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Escolher data" className="input-box !w-auto !min-h-10 h-10 !py-0 text-sm font-medium" />
         <span className="text-sm font-semibold text-slate-800 hidden sm:block">{fmtDateLong(date)}</span>
         <span className="flex-1" />
-        <button className="btn-ghost !py-2 inline-flex items-center gap-1.5 text-[13px]" onClick={() => setShowLegend((v) => !v)} aria-expanded={showLegend}>
+        <button className="btn-ghost !min-h-10 text-small" onClick={() => setShowLegend((v) => !v)} aria-expanded={showLegend}>
           <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" aria-hidden="true" /> Legenda
         </button>
-        <button className="btn-ghost !py-2 inline-flex items-center gap-1.5 text-[13px]" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+        <button className="btn-ghost !min-h-10 text-small" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
           <SlidersHorizontal size={15} aria-hidden="true" /> Filtros
         </button>
-        <button className="btn-icon border border-slate-200 bg-white" onClick={() => router.refresh()} aria-label="Atualizar agenda" title="Atualizar"><RefreshCw size={16} /></button>
+        <button className="btn-icon btn-icon-box" onClick={() => router.refresh()} aria-label="Atualizar agenda" title="Atualizar"><RefreshCw size={16} /></button>
       </div>
 
       {showLegend && (
         <div className="card mt-3 px-4 py-3 flex flex-wrap gap-x-4 gap-y-2 animate-fade-in">
           {Object.entries(STATUS_STYLE).filter(([k]) => k !== "Faltou").map(([k, v]) => (
             <span key={k} className="flex items-center gap-1.5 text-xs text-slate-600">
-              <span className="w-3 h-3 rounded-sm inline-block border border-black/10" style={{ background: v.bg, borderLeft: `3px solid ${v.border}` }} aria-hidden="true" />{v.label}
+              <span className="w-3 h-3 rounded-small inline-block border border-black/10" style={{ background: v.bg, borderLeft: `3px solid ${v.border}` }} aria-hidden="true" />{v.label}
             </span>
           ))}
         </div>
@@ -303,14 +287,14 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       <div className="flex flex-col lg:flex-row gap-4 mt-4 items-start">
         <div className="flex-1 min-w-0">
           {visibleProfs.length === 0 ? (
-            <div className="card p-10 text-center">
+            <div className="card empty-state">
               <p className="text-slate-700 font-medium">Nenhum profissional para os filtros selecionados.</p>
-              <p className="text-sm text-slate-500 mt-1">Ajuste os filtros ao lado ou limpe a especialidade.</p>
+              <p className="mt-1">Ajuste os filtros ao lado ou limpe a especialidade.</p>
             </div>
           ) : dayTotal === 0 ? (
-            <div className="card p-10 text-center mb-4">
+            <div className="card empty-state mb-4">
               <p className="text-slate-700 font-medium">Dia livre — nenhum agendamento em {fmtDateLong(date)}.</p>
-              <p className="text-sm text-slate-500 mt-1">Toque em um horário livre na coluna do profissional para agendar.</p>
+              <p className="mt-1">Toque em um horário livre na coluna do profissional para agendar.</p>
             </div>
           ) : null}
           <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
@@ -319,10 +303,10 @@ export default function AgendaClient({ professionals, appointments, clients, spe
         </div>
 
         {showFilters && (
-          <aside className="w-full lg:w-[290px] shrink-0 card p-4 lg:sticky lg:top-[84px] animate-fade-in">
+          <aside className="w-full lg:w-[290px] shrink-0 card p-5 lg:sticky lg:top-[84px] animate-fade-in">
             <div className="flex items-center justify-between">
-              <h2 className="text-slate-900 font-semibold flex items-center gap-2 text-[15px]"><SlidersHorizontal size={16} aria-hidden="true" /> Filtros</h2>
-              <button onClick={() => setShowFilters(false)} aria-label="Fechar filtros" title="Fechar filtros" className="btn-icon !w-8 !h-8"><X size={17} /></button>
+              <h2 className="card-title flex items-center gap-2"><SlidersHorizontal size={16} aria-hidden="true" /> Filtros</h2>
+              <button onClick={() => setShowFilters(false)} aria-label="Fechar filtros" title="Fechar filtros" className="btn-icon btn-icon-sm"><X size={16} aria-hidden="true" /></button>
             </div>
             <div className="mt-4">
               <div className="text-center font-semibold text-slate-700 text-sm">{calLabel}</div>
@@ -330,7 +314,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
                 {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <span key={i} className="py-1">{d}</span>)}
                 {calDays.map((d, i) => (
                   <button key={i} disabled={d === null} onClick={() => d && setDate(`${date.slice(0, 8)}${String(d).padStart(2, "0")}`)}
-                    className={`h-8 flex items-center justify-center text-[13px] rounded-full transition-colors ${d !== null && date.slice(0, 7) === today.slice(0, 7) && d === Number(today.slice(-2)) ? "bg-blue-600 text-white font-bold" : d === Number(date.slice(-2)) ? "bg-blue-50 text-blue-600 font-semibold" : "text-slate-700 hover:bg-slate-100"}`}>
+                    className={`h-8 flex items-center justify-center text-small rounded-full transition-colors ${d !== null && date.slice(0, 7) === today.slice(0, 7) && d === Number(today.slice(-2)) ? "bg-blue-600 text-white font-bold" : d === Number(date.slice(-2)) ? "bg-blue-50 text-blue-600 font-semibold" : "text-slate-700 hover:bg-slate-100"}`}>
                     {d ?? ""}
                   </button>
                 ))}
@@ -338,28 +322,28 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               <div className="text-right mt-1"><button onClick={() => setDate(todayIso())} className="text-blue-600 text-xs font-semibold">HOJE</button></div>
             </div>
             <div className="space-y-3 mt-4">
-              <label className="block text-sm font-medium text-slate-700">Unidade
+              <label className="field-label">Unidade
                 <input className="input-box mt-1.5" value={unitName} disabled />
               </label>
-              <label className="block text-sm font-medium text-slate-700">Profissional
+              <label className="field-label">Profissional
                 <select className="input-box mt-1.5" value={profFilter} onChange={(e) => setProfFilter(e.target.value)}>
                   <option value="Todos">Todos</option>
                   {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </label>
-              <label className="block text-sm font-medium text-slate-700">Especialidade
+              <label className="field-label">Especialidade
                 <select className="input-box mt-1.5" value={specFilter} onChange={(e) => setSpecFilter(e.target.value)}>
                   <option value="Todas">Todas</option>
                   {specialties.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </label>
-              <label className="block text-sm font-medium text-slate-700">Intervalo da grade
+              <label className="field-label">Intervalo da grade
                 <select className="input-box mt-1.5" value={interval} onChange={(e) => setInterval(Number(e.target.value))}>
                   <option value={15}>15 min</option>
                   <option value={30}>30 min</option>
                 </select>
               </label>
-              <button className="btn-primary w-full inline-flex items-center justify-center gap-1.5" onClick={() => { const p = visibleProfs[0]; if (p) openCreate(p.id, "08:00"); }}>
+              <button className="btn-primary w-full" onClick={() => { const p = visibleProfs[0]; if (p) openCreate(p.id, "08:00"); }}>
                 <CalendarPlus size={16} /> Novo agendamento
               </button>
             </div>
@@ -377,7 +361,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
         >
           <div className="space-y-5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${selStyle.pill}`}>{selStyle.label}</span>
+              <span className={`pill ${selStyle.pill}`}>{selStyle.label}</span>
               <span className="text-sm text-slate-600">{sel.procedureName ?? "Clínica Geral"}</span>
             </div>
             <dl className="space-y-3 text-sm">
@@ -387,16 +371,16 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Agendado em</dt><dd className="font-medium text-slate-900 text-right">{new Date(sel.createdAt).toLocaleDateString("pt-BR")} às {new Date(sel.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · {userName}</dd></div>
             </dl>
             {selPhone && (
-              <a href={`https://wa.me/55${selPhone}`} target="_blank" rel="noreferrer" className="btn-ghost w-full inline-flex items-center justify-center gap-2">
+              <a href={`https://wa.me/55${selPhone}`} target="_blank" rel="noreferrer" className="btn-ghost w-full">
                 <MessageCircle size={16} className="text-emerald-600" aria-hidden="true" /> Conversar no WhatsApp
               </a>
             )}
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">Atualizar status</h3>
+              <h3 className="card-title mb-2">Atualizar status</h3>
               <div className="grid grid-cols-3 gap-2">
-                <button disabled={sel.status === "Chegou" || sel.status === "Atendido" || sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Chegou")} className="btn-ghost inline-flex items-center justify-center gap-1.5 disabled:opacity-40"><ThumbsUp size={15} /> Chegou</button>
-                <button disabled={sel.status === "Atendido" || sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Atendido")} className="btn-ghost inline-flex items-center justify-center gap-1.5 disabled:opacity-40"><DoorOpen size={15} /> Finalizar</button>
-                <button disabled={sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Falta")} className="btn-ghost inline-flex items-center justify-center gap-1.5 disabled:opacity-40"><UserX size={15} /> Faltou</button>
+                <button disabled={sel.status === "Chegou" || sel.status === "Atendido" || sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Chegou")} className="btn-ghost"><ThumbsUp size={15} /> Chegou</button>
+                <button disabled={sel.status === "Atendido" || sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Atendido")} className="btn-ghost"><DoorOpen size={15} /> Finalizar</button>
+                <button disabled={sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Falta")} className="btn-ghost"><UserX size={15} /> Faltou</button>
               </div>
             </div>
             <button className="btn-primary w-full" onClick={() => { setSelected(null); openEdit(sel); }}>Editar agendamento</button>
@@ -412,29 +396,29 @@ export default function AgendaClient({ professionals, appointments, clients, spe
           onClose={() => setSlot(null)}
           footer={
             <div className="flex gap-2">
-              <button onClick={saveSlot} disabled={saving || !formClient} className="btn-primary flex-1 disabled:opacity-60">{saving ? "Salvando..." : "Salvar"}</button>
+              <button onClick={saveSlot} disabled={saving || !formClient} className="btn-primary flex-1">{saving ? "Salvando..." : "Salvar"}</button>
               <button onClick={() => setSlot(null)} className="btn-ghost">Cancelar</button>
             </div>
           }
         >
           <div className="space-y-4">
-            {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{error}</p>}
-            <label className="block text-sm font-medium text-slate-700">Cliente
+            {error && <p role="alert" className="alert alert-error">{error}</p>}
+            <label className="field-label">Cliente
               <select className="input-box mt-1.5" value={formClient} onChange={(e) => setFormClient(e.target.value)}>
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
-            <label className="block text-sm font-medium text-slate-700">Procedimento
+            <label className="field-label">Procedimento
               <select className="input-box mt-1.5" value={formProcedure} onChange={(e) => setFormProcedure(e.target.value)}>
                 {PROCEDURES.map((p) => <option key={p}>{p}</option>)}
               </select>
             </label>
-            <label className="block text-sm font-medium text-slate-700">Status
+            <label className="field-label">Status
               <select className="input-box mt-1.5" value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
                 {STATUSES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </label>
-            <label className="block text-sm font-medium text-slate-700">Observações
+            <label className="field-label">Observações
               <input className="input-box mt-1.5" value={formNotes} onChange={(e) => setFormNotes(e.target.value)} placeholder="Ex.: MAN" />
             </label>
             <p className="text-xs text-slate-500">O agendamento aparece na grade assim que você salva, sem recarregar a página.</p>

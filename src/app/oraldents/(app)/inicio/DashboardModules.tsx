@@ -44,14 +44,14 @@ export default function DashboardModules({ favs, userId }: { favs: string[]; use
             onClick={(e) => { e.stopPropagation(); toggleFav(m.slug); }}
             aria-label={`Favoritar módulo: ${m.name}`}
             title={`Favoritar módulo: ${m.name}`}
-            className={favorites.includes(m.slug) ? "absolute top-1.5 right-2 text-yellow-500 text-lg leading-none transition-transform hover:scale-125" : "absolute top-1.5 right-2 text-slate-300 text-lg leading-none hover:text-yellow-400 transition-transform hover:scale-125"}
+            className={favorites.includes(m.slug) ? "absolute top-1.5 right-2 text-amber-500 text-lg leading-none transition-transform hover:scale-125" : "absolute top-1.5 right-2 text-slate-300 text-lg leading-none hover:text-amber-400 transition-transform hover:scale-125"}
           >
             ★
           </button>
           <span className="icon-tile w-11 h-11" aria-hidden="true"><ModuleIcon slug={m.slug} size={22} /></span>
-          <span className="text-[13px] leading-tight text-slate-800 font-medium">
+          <span className="text-small leading-tight text-slate-800 font-medium">
             {m.name}
-            {m.beta && <sup className="text-blue-600 font-semibold ml-0.5" style={{ fontSize: 9 }}>Beta</sup>}
+            {m.beta && <sup className="text-blue-600 font-semibold ml-0.5 text-micro">Beta</sup>}
           </span>
           {m.newTab && <span className="absolute bottom-1.5 right-2 text-slate-400 text-xs" title="Sistema separado" aria-hidden="true">↗</span>}
         </div>

@@ -69,14 +69,17 @@ export default function DesempenhoPage() {
     <div>
       <SectionHeader title="Desempenho" icon={<ModuleIcon slug="desempenho" size={20} />} />
       <div className="card p-5 sm:p-6">
-        <div className="flex items-center gap-6 flex-wrap border-b pb-3">
-          <button onClick={() => setTab("Geral")} className={`flex items-center gap-1.5 text-base ${tab === "Geral" ? "text-blue-600 font-semibold" : "text-gray-600"}`}>
-            <span aria-hidden="true" className="inline-flex"><Home size={16} /></span> Geral
-          </button>
-          <button onClick={() => setTab("Financeiro")} className={`flex items-center gap-1.5 text-base ${tab === "Financeiro" ? "text-blue-600 font-semibold" : "text-gray-600"}`}>
-            <span aria-hidden="true" className="inline-flex"><Coins size={16} /></span> Financeiro
-          </button>
-          <button onClick={() => setValues(null)} className="text-red-600 font-semibold text-base">Limpar dados</button>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="tab-group" role="tablist" aria-label="Tipo de desempenho">
+            <button onClick={() => setTab("Geral")} role="tab" aria-selected={tab === "Geral"} className={`tab-pill ${tab === "Geral" ? "active" : ""}`}>
+              <Home size={15} aria-hidden="true" /> Geral
+            </button>
+            <button onClick={() => setTab("Financeiro")} role="tab" aria-selected={tab === "Financeiro"} className={`tab-pill ${tab === "Financeiro" ? "active" : ""}`}>
+              <Coins size={15} aria-hidden="true" /> Financeiro
+            </button>
+          </div>
+          <span className="flex-1" />
+          <button onClick={() => setValues(null)} className="btn-ghost !text-red-600 hover:!bg-red-50 hover:!border-red-200">Limpar dados</button>
         </div>
 
         <div className="flex gap-3 flex-wrap items-end mt-4">
@@ -84,17 +87,17 @@ export default function DesempenhoPage() {
           <label className="flex items-center gap-1.5 text-sm pb-2"><input type="checkbox" checked={onlyChecked} onChange={(e) => setOnlyChecked(e.target.checked)} /> Mostrar só indicadores marcados</label>
           <button className="btn-primary" onClick={filtrar} disabled={loading}><span className="inline-flex items-center gap-1.5"><Search size={15} />{loading ? "Calculando..." : "Filtrar"}</span></button>
           <button className="btn-ghost" onClick={() => window.print()}><span className="inline-flex items-center gap-1.5"><Printer size={15} />Imprimir</span></button>
-          <span className="text-sm ml-2">Legenda: <span className="inline-block px-2 py-0.5 rounded text-xs" style={{ background: "#DBEAFE" }}>Calculado agora</span></span>
+          <span className="text-sm text-slate-500">Legenda: <span className="pill pill-info">Calculado agora</span></span>
         </div>
 
-        {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mt-4">{error}</p>}
+        {error && <p role="alert" className="alert alert-error mt-4">{error}</p>}
         {!values ? (
-          <p className="text-slate-500 text-center py-16">Selecione o mês e clique em Filtrar para calcular os indicadores{tab === "Financeiro" ? " financeiros" : ""}.</p>
+          <p className="empty-state">Selecione o mês e clique em Filtrar para calcular os indicadores{tab === "Financeiro" ? " financeiros" : ""}.</p>
         ) : (
-          <div className="overflow-x-auto mt-6 rounded-2xl border border-slate-200/80">
-            <table className="w-full text-sm min-w-[720px]">
+          <div className="table-wrap mt-6 ">
+            <table className="data-table min-w-[720px]">
               <thead>
-                <tr className="table-head">
+                <tr>
                   <th className="w-10"></th>
                   <th>Indicador</th>
                   {colChecked.has(CURRENT_PERIOD) && <th>{CURRENT_PERIOD}</th>}
@@ -108,16 +111,16 @@ export default function DesempenhoPage() {
                   return (
                     <>
                       <tr key={sec} className="bg-blue-50/70">
-                        <td colSpan={7} className="px-3 py-2 font-semibold text-blue-700">{sec}</td>
+                        <td colSpan={7} className="!py-2 font-semibold !text-blue-700">{sec}</td>
                       </tr>
                       {visible.map((k) => {
                         const key = `${sec}|${k}`;
                         return (
-                          <tr key={key} className="table-row border-b border-slate-100 last:border-0">
-                            <td className="px-3 py-2"><input type="checkbox" checked={checked.has(key)} onChange={() => toggle(key)} aria-label={`Marcar indicador ${k}`} /></td>
-                            <td className="px-3 py-2">{k}</td>
-                            {colChecked.has(CURRENT_PERIOD) && <td className="px-3 py-2 text-center">{cell(sec, k, CURRENT_PERIOD)}</td>}
-                            {UNIT_COLS.filter((u) => colChecked.has(u)).map((u) => <td key={u} className="px-3 py-2 text-center">{cell(sec, k, u)}</td>)}
+                          <tr key={key}>
+                            <td><input type="checkbox" checked={checked.has(key)} onChange={() => toggle(key)} aria-label={`Marcar indicador ${k}`} /></td>
+                            <td>{k}</td>
+                            {colChecked.has(CURRENT_PERIOD) && <td className="text-center">{cell(sec, k, CURRENT_PERIOD)}</td>}
+                            {UNIT_COLS.filter((u) => colChecked.has(u)).map((u) => <td key={u} className="text-center">{cell(sec, k, u)}</td>)}
                           </tr>
                         );
                       })}
