@@ -8,10 +8,14 @@ import Drawer from "./Drawer";
 import Pagination from "./Pagination";
 import ConfirmDialog from "./ConfirmDialog";
 export type Col = { key: string; label: string };
-export default function CrudTable({ model, columns, createLabel, fields = [], title, onCreate, onEditRow, refreshKey, kindFilter }: {
+export default function CrudTable({ model, columns, createLabel, fields = [], title, onCreate, onEditRow, refreshKey, kindFilter, scopeFilter }: {
   model: string; columns: Col[]; createLabel: string; fields?: { key: string; label: string; type?: string }[]; title?: string;
   /** Filtro exato por tipo (ex.: "Atestado" lista só atestados). */
   kindFilter?: string;
+  /** Bloco de origem: lista só os registros deste bloco e grava o bloco ao
+   *  criar/editar, para blocos que compartilham a tabela não vazarem um
+   *  para o outro. */
+  scopeFilter?: string;
   /** Quando informado, o botão criar chama isto (ex.: formulário completo) em vez do formulário simples. */
   onCreate?: () => void;
   /** Quando informado, o lápis (e o clique na linha) chama isto com a linha. */
@@ -39,7 +43,8 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     setLoading(true);
     try {
       const kind = kindFilter ? `&kind=${encodeURIComponent(kindFilter)}` : "";
-      const r = await fetch(`/api/crud/${model}?q=${encodeURIComponent(q)}&page=${page}${kind}`);
+      const scope = scopeFilter ? `&scope=${encodeURIComponent(scopeFilter)}` : "";
+      const r = await fetch(`/api/crud/${model}?q=${encodeURIComponent(q)}&page=${page}${kind}${scope}`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         // Erro de carga não é lista vazia: avisa e oferece tentar de novo.
@@ -56,12 +61,12 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     }
     setLoading(false);
   }
-  useEffect(() => { load(); }, [q, page, refreshKey, kindFilter]);
+  useEffect(() => { load(); }, [q, page, refreshKey, kindFilter, scopeFilter]);
   useEffect(() => {
     const onUnit = () => { setPage(1); load(); };
     window.addEventListener("oral:unit-changed", onUnit);
     return () => window.removeEventListener("oral:unit-changed", onUnit);
-  }, [q, kindFilter]);
+  }, [q, kindFilter, scopeFilter]);
   const totalPages = total != null ? Math.max(1, Math.ceil(total / 10)) : (rows.length < 10 ? page : page + 1);
   useEffect(() => { if (total != null && page > totalPages) setPage(totalPages); }, [total]);
   async function save(e: React.FormEvent) {
@@ -71,6 +76,8 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     for (const f of fields) { const v = form[f.key] ?? ""; body[f.key] = f.type === "number" ? (v.trim() === "" ? null : Number(v)) : v; }
     // Bloco filtrado por tipo grava o tipo junto: o registro não some da lista.
     if (kindFilter) body.kind = kindFilter;
+    // Bloco separado grava a origem junto: o registro fica só neste bloco.
+    if (scopeFilter) body.sourceBlock = scopeFilter;
     try {
       const r = await fetch(`/api/crud/${model}${editing ? `?id=${editing}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!r.ok) {

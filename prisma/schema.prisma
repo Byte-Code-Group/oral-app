@@ -290,10 +290,15 @@ model FinancialTransaction {
   paidDate DateTime?
   status String @default("Pendente")
   payerPayee String?
+  // Bloco do Financeiro onde o lançamento foi criado (separação de blocos
+  // que compartilham a tabela). Nulo = registro anterior à separação.
+  sourceBlock String?
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([unitId, sourceBlock])
 }
 model Installment {
   id String @id @default(cuid())
@@ -305,9 +310,14 @@ model Installment {
   clientName String?
   supplierName String?
   kind String @default("Receber")
+  // Bloco do Financeiro onde a parcela foi criada (separação de blocos
+  // que compartilham a tabela). Nulo = registro anterior à separação.
+  sourceBlock String?
   unitId String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([unitId, sourceBlock])
 }
 model Supplier {
   id String @id @default(cuid())

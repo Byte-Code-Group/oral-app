@@ -18,20 +18,20 @@ const INST_FIELDS = [{ key: "description", label: "Descrição" }, { key: "total
 const ACC_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }];
 const ACC_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "description", label: "Descrição" }];
 
-const MODEL_BY_BLOCK: Record<string, { model: string; cols: typeof TX_COLS; fields: typeof TX_FIELDS; label: string }> = {
+const MODEL_BY_BLOCK: Record<string, { model: string; cols: typeof TX_COLS; fields: typeof TX_FIELDS; label: string; scope?: string }> = {
   "Conta Corrente Clinica": { model: "financialAccounts", cols: ACC_COLS, fields: ACC_FIELDS, label: "Nova Conta" },
-  "Conta Corrente Crédito Cliente": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela" },
-  "Conta Corrente Cliente": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela" },
-  "Conta Corrente Prestador": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela" },
-  "Pagamento Premiação": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento" },
-  "Cobranças Recorrência": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança" },
-  "Vendas Pag Todos": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento" },
-  "Cartão Fidelidade": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento" },
-  "Cobranças": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança" },
-  "Mensalidade Contrato Oralvidas": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela" },
-  "Cobranças Dentalvidas": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança" },
-  "Cobranças Dentalvidas Pacientes Não Cobrados": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança" },
-  "Recebimento Mensalidade Dentalvidas": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Recebimento" },
+  "Conta Corrente Crédito Cliente": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela", scope: "conta-corrente-credito-cliente" },
+  "Conta Corrente Cliente": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela", scope: "conta-corrente-cliente" },
+  "Conta Corrente Prestador": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela", scope: "conta-corrente-prestador" },
+  "Pagamento Premiação": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento", scope: "pagamento-premiacao" },
+  "Cobranças Recorrência": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança", scope: "cobrancas-recorrencia" },
+  "Vendas Pag Todos": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento", scope: "vendas-pag-todos" },
+  "Cartão Fidelidade": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento", scope: "cartao-fidelidade" },
+  "Cobranças": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança", scope: "cobrancas" },
+  "Mensalidade Contrato Oralvidas": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela", scope: "mensalidade-contrato-oralvidas" },
+  "Cobranças Dentalvidas": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança", scope: "cobrancas-dentalvidas" },
+  "Cobranças Dentalvidas Pacientes Não Cobrados": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança", scope: "cobrancas-dentalvidas-nao-cobrados" },
+  "Recebimento Mensalidade Dentalvidas": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Recebimento", scope: "recebimento-mensalidade-dentalvidas" },
 };
 
 function FinanceiroPage() {
@@ -54,7 +54,7 @@ function FinanceiroPage() {
       <SectionHeader title="Financeiro" icon={<ModuleIcon slug="financeiro" size={20} />} />
       {active && cfg ? (
         <InlineBlock title={active} onBack={() => setActive(null)}>
-          <CrudTable model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} />
+          <CrudTable key={active} model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} scopeFilter={cfg.scope} />
         </InlineBlock>
       ) : (
         <>

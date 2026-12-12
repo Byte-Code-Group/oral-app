@@ -10,7 +10,7 @@ import BlockHub from "@/components/BlockHub";
 import InlineBlock from "@/components/InlineBlock";
 import CrudTable from "@/components/CrudTable";
 
-type Cfg = { model: string; cols: { key: string; label: string }[]; fields: { key: string; label: string; type?: string }[]; label: string };
+type Cfg = { model: string; cols: { key: string; label: string }[]; fields: { key: string; label: string; type?: string }[]; label: string; scope?: string };
 const NAME_COLS = [{ key: "name", label: "Nome" }];
 const NAME_FIELDS = [{ key: "name", label: "Nome" }];
 
@@ -23,7 +23,7 @@ const MODEL_BY_BLOCK: Record<string, Cfg> = {
   "Permissões": { model: "users", cols: [{ key: "username", label: "Usuário" }, { key: "displayName", label: "Nome" }], fields: [{ key: "username", label: "Usuário" }, { key: "displayName", label: "Nome" }, { key: "password", label: "Senha", type: "password" }], label: "Novo Usuário" },
   "Gastos Protéticos": { model: "procedures", cols: [{ key: "name", label: "Nome" }, { key: "category", label: "Categoria" }, { key: "price", label: "Preço" }], fields: [{ key: "name", label: "Nome" }, { key: "category", label: "Categoria" }, { key: "price", label: "Preço", type: "number" }], label: "Novo" },
   "Assinatura Responsável Unidade": { model: "digitalSignatures", cols: [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }], fields: [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }], label: "Novo" },
-  "Painel Comissões": { model: "financialTransactions", cols: [{ key: "description", label: "Descrição" }, { key: "amount", label: "Valor" }, { key: "status", label: "Status" }], fields: [{ key: "description", label: "Descrição" }, { key: "amount", label: "Valor", type: "number" }, { key: "status", label: "Status" }], label: "Novo" },
+  "Painel Comissões": { model: "financialTransactions", cols: [{ key: "description", label: "Descrição" }, { key: "amount", label: "Valor" }, { key: "status", label: "Status" }], fields: [{ key: "description", label: "Descrição" }, { key: "amount", label: "Valor", type: "number" }, { key: "status", label: "Status" }], label: "Novo", scope: "painel-comissoes" },
   "Questionários": { model: "evaluations", cols: [{ key: "name", label: "Nome" }, { key: "type", label: "Tipo" }], fields: [{ key: "name", label: "Nome" }, { key: "type", label: "Tipo" }], label: "Novo" },
   "Assinatura Responsável Técnico": { model: "digitalSignatures", cols: [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }], fields: [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }], label: "Novo" },
   "Cadeiras": { model: "chairs", cols: NAME_COLS, fields: NAME_FIELDS, label: "Nova Cadeira" },
@@ -83,7 +83,7 @@ function ConfigPage() {
       {block && cfg ? (
         <div className="mt-6">
           <InlineBlock title={block} onBack={() => setBlock(null)}>
-            <CrudTable model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} />
+            <CrudTable key={block} model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} scopeFilter={cfg.scope} />
           </InlineBlock>
         </div>
       ) : (

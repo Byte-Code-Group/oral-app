@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUnitId, getCurrentUser, isAdmin } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { apiError } from "@/lib/apiError";
+import { SOURCE_BLOCKS, isScopedModel, isValidSourceBlock } from "@/lib/sourceBlocks";
 // Whitelist: model slug -> prisma delegate name + searchable fields
 const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: boolean }> = {
   clients: { delegate: "client", search: ["name", "cpfCnpj", "email", "phone"], unitScoped: true },
@@ -73,6 +74,18 @@ function clean(body: Record<string, unknown>, allowNull = false): Record<string,
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
+/**
+ * Bloco de origem (separação do Financeiro): só os modelos com a coluna
+ * aceitam `sourceBlock`, e só com um bloco conhecido daquela tabela —
+ * valor inventado esconderia o registro de todas as telas.
+ */
+function sourceBlockError(model: string, body: Record<string, unknown>): string | null {
+  if (!("sourceBlock" in body)) return null;
+  if (!isScopedModel(model)) return "Bloco de origem inválido para este registro.";
+  if (body.sourceBlock === null) return null;
+  if (!isValidSourceBlock(model, body.sourceBlock)) return "Bloco de origem inválido para este registro.";
+  return null;
+}
 /** Usuários e unidades: só administrador grava (e lista usuários). */
 const ADMIN_MODELS = new Set(["users", "units"]);
 export async function GET(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
@@ -85,6 +98,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   if (model === "users" && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para listar usuários." }, { status: 403 });
   const q = req.nextUrl.searchParams.get("q") || "";
   const kind = req.nextUrl.searchParams.get("kind") || "";
+  const scope = req.nextUrl.searchParams.get("scope") || "";
+  // `scope` só vale para modelos com a coluna sourceBlock e bloco conhecido;
+  // qualquer outra coisa é erro explícito, não lista sem filtro disfarçada.
+  if (scope && !isValidSourceBlock(model, scope)) {
+    return NextResponse.json({ error: "Bloco inválido para esta lista." }, { status: 400 });
+  }
   const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1") || 1);
   const take = Math.min(500, Math.max(1, Number(req.nextUrl.searchParams.get("take") || "10") || 10));
   try {
@@ -94,6 +113,16 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
     if (q) where.OR = cfg.search.map((f) => ({ [f]: { contains: q, mode: "insensitive" } }));
     // Filtro exato por tipo (ex.: kind=Atestado na lista de atestados).
     if (kind && ["documents", "agreements", "financialAccounts"].includes(model)) where.kind = kind;
+    // Separação de blocos: cada bloco lista só os seus registros. No bloco
+    // principal entram também os antigos (sourceBlock nulo, de antes da
+    // separação), para nenhum registro sumir da tela.
+    if (scope && isScopedModel(model)) {
+      where.AND = [
+        scope === SOURCE_BLOCKS[model].principal
+          ? { OR: [{ sourceBlock: scope }, { sourceBlock: null }] }
+          : { sourceBlock: scope },
+      ];
+    }
     const [rows, total] = await Promise.all([
       d.findMany({ where, take, skip: (page - 1) * take, orderBy: { createdAt: "desc" } }),
       d.count({ where }),
@@ -112,6 +141,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ model: str
   const raw = await req.json().catch(() => null);
   if (!isPlainObject(raw)) return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
   const body = clean(raw);
+  const sbError = sourceBlockError(model, body);
+  if (sbError) return NextResponse.json({ error: sbError }, { status: 400 });
   try {
     if (cfg.unitScoped) {
       // Unidade explícita e existente é respeitada (ex.: filial da captação);
@@ -140,6 +171,8 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
   if (!isPlainObject(raw)) return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
   const body = clean(raw, true);
   delete body.unitId;
+  const sbError = sourceBlockError(model, body);
+  if (sbError) return NextResponse.json({ error: sbError }, { status: 400 });
   try {
     if (cfg.unitScoped) {
       const existing = await d.findUnique({ where: { id } });
@@ -147,6 +180,15 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
       const unitId = await getCurrentUnitId();
       if (existing.unitId && unitId && existing.unitId !== unitId) {
         return NextResponse.json({ error: "Este registro pertence a outra unidade." }, { status: 403 });
+      }
+      if (isScopedModel(model) && "sourceBlock" in body) {
+        // O bloco de origem não muda na edição: registro de um bloco não
+        // migra para outro. Registro antigo (nulo) editado no bloco
+        // principal adota aquele bloco; limpar a origem não é permitido.
+        if (existing.sourceBlock && body.sourceBlock !== existing.sourceBlock) {
+          return NextResponse.json({ error: "Este registro pertence a outro bloco." }, { status: 403 });
+        }
+        if (!existing.sourceBlock && body.sourceBlock === null) delete body.sourceBlock;
       }
     }
     await prepareUserPassword(model, body);
