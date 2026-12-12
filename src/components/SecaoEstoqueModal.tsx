@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Check, Filter, Pencil, Trash2, Plus, X } from "lucide-react";
+import { Check, ChevronDown, Filter, Pencil, Trash2, Plus, X } from "lucide-react";
 import Drawer from "./Drawer";
 import ConfirmDialog from "./ConfirmDialog";
 import Pagination from "./Pagination";
@@ -59,8 +59,6 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
   );
   const perPage = 10;
   const pageRows = filtered.slice((page - 1) * perPage, page * perPage);
-  const from = filtered.length === 0 ? 0 : (page - 1) * perPage + 1;
-  const to = Math.min(filtered.length, page * perPage);
 
   function flash(msg: string) {
     setNotice(msg);
@@ -117,59 +115,59 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
   return (
     <div className="card p-5 sm:p-6 animate-fade-up">
       <div className="flex items-start justify-between gap-3 mb-5 flex-wrap">
-        <h2 className="text-lg text-slate-900 font-semibold">Seção de estoque</h2>
+        <h2 className="section-title">Seção de estoque</h2>
         <div className="flex gap-2">
-          <button onClick={() => { setError(null); setForm({ code: "", name: "" }); }} className="btn-primary inline-flex items-center gap-1.5">
+          <button onClick={() => { setError(null); setForm({ code: "", name: "" }); }} className="btn-primary">
             <Plus size={16} />Nova seção
           </button>
-          <button onClick={onClose} aria-label="Voltar aos blocos" title="Voltar" className="btn-icon border border-slate-200 bg-white shrink-0"><X size={18} /></button>
+          <button onClick={onClose} aria-label="Voltar aos blocos" title="Voltar" className="btn-icon btn-icon-box shrink-0"><X size={18} aria-hidden="true" /></button>
         </div>
       </div>
-      {error && !form && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
-      {notice && <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-3 py-2 mb-3">{notice}</p>}
+      {error && !form && <p role="alert" className="alert alert-error mb-3">{error}</p>}
+      {notice && <p role="status" className="alert alert-success mb-3">{notice}</p>}
       <div>
-        <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-4">
+        <div className="filter-panel">
           <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-2 w-full text-left" aria-expanded={showFilters}>
             <span className="text-blue-600 inline-flex" aria-hidden="true"><Filter size={18} /></span>
             <span className="text-slate-700 text-sm">Utilize o filtro para melhorar a sua pesquisa.</span>
-            <span className="ml-auto text-slate-500" aria-hidden="true">{showFilters ? "⌃" : "⌄"}</span>
+            <ChevronDown size={18} className={`ml-auto text-slate-500 transition-transform duration-300 ${showFilters ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
           {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-4 items-end">
-              <label className="block text-sm">Cód<input className="input-box mt-1 w-full" value={fCode} onChange={(e) => { setFCode(e.target.value); setPage(1); }} /></label>
-              <label className="block text-sm">Unidade<input className="input-box mt-1 w-full" value={fUnit} onChange={(e) => { setFUnit(e.target.value); setPage(1); }} /></label>
-              <label className="block text-sm">Nome da seção<input className="input-box mt-1 w-full" value={fName} onChange={(e) => { setFName(e.target.value); setPage(1); }} /></label>
-              <button onClick={limpar} className="btn-ghost text-sm inline-flex items-center justify-center gap-1.5 w-full"><X size={15} />Limpar filtro</button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-3 items-end">
+              <label className="field-label">Cód<input className="input-box mt-1.5" value={fCode} onChange={(e) => { setFCode(e.target.value); setPage(1); }} /></label>
+              <label className="field-label">Unidade<input className="input-box mt-1.5" value={fUnit} onChange={(e) => { setFUnit(e.target.value); setPage(1); }} /></label>
+              <label className="field-label">Nome da seção<input className="input-box mt-1.5" value={fName} onChange={(e) => { setFName(e.target.value); setPage(1); }} /></label>
+              <button onClick={limpar} className="btn-ghost w-full"><X size={15} />Limpar filtro</button>
             </div>
           )}
         </div>
 
         {loading ? (
-          <div className="space-y-2 py-4" aria-label="Carregando">
-            {[0, 1, 2].map((i) => <div key={i} className="h-11 rounded-xl bg-slate-100 animate-pulse" />)}
+          <div className="skeleton" aria-label="Carregando">
+            {[0, 1, 2].map((i) => <div key={i} className="skeleton-row" />)}
           </div>
         ) : loadError ? (
           <div className="py-8 text-center">
             <p role="alert" className="text-red-700 text-sm">{loadError}</p>
-            <button className="btn-ghost text-sm mt-3" onClick={load}>Tentar novamente</button>
+            <button className="btn-ghost mt-3" onClick={load}>Tentar novamente</button>
           </div>
         ) : (
-          <div className="overflow-x-auto mt-4 rounded-2xl border border-slate-200/80">
-            <table className="w-full text-sm min-w-[560px]">
-              <thead className="table-head"><tr><th>Cód</th><th>Unidade</th><th>Nome da seção</th><th>Produtos na unidade</th><th>Ações</th></tr></thead>
+          <div className="table-wrap mt-4 ">
+            <table className="data-table min-w-[560px]">
+              <thead><tr><th>Cód</th><th>Unidade</th><th>Nome da seção</th><th>Produtos na unidade</th><th>Ações</th></tr></thead>
               <tbody>
                 {pageRows.length === 0 ? (
-                  <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-500">Nenhuma seção encontrada.</td></tr>
+                  <tr><td colSpan={5} className="empty-cell">Nenhuma seção encontrada.</td></tr>
                 ) : pageRows.map((r) => (
-                  <tr key={r.id} className="table-row border-b border-slate-100 last:border-0">
-                    <td className="px-3 py-2.5">{r.code}</td>
-                    <td className="px-3 py-2.5">{unitName(r.unitId)}</td>
-                    <td className="px-3 py-2.5">{r.name}</td>
-                    <td className="px-3 py-2.5">{products.filter((p) => p.unitId === r.unitId).length}</td>
-                    <td className="px-3 py-2.5">
+                  <tr key={r.id}>
+                    <td>{r.code}</td>
+                    <td>{unitName(r.unitId)}</td>
+                    <td>{r.name}</td>
+                    <td>{products.filter((p) => p.unitId === r.unitId).length}</td>
+                    <td>
                       <span className="flex gap-1">
-                        <button onClick={() => { setError(null); setForm({ id: r.id, code: r.code, name: r.name }); }} title="Editar" aria-label={`Editar seção ${r.name}`} className="btn-icon !w-8 !h-8"><Pencil size={15} /></button>
-                        <button onClick={() => setConfirmDelete(r)} title="Excluir" aria-label={`Excluir seção ${r.name}`} className="btn-icon btn-icon-danger !w-8 !h-8"><Trash2 size={15} /></button>
+                        <button onClick={() => { setError(null); setForm({ id: r.id, code: r.code, name: r.name }); }} title="Editar" aria-label={`Editar seção ${r.name}`} className="btn-icon btn-icon-sm"><Pencil size={15} /></button>
+                        <button onClick={() => setConfirmDelete(r)} title="Excluir" aria-label={`Excluir seção ${r.name}`} className="btn-icon btn-icon-danger btn-icon-sm"><Trash2 size={15} /></button>
                       </span>
                     </td>
                   </tr>
@@ -181,7 +179,6 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
 
         <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2">
           <span>{filtered.length} {filtered.length === 1 ? "item" : "itens"} · 10 por página</span>
-          <span>Itens {from}-{to} de {filtered.length}</span>
           <Pagination page={page} totalPages={Math.max(1, Math.ceil(filtered.length / perPage))} onPage={setPage} />
         </div>
       </div>
@@ -193,7 +190,7 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
           onClose={() => setForm(null)}
           footer={
             <div className="flex gap-2">
-              <button type="submit" form="secao-form" disabled={saving} className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 disabled:opacity-60">
+              <button type="submit" form="secao-form" disabled={saving} className="btn-primary flex-1">
                 <Check size={16} />{saving ? "Salvando..." : "Salvar"}
               </button>
               <button type="button" className="btn-ghost" onClick={() => setForm(null)}>Cancelar</button>
@@ -201,11 +198,11 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
           }
         >
           <form id="secao-form" onSubmit={save} className="space-y-4">
-            {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{error}</p>}
-            <label className="block text-sm font-medium text-slate-700">Código<span className="text-red-600"> *</span>
+            {error && <p role="alert" className="alert alert-error">{error}</p>}
+            <label className="field-label">Código<span className="text-red-600"> *</span>
               <input className="input-box mt-1.5" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} required />
             </label>
-            <label className="block text-sm font-medium text-slate-700">Nome da seção<span className="text-red-600"> *</span>
+            <label className="field-label">Nome da seção<span className="text-red-600"> *</span>
               <input className="input-box mt-1.5" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             </label>
           </form>

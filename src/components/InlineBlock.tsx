@@ -13,10 +13,10 @@ export default function InlineBlock({ title, onBack, children, action }: {
     <div className="card p-5 sm:p-6 animate-fade-up">
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
-          <button className="btn-icon border border-slate-200 bg-white shrink-0" onClick={onBack} aria-label="Voltar aos blocos" title="Voltar">
-            <ArrowLeft size={17} />
+          <button className="btn-icon btn-icon-box shrink-0" onClick={onBack} aria-label="Voltar aos blocos" title="Voltar">
+            <ArrowLeft size={18} />
           </button>
-          <h2 className="text-lg text-slate-900 font-semibold truncate">{title}</h2>
+          <h2 className="section-title truncate">{title}</h2>
         </div>
         {action}
       </div>

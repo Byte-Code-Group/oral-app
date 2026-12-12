@@ -19,7 +19,7 @@ export default function AppShell({ children, userName, units, currentUnitId, fav
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F3F6FB]">
+    <div className="flex min-h-screen bg-bgsoft">
       <AppNav favSlugs={favSlugs} collapsed={collapsed} mobileOpen={mobileOpen} onNavigate={() => setMobileOpen(false)} />
       {mobileOpen && <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-30 lg:hidden animate-fade-in" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
       <div className="flex-1 min-w-0 flex flex-col">

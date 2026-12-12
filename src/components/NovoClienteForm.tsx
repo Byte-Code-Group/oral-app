@@ -9,14 +9,14 @@ export type ClientRow = Record<string, unknown>;
 
 type Form = Record<string, string | boolean>;
 
-const INPUT = "w-full h-[55px] px-3 border border-gray-300 rounded-md bg-white outline-none focus:border-blue-600 text-gray-800";
-const SELECT = INPUT + " appearance-none";
+const INPUT = "input-float";
+const SELECT = "input-float";
 const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
 function Field({ label, required, children, wide }: { label: string; required?: boolean; children: React.ReactNode; wide?: boolean }) {
   return (
     <label className={`relative block ${wide ? "md:col-span-2" : ""}`}>
-      <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs text-slate-900 z-10">
+      <span className="absolute -top-2.5 left-3 bg-white px-1 text-xs font-medium text-slate-500 z-10">
         {label}{required && <span className="text-red-600"> *</span>}
       </span>
       {children}
@@ -26,21 +26,18 @@ function Field({ label, required, children, wide }: { label: string; required?: 
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="bg-blue-50 rounded-md px-3 h-[55px] flex items-center justify-between gap-3">
+    <div className="bg-blue-50 rounded-control px-3 h-[52px] flex items-center justify-between gap-3">
       <span className="text-sm text-slate-900">{label}</span>
       <span className="flex items-center gap-2">
-        <span className="text-sm text-gray-600">{value ? "Sim" : "Não"}</span>
-        <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)}
-          className="w-12 h-6 rounded-full relative transition-colors" style={{ background: value ? "#2563EB" : "#9A9B9E" }}>
-          <span className="absolute top-0.5 w-5 h-5 bg-white rounded-full transition-all" style={{ left: value ? 26 : 2 }} />
-        </button>
+        <span className="text-sm text-slate-600">{value ? "Sim" : "Não"}</span>
+        <button type="button" role="switch" aria-checked={value} aria-label={label} onClick={() => onChange(!value)} className="switch" />
       </span>
     </div>
   );
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-slate-900 font-semibold mt-8 mb-4" style={{ fontSize: 18 }}>{children}</h3>;
+  return <h3 className="section-title mt-8 mb-4">{children}</h3>;
 }
 
 export default function NovoClienteForm({ initial, userName, onClose, onSaved }: {
@@ -214,7 +211,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
         ))}
       </div>
 
-          {error && <p className="mt-4 text-red-600 text-sm bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>}
+          {error && <p role="alert" className="alert alert-error mt-4">{error}</p>}
 
           {tab === 0 && (<div>
             <SectionTitle>Identificação</SectionTitle>
@@ -307,7 +304,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Preencher Endereço">
                 <div className="flex gap-2">
                   <input className={INPUT} value={String(form.cep)} onChange={(e) => set("cep", e.target.value)} placeholder="CEP" />
-                  <button type="button" disabled={cepLoading} className="shrink-0 text-sm text-blue-600 underline self-center disabled:opacity-50" onClick={buscarCep}>{cepLoading ? "Buscando..." : "Buscar CEP"}</button>
+                  <button type="button" disabled={cepLoading} className="shrink-0 text-sm font-medium text-blue-600 hover:underline self-center" onClick={buscarCep}>{cepLoading ? "Buscando..." : "Buscar CEP"}</button>
                 </div>
                 {cepMsg && <p role="status" className="text-xs text-slate-500 mt-1.5">{cepMsg}</p>}
               </Field>
@@ -324,8 +321,8 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Complemento"><input className={INPUT} value={String(form.complement)} onChange={(e) => set("complement", e.target.value)} /></Field>
             </div>
             <div className="flex items-center justify-center gap-4 mt-10">
-              <button onClick={next} className="rounded-full text-white font-semibold flex items-center justify-center gap-2" style={{ background: "#2563EB", width: 140, height: 45 }}>Avançar <ArrowRight size={16} aria-hidden="true" /></button>
-              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
+              <button onClick={next} className="btn-primary min-w-[140px]">Avançar <ArrowRight size={16} aria-hidden="true" /></button>
+              <button onClick={onClose} className="btn-soft min-w-[140px]"><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
             </div>
           </div>)}
 
@@ -357,9 +354,9 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <p className="text-sm text-slate-500">Cadastro novo, ainda não salvo. Registrado por {userName} ao salvar.</p>
             )}
             <div className="flex items-center justify-center gap-4 mt-10 flex-wrap">
-              <button onClick={() => setTab(0)} className="rounded-full text-white font-semibold hover:brightness-110" style={{ background: "#2563EB", width: 140, height: 45 }}>Voltar</button>
-              <button onClick={next} className="rounded-full text-white font-semibold flex items-center justify-center gap-2" style={{ background: "#2563EB", width: 140, height: 45 }}>Avançar <ArrowRight size={16} aria-hidden="true" /></button>
-              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
+              <button onClick={() => setTab(0)} className="btn-ghost min-w-[140px]">Voltar</button>
+              <button onClick={next} className="btn-primary min-w-[140px]">Avançar <ArrowRight size={16} aria-hidden="true" /></button>
+              <button onClick={onClose} className="btn-soft min-w-[140px]"><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
             </div>
           </div>)}
 
@@ -403,10 +400,10 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <p className="text-sm text-slate-500">Cadastro novo, ainda não salvo. Registrado por {userName} ao salvar.</p>
             )}
             <div className="flex items-center justify-center gap-4 mt-10 flex-wrap">
-              <button onClick={() => setTab(1)} className="rounded-full text-white font-semibold hover:brightness-110" style={{ background: "#2563EB", width: 140, height: 45 }}>Voltar</button>
-              <button onClick={save} disabled={saving} className="rounded-full text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-70" style={{ background: "#2563EB", width: 140, height: 45 }}><Check size={16} aria-hidden="true" /> {saving ? "Salvando..." : "Cadastrar"}</button>
-              {editing && <button onClick={() => setConfirmDelete(true)} className="rounded-full text-white font-semibold inline-flex items-center justify-center gap-2" style={{ background: "#dc2626", width: 140, height: 45 }}><Trash2 size={16} aria-hidden="true" />Excluir</button>}
-              <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
+              <button onClick={() => setTab(1)} className="btn-ghost min-w-[140px]">Voltar</button>
+              <button onClick={save} disabled={saving} className="btn-primary min-w-[140px]"><Check size={16} aria-hidden="true" /> {saving ? "Salvando..." : "Cadastrar"}</button>
+              {editing && <button onClick={() => setConfirmDelete(true)} className="btn-danger min-w-[140px]"><Trash2 size={16} aria-hidden="true" />Excluir</button>}
+              <button onClick={onClose} className="btn-soft min-w-[140px]"><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
             </div>
           </div>)}
       {confirmDelete && (

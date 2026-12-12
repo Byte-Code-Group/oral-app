@@ -37,7 +37,7 @@ export default function ClientesHub({ userName }: { userName: string }) {
   return (
     <div>
       <SectionHeader title="Clientes" icon={<ModuleIcon slug="clientes" size={20} />} subtitle="Busque, cadastre, edite ou exclua um cliente." />
-      {notice && <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-3 py-2 mb-3">{notice}</p>}
+      {notice && <p role="status" className="alert alert-success mb-3">{notice}</p>}
       <div className="card p-5 sm:p-6 animate-fade-up">
         <CrudTable
           model="clients"

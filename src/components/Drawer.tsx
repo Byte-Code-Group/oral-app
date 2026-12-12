@@ -32,8 +32,8 @@ export default function Drawer({ title, subtitle, onClose, children, footer, wid
       <aside className={`absolute right-0 top-0 bottom-0 w-full ${width} bg-white shadow-pop flex flex-col animate-slide-in-right`}>
         <header className="flex items-start justify-between gap-4 px-5 sm:px-6 pt-5 pb-4 border-b border-slate-100 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-slate-900 font-semibold leading-tight truncate" style={{ fontSize: 19 }}>{title}</h2>
-            {subtitle && <p className="text-[13px] text-slate-500 mt-0.5 truncate">{subtitle}</p>}
+            <h2 className="section-title truncate">{title}</h2>
+            {subtitle && <p className="text-small text-slate-500 mt-0.5 truncate">{subtitle}</p>}
           </div>
           <button onClick={onClose} aria-label="Fechar" title="Fechar" className="btn-icon shrink-0">
             <X size={20} />

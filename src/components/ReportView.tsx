@@ -126,59 +126,59 @@ export default function ReportView({ block, model }: { block: string; model: str
     <div>
       <div className="flex flex-col lg:flex-row gap-5 items-start">
         {/* painel de filtros */}
-        <div className="w-full lg:w-[270px] shrink-0 card p-4 space-y-3">
+        <div className="w-full lg:w-[270px] shrink-0 card p-5 space-y-4">
           <div className="grid grid-cols-2 gap-2">
-            <label className="block text-sm font-medium text-slate-700">De <input type="date" className="input-box mt-1 w-full" value={de} onChange={(e) => setDe(e.target.value)} /></label>
-            <label className="block text-sm font-medium text-slate-700">Até <input type="date" className="input-box mt-1 w-full" value={ate} onChange={(e) => setAte(e.target.value)} /></label>
+            <label className="field-label">De <input type="date" className="input-box mt-1.5" value={de} onChange={(e) => setDe(e.target.value)} /></label>
+            <label className="field-label">Até <input type="date" className="input-box mt-1.5" value={ate} onChange={(e) => setAte(e.target.value)} /></label>
           </div>
-          <label className="block text-sm font-medium text-slate-700">Buscar
-            <input className="input-box mt-1 w-full" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Texto em qualquer coluna..." />
+          <label className="field-label">Buscar
+            <input className="input-box mt-1.5" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Texto em qualquer coluna..." />
           </label>
-          <button onClick={gerar} disabled={loading} className="btn-primary w-full inline-flex items-center justify-center gap-2 disabled:opacity-60">
+          <button onClick={gerar} disabled={loading} className="btn-primary w-full">
             <RefreshCw size={16} aria-hidden="true" />{loading ? "Gerando..." : "Gerar"}
           </button>
-          {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{error}</p>}
+          {error && <p role="alert" className="alert alert-error">{error}</p>}
         </div>
 
         {/* checklist de colunas */}
         <div className="flex-1 min-w-0 w-full">
-          <h3 className="font-semibold text-slate-900 mb-2">Colunas do relatório</h3>
-          <div className="border border-slate-200/80 rounded-2xl overflow-hidden max-h-[420px] overflow-y-auto bg-white">
+          <h3 className="card-title mb-2">Colunas do relatório</h3>
+          <div className="border border-slate-200/80 rounded-card overflow-hidden max-h-[420px] overflow-y-auto bg-white">
             {columns.map((c, i) => (
-              <label key={c.key} className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${i % 2 === 1 ? "bg-blue-50/60" : "bg-white"}`}>
+              <label key={c.key} className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${i % 2 === 1 ? "bg-slate-50/60" : "bg-white"}`}>
                 <input type="checkbox" checked={checked.includes(c.key)} onChange={() => toggleCol(c.key)} />
                 {c.label}
               </label>
             ))}
           </div>
-          {!done && <p className="text-slate-500 mt-4">Ajuste os filtros e clique em Gerar para montar o relatório.</p>}
+          {!done && <p className="empty-state">Ajuste os filtros e clique em Gerar para montar o relatório.</p>}
         </div>
       </div>
 
       {done && (
         <div className="mt-8">
-          <div className="card text-center py-4 px-3">
-            <span className="font-bold text-slate-900" style={{ fontSize: 22 }}>RELATÓRIO {block.toUpperCase()}</span>
+          <div className="card text-center py-5 px-3">
+            <span className="page-title uppercase tracking-wide">Relatório {block}</span>
           </div>
-          <div className="card p-4 mt-3">
-            <strong className="text-slate-900">Filtros aplicados</strong>
+          <div className="card p-5 mt-3">
+            <strong className="card-title">Filtros aplicados</strong>
             <p className="text-sm text-slate-600 mt-1">{filtrosAplicados}</p>
           </div>
           <div className="flex justify-end items-center gap-3 mt-3 text-sm flex-wrap text-slate-500">
             <span>Gerado em {nowStr}</span>
-            <button onClick={() => window.print()} className="btn-ghost inline-flex items-center gap-1.5"><Printer size={15} />Imprimir</button>
-            <button onClick={downloadXls} className="btn-ghost inline-flex items-center gap-1.5"><FileDown size={15} />Download XLS</button>
+            <button onClick={() => window.print()} className="btn-ghost"><Printer size={15} />Imprimir</button>
+            <button onClick={downloadXls} className="btn-ghost"><FileDown size={15} />Download XLS</button>
           </div>
           {rows.length === 0 ? (
-            <p className="text-slate-500 text-center py-8">Nenhum registro encontrado para os filtros aplicados.</p>
+            <p className="empty-state">Nenhum registro encontrado para os filtros aplicados.</p>
           ) : (
-            <div className="overflow-x-auto mt-4 rounded-2xl border border-slate-200/80 bg-white">
-              <table className="w-full text-sm min-w-[560px]">
-                <thead className="table-head"><tr>{shownCols.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
+            <div className="table-wrap mt-4 ">
+              <table className="data-table min-w-[560px]">
+                <thead><tr>{shownCols.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className={`table-row border-b border-slate-100 last:border-0 ${i % 2 === 1 ? "bg-slate-50/60" : ""}`}>
-                      {shownCols.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt(r[c.key], c.key, c.label)}</td>)}
+                    <tr key={i} className={i % 2 === 1 ? "bg-slate-50/60" : undefined}>
+                      {shownCols.map((c) => <td key={c.key}>{fmt(r[c.key], c.key, c.label)}</td>)}
                     </tr>
                   ))}
                 </tbody>

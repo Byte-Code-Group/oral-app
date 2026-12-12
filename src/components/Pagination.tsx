@@ -21,7 +21,7 @@ export default function Pagination({ page, totalPages, onPage }: {
   return (
     <div className="flex items-center gap-1.5" aria-label="Paginação">
       {page > 1 && (
-        <button className="btn-icon border border-slate-200 bg-white" onClick={() => onPage(page - 1)} aria-label="Página anterior" title="Anterior">
+        <button className="btn-icon btn-icon-box" onClick={() => onPage(page - 1)} aria-label="Página anterior" title="Anterior">
           <ChevronLeft size={16} />
         </button>
       )}
@@ -34,14 +34,14 @@ export default function Pagination({ page, totalPages, onPage }: {
             onClick={() => onPage(p)}
             aria-label={`Página ${p}`}
             aria-current={p === page ? "page" : undefined}
-            className={`min-w-9 h-9 px-2.5 rounded-full text-sm font-semibold transition-colors ${p === page ? "bg-blue-600 text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700"}`}
+            className={`min-w-9 h-9 px-2.5 rounded-full text-sm font-semibold transition-colors ${p === page ? "bg-blue-600 text-white shadow-brand" : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700"}`}
           >
             {p}
           </button>
         ),
       )}
       {page < totalPages && (
-        <button className="btn-icon border border-slate-200 bg-white" onClick={() => onPage(page + 1)} aria-label="Próxima página" title="Próxima">
+        <button className="btn-icon btn-icon-box" onClick={() => onPage(page + 1)} aria-label="Próxima página" title="Próxima">
           <ChevronRight size={16} />
         </button>
       )}

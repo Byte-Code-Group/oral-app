@@ -127,10 +127,10 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
   }
   return (
     <div>
-      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">{title ? <h2 className="text-lg text-slate-900 font-semibold">{title}</h2> : <span /> }<button className="btn-primary inline-flex items-center gap-1.5" onClick={() => { if (onCreate) { onCreate(); return; } setError(null); setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
+      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">{title ? <h2 className="section-title">{title}</h2> : <span /> }<button className="btn-primary" onClick={() => { if (onCreate) { onCreate(); return; } setError(null); setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
       <FilterBar onSearch={(v) => { setQ(v); setPage(1); }} />
-      {error && !showForm && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
-      {notice && <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-3 py-2 mb-3">{notice}</p>}
+      {error && !showForm && <p role="alert" className="alert alert-error mb-3">{error}</p>}
+      {notice && <p role="status" className="alert alert-success mb-3">{notice}</p>}
       {showForm && (
         <Drawer
           title={editing && title ? `Editar — ${title}` : createLabel}
@@ -138,17 +138,17 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
           onClose={() => setShowForm(false)}
           footer={
             <div className="flex gap-2">
-              <button type="submit" form="crud-form" disabled={saving} className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 disabled:opacity-60"><Check size={16} />{saving ? "Salvando..." : "Salvar"}</button>
+              <button type="submit" form="crud-form" disabled={saving} className="btn-primary flex-1"><Check size={16} />{saving ? "Salvando..." : "Salvar"}</button>
               <button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button>
             </div>
           }
         >
           <form id="crud-form" onSubmit={save} className="space-y-4">
-            {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{error}</p>}
+            {error && <p role="alert" className="alert alert-error">{error}</p>}
             {fields.map((f) => {
               const req = ["name", "title", "description", "documentTitle", "username", "displayName", "productName", "number", "clientName", "code", "date", "time"].includes(f.key) || (f.key === "password" && !editing);
               return (
-              <label key={f.key} className="block text-sm font-medium text-slate-700">{f.label}{req && <span className="text-red-600"> *</span>}
+              <label key={f.key} className="field-label">{f.label}{req && <span className="text-red-600"> *</span>}
                 <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "password" ? "password" : "text"} step={f.type === "number" ? "any" : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={req} autoComplete={f.type === "password" ? "new-password" : undefined} placeholder={f.key === "password" && editing ? "Deixe em branco para manter" : undefined} />
               </label>
               );
@@ -157,21 +157,21 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
         </Drawer>
       )}
       {loading ? (
-        <div className="space-y-2 py-2" aria-label="Carregando">
-          {[0, 1, 2].map((i) => <div key={i} className="h-11 rounded-xl bg-slate-100 animate-pulse" />)}
+        <div className="skeleton" aria-label="Carregando">
+          {[0, 1, 2].map((i) => <div key={i} className="skeleton-row" />)}
         </div>
       ) : loadError ? (
-        <div className="py-8 text-center">
-          <p role="alert" className="text-red-700 text-sm">{loadError}</p>
-          <button className="btn-ghost text-sm mt-3" onClick={load}>Tentar novamente</button>
+        <div className="empty-state">
+          <p role="alert" className="text-red-700">{loadError}</p>
+          <button className="btn-ghost mt-3" onClick={load}>Tentar novamente</button>
         </div>
-      ) : rows.length === 0 ? <p className="text-slate-500 py-6 text-center">Nenhum registro encontrado.</p> : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200/80"><table className="w-full text-sm min-w-[560px]"><thead className="table-head"><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
-        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={`table-row border-b border-slate-100 last:border-0 ${onEditRow ? "cursor-pointer" : ""}`}>{columns.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td className="px-3 py-2" onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon !w-8 !h-8" onClick={() => { if (onEditRow) { onEditRow(r); return; } setError(null); setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
+      ) : rows.length === 0 ? <p className="empty-state">Nenhum registro encontrado.</p> : (
+        <div className="table-wrap"><table className="data-table min-w-[560px]"><thead><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
+        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={onEditRow ? "cursor-pointer" : undefined}>{columns.map((c) => <td key={c.key}>{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-sm" onClick={() => { if (onEditRow) { onEditRow(r); return; } setError(null); setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
                   const f = fields.find((x) => x.key === k);
                   if (f?.type === "date" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return [k, v.slice(0, 10)];
                   return [k, typeof v === "string" ? v : v == null ? "" : String(v)];
-                }))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger !w-8 !h-8" onClick={() => setConfirmDelete(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
+                }))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger btn-icon-sm" onClick={() => setConfirmDelete(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
       )}
       {confirmDelete && (
         <ConfirmDialog

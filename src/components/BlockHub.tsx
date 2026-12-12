@@ -18,7 +18,7 @@ export default function BlockHub({ blocks, onSelect }: { blocks: (string | HubBl
           <button
             key={key}
             onClick={() => onSelect(name)}
-            className="card card-hover group relative flex flex-col items-start gap-3 p-4 text-left min-h-[132px]"
+            className="card card-hover group relative flex flex-col items-start gap-3 p-5 text-left min-h-[132px]"
           >
             <span className="flex w-full items-start justify-between">
               <span className="icon-tile w-11 h-11 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">
@@ -26,7 +26,7 @@ export default function BlockHub({ blocks, onSelect }: { blocks: (string | HubBl
               </span>
               <ArrowUpRight size={16} className="text-blue-600 opacity-0 -translate-x-1 translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-hover:translate-y-0" aria-hidden="true" />
             </span>
-            <span className="text-slate-800 text-[14px] leading-snug font-medium">{name}</span>
+            <span className="text-slate-800 text-sm leading-snug font-medium">{name}</span>
           </button>
         );
       })}
