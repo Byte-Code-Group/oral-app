@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { brl, fmtDate } from "@/lib/utils";
 import { Eye, RefreshCw } from "lucide-react";
 import Pagination from "@/components/Pagination";
+import { daysAgoISO, todayISO } from "@/lib/utils";
 
 type Invoice = {
   id: string; number: string; clientName: string; total: number; status: string;
@@ -43,15 +44,15 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
   const filtered = useMemo(() => {
     let rows = invoices;
     if (parceiro !== "Todos") rows = rows.filter((i) => (i.billing ?? "") === parceiro);
-    if (periodo === "Últimos 30 dias") rows = rows.filter((i) => i.createdAt >= "2025-11-07");
+    if (periodo === "Últimos 30 dias") rows = rows.filter((i) => i.createdAt.slice(0, 10) >= daysAgoISO(30));
     return rows;
   }, [invoices, periodo, parceiro, segmento]);
 
   const kpis = useMemo(() => {
     const ativos = filtered.filter((i) => i.status !== "Cancelado");
-    const emitidos = ativos.filter((i) => i.createdAt >= "2025-11-07");
+    const emitidos = ativos.filter((i) => i.createdAt.slice(0, 10) >= daysAgoISO(30));
     const recebidos = filtered.filter((i) => i.status === "Pago");
-    const vencidos = filtered.filter((i) => i.status !== "Pago" && i.status !== "Cancelado" && i.dueDate && i.dueDate < "2026-12-07");
+    const vencidos = filtered.filter((i) => i.status !== "Pago" && i.status !== "Cancelado" && i.dueDate && i.dueDate.slice(0, 10) < todayISO());
     const aguardando = filtered.filter((i) => i.status === "Pendente" || i.status === "Aguardando pagamento");
     const sum = (rs: Invoice[]) => rs.reduce((s, r) => s + r.total, 0);
     return [

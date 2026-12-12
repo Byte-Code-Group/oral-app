@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { brl } from "@/lib/utils";
+import { apiError } from "@/lib/apiError";
 
 const UNIT_NAMES = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
 
@@ -105,6 +106,6 @@ export async function GET() {
 
     return NextResponse.json({ values });
   } catch (e) {
-    return NextResponse.json({ values: {}, error: String(e) }, { status: 500 });
+    return apiError(e, "desempenho");
   }
 }

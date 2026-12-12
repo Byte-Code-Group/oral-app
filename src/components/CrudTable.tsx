@@ -27,16 +27,32 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  function flash(msg: string) {
+    setNotice(msg);
+    window.setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500);
+  }
   async function load() {
     setLoading(true);
     try {
       const kind = kindFilter ? `&kind=${encodeURIComponent(kindFilter)}` : "";
       const r = await fetch(`/api/crud/${model}?q=${encodeURIComponent(q)}&page=${page}${kind}`);
-      const j = await r.json();
-      setRows(j.rows || []);
-      setTotal(typeof j.total === "number" ? j.total : null);
-    } catch { setRows([]); }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        // Erro de carga não é lista vazia: avisa e oferece tentar de novo.
+        setLoadError(j.error || "Não foi possível carregar os registros.");
+        setRows([]); setTotal(null);
+      } else {
+        setLoadError(null);
+        setRows(j.rows || []);
+        setTotal(typeof j.total === "number" ? j.total : null);
+      }
+    } catch {
+      setLoadError("Falha de conexão ao carregar os registros.");
+      setRows([]); setTotal(null);
+    }
     setLoading(false);
   }
   useEffect(() => { load(); }, [q, page, refreshKey, kindFilter]);
@@ -52,10 +68,7 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
       if (!r.ok) {
         // Não fecha o painel fingindo que salvou: mostra o erro e mantém os dados.
         const j = await r.json().catch(() => ({}));
-        const raw = String(j.error ?? "");
-        setError(/unique/i.test(raw)
-          ? "Já existe um registro com esse valor (ex.: usuário repetido). Altere e tente de novo."
-          : "Não foi possível salvar. Confira os campos obrigatórios (*) e tente novamente.");
+        setError(j.error || "Não foi possível salvar. Confira os campos obrigatórios (*) e tente novamente.");
         setSaving(false);
         return;
       }
@@ -65,15 +78,22 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
       return;
     }
     setSaving(false);
-    setShowForm(false); setEditing(null); setForm({}); load();
+    setShowForm(false); setEditing(null); setForm({});
+    flash(editing ? "Registro atualizado." : "Registro criado.");
+    load();
   }
   async function remove(id: string) {
     if (!confirm("Excluir este registro?")) return;
     setError(null);
     try {
       const r = await fetch(`/api/crud/${model}?id=${id}`, { method: "DELETE" });
-      if (!r.ok) { setError("Não foi possível excluir este registro."); return; }
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        setError(j.error || "Não foi possível excluir este registro.");
+        return;
+      }
     } catch { setError("Falha de conexão ao excluir. Tente novamente."); return; }
+    flash("Registro excluído.");
     load();
   }
   function fmt(v: unknown, key?: string, label?: string): string {
@@ -84,6 +104,7 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
       <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">{title ? <h2 className="text-lg text-slate-900 font-semibold">{title}</h2> : <span /> }<button className="btn-primary inline-flex items-center gap-1.5" onClick={() => { if (onCreate) { onCreate(); return; } setError(null); setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
       <FilterBar onSearch={(v) => { setQ(v); setPage(1); }} />
       {error && !showForm && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
+      {notice && <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-3 py-2 mb-3">{notice}</p>}
       {showForm && (
         <Drawer
           title={editing && title ? `Editar — ${title}` : createLabel}
@@ -113,7 +134,12 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
         <div className="space-y-2 py-2" aria-label="Carregando">
           {[0, 1, 2].map((i) => <div key={i} className="h-11 rounded-xl bg-slate-100 animate-pulse" />)}
         </div>
-      ) : rows.length === 0 ? <p className="text-slate-500 py-6 text-center">Nenhum item encontrado</p> : (
+      ) : loadError ? (
+        <div className="py-8 text-center">
+          <p role="alert" className="text-red-700 text-sm">{loadError}</p>
+          <button className="btn-ghost text-sm mt-3" onClick={load}>Tentar novamente</button>
+        </div>
+      ) : rows.length === 0 ? <p className="text-slate-500 py-6 text-center">Nenhum registro encontrado.</p> : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200/80"><table className="w-full text-sm min-w-[560px]"><thead className="table-head"><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
         <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={`table-row border-b border-slate-100 last:border-0 ${onEditRow ? "cursor-pointer" : ""}`}>{columns.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td className="px-3 py-2" onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon !w-8 !h-8" onClick={() => { if (onEditRow) { onEditRow(r); return; } setError(null); setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
                   const f = fields.find((x) => x.key === k);

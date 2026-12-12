@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
+import { currentMonthName, currentYear } from "@/lib/utils";
 export default function BiLogin() {
   const [u, setU] = useState(""); const [p, setP] = useState(""); const [unit, setUnit] = useState("");
   const [err, setErr] = useState(""); const router = useRouter();
@@ -19,7 +20,7 @@ export default function BiLogin() {
     <form onSubmit={submit} className="mt-4">{err && <p className="text-red-600 text-sm mb-2">{err}</p>}
       <label className="text-sm block">Usuário<input className="input-box mt-1" value={u} onChange={(e) => setU(e.target.value)} /></label>
       <label className="text-sm block mt-3">Password<input type="password" className="input-box mt-1" value={p} onChange={(e) => setP(e.target.value)} /></label>
-      <div className="flex gap-2 mt-3"><select className="input-box" defaultValue="Dezembro">{["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map((m) => <option key={m}>{m}</option>)}</select><select className="input-box" defaultValue="2026"><option>2026</option><option>2025</option><option>2024</option></select></div>
+      <div className="flex gap-2 mt-3"><select className="input-box" defaultValue={currentMonthName()}>{["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map((m) => <option key={m}>{m}</option>)}</select><select className="input-box" defaultValue={String(currentYear())}>{[currentYear(), currentYear() - 1, currentYear() - 2].map((y) => <option key={y}>{y}</option>)}</select></div>
       <select className="input-box mt-3" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">Selecione a unidade</option><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option><option>Todas Unidades</option></select>
       <button className="btn-primary w-full mt-5" disabled={!ready}>Entrar</button>
     </form></div></div>);

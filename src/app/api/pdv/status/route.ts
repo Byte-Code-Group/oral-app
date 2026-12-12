@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { apiError } from "@/lib/apiError";
 export async function POST(req: NextRequest) {
   if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const body = await req.json().catch(() => ({}));
@@ -11,5 +12,5 @@ export async function POST(req: NextRequest) {
   try {
     const row = await prisma.pdvAttendance.update({ where: { id }, data: { [field]: value } });
     return NextResponse.json({ row });
-  } catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }); }
+  } catch (e) { return apiError(e, "pdv status"); }
 }

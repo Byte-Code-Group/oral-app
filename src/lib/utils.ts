@@ -50,3 +50,31 @@ export function todayBR(): string { return new Date().toLocaleDateString("pt-BR"
 export function slugify(s: string): string {
   return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
+
+/** Períodos relativos a hoje — telas nunca devem ter mês/ano fixos no código. */
+const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+export function currentMonthName(): string { return MONTH_NAMES[new Date().getMonth()]; }
+export function currentYear(): number { return new Date().getFullYear(); }
+/** "12/2026" do mês atual. */
+export function currentPeriodBR(): string {
+  const d = new Date();
+  return `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+}
+function isoLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+export function todayISO(): string { return isoLocal(new Date()); }
+export function daysAgoISO(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return isoLocal(d);
+}
+export function monthStartISO(monthsAgo = 0): string {
+  const d = new Date();
+  return isoLocal(new Date(d.getFullYear(), d.getMonth() - monthsAgo, 1));
+}
+export function monthEndISO(): string {
+  const d = new Date();
+  return isoLocal(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+}
+export function daysAgoBR(days: number): string { return fmtDate(daysAgoISO(days)); }

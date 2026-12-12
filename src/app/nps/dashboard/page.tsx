@@ -3,6 +3,7 @@ import Link from "next/link";
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
 import { prisma } from "@/lib/prisma";
+import { currentMonthName, currentYear } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export default async function NpsDashboard() {
   await requireAuth("/nps/login");
@@ -10,7 +11,7 @@ export default async function NpsDashboard() {
   let responses: { participantName: string; score: number; comment: string | null; origin: string | null; treatment: string | null }[] = [];
   try { const survey = await prisma.npsSurvey.findFirst({ orderBy: { createdAt: "desc" } }); if (survey) s = survey; responses = await prisma.npsResponse.findMany({ take: 10 }); } catch { /* seed padrão */ }
   const cards = [["Opniões", s.opinions, "/nps/relatorios/notas"], ["Disparos email", s.emailShots, "/nps/relatorios/disparos"], ["Disparos SMS", s.smsShots, "/nps/relatorios/disparos"], ["Disparos Whatsapp", s.whatsappShots, "/nps/relatorios/disparos"], ["Ligações CRC", s.crcCalls, "/nps/callcenter/responder"]];
-  return (<NpsShell title="Dashboard: OralDents - Arcos Dezembro/2026">
+  return (<NpsShell title={`Dashboard: OralDents - Arcos ${currentMonthName()}/${currentYear()}`}>
     <div className="grid md:grid-cols-5 gap-3">{cards.map(([label, v, href]) => (<div key={label as string} className="card p-4"><div className="text-2xl">{v}</div><div className="text-sm text-slate-500">{label}</div><Link href={href as string} className="text-blue-600 text-xs underline">ver detalhes</Link></div>))}</div>
     <div className="grid md:grid-cols-4 gap-3 mt-4">{[["DETRATORES", s.detractors, "19%"], ["NEUTROS", s.neutrals, "14,3%"], ["PROMOTORES", s.promoters, "66,7%"], ["NPS", s.nps, ""]].map(([l, v, p]) => (<div key={l as string} className="card p-4 text-center"><div className="text-sm">{l}</div><div className="text-3xl text-blue-600">{v}</div><div className="text-sm text-slate-500">{p}</div></div>))}</div>
     <div className="grid md:grid-cols-2 gap-3 mt-4">

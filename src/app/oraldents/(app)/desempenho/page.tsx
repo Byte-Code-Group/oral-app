@@ -19,6 +19,9 @@ const SECTIONS: Record<string, string[]> = {
   "Sistema": ["Uso do Sistema", "USO Qualidade", "Uso do Caixa", "% de Cadeados Abertos"],
 };
 const UNIT_COLS = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
+// Período padrão é o mês atual — nunca um mês fixo no código.
+const NOW = new Date();
+const CURRENT_PERIOD = `${String(NOW.getMonth() + 1).padStart(2, "0")}/${NOW.getFullYear()}`;
 
 type KpiValues = Record<string, { total: string | number; units: Record<string, string | number> }>;
 
@@ -26,8 +29,9 @@ export default function DesempenhoPage() {
   const [tab, setTab] = useState("Geral");
   const [values, setValues] = useState<KpiValues | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set(["Cadeira|Cadeiras", "Captação|n. Cadastrados 30D", "Agendas|Agendamentos"]));
-  const [colChecked, setColChecked] = useState<Set<string>>(new Set(["12/2026", ...UNIT_COLS]));
+  const [colChecked, setColChecked] = useState<Set<string>>(new Set([CURRENT_PERIOD, ...UNIT_COLS]));
 
   function toggle(k: string) {
     setChecked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
@@ -37,12 +41,13 @@ export default function DesempenhoPage() {
   }
 
   async function filtrar() {
-    setLoading(true);
+    setLoading(true); setError(null);
     try {
       const r = await fetch("/api/desempenho");
-      const j = await r.json().catch(() => ({ values: {} }));
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setError(j.error || "Não foi possível calcular o desempenho. Tente novamente."); setLoading(false); return; }
       setValues(j.values || {});
-    } catch { setValues({}); }
+    } catch { setError("Falha de conexão ao calcular o desempenho. Tente novamente."); }
     setLoading(false);
   }
 
@@ -50,7 +55,7 @@ export default function DesempenhoPage() {
     if (!values) return "";
     const v = values[`${sec}|${label}`];
     if (!v) return "0";
-    if (col === "12/2026") return String(v.total);
+    if (col === CURRENT_PERIOD) return String(v.total);
     return String(v.units[col] ?? "0");
   };
 
@@ -69,8 +74,8 @@ export default function DesempenhoPage() {
         </div>
 
         <div className="flex gap-3 flex-wrap items-end mt-4">
-          <label className="text-sm">Data Inicial* <input defaultValue="12/2026" className="input-box !w-28" /></label>
-          <label className="text-sm">Data Final* <input defaultValue="12/2026" className="input-box !w-28" /></label>
+          <label className="text-sm">Data Inicial* <input defaultValue={CURRENT_PERIOD} className="input-box !w-28" /></label>
+          <label className="text-sm">Data Final* <input defaultValue={CURRENT_PERIOD} className="input-box !w-28" /></label>
           <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" defaultChecked /> Todas Unidades</label>
           <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" defaultChecked /> Todas Índices</label>
           <button className="btn-primary" onClick={filtrar} disabled={loading}><span className="inline-flex items-center gap-1.5"><Search size={15} />{loading ? "Calculando..." : "Filtrar"}</span></button>
@@ -78,6 +83,7 @@ export default function DesempenhoPage() {
           <span className="text-sm ml-2">Legenda: <span className="inline-block px-2 py-0.5 rounded text-xs" style={{ background: "#DBEAFE" }}>Calculado agora</span></span>
         </div>
 
+        {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mt-4">{error}</p>}
         {tab === "Financeiro" && !values ? (
           <p className="text-slate-500 text-center py-16">Selecione o período e clique em Filtrar para calcular os indicadores financeiros.</p>
         ) : (
@@ -87,7 +93,7 @@ export default function DesempenhoPage() {
                 <tr className="bg-gray-100 text-gray-700" style={{ fontSize: 13 }}>
                   <th className="px-3 py-2 text-left w-10"></th>
                   <th className="px-3 py-2 text-left">Indicador</th>
-                  <th className="px-3 py-2"><label className="flex items-center justify-center gap-1"><input type="checkbox" checked={colChecked.has("12/2026")} onChange={() => toggleCol("12/2026")} /> 12/2026</label></th>
+                  <th className="px-3 py-2"><label className="flex items-center justify-center gap-1"><input type="checkbox" checked={colChecked.has(CURRENT_PERIOD)} onChange={() => toggleCol(CURRENT_PERIOD)} /> {CURRENT_PERIOD}</label></th>
                   {UNIT_COLS.map((u) => (
                     <th key={u} className="px-3 py-2"><label className="flex items-center justify-center gap-1"><input type="checkbox" checked={colChecked.has(u)} onChange={() => toggleCol(u)} /> {u}</label></th>
                   ))}
@@ -105,7 +111,7 @@ export default function DesempenhoPage() {
                         <tr key={key} className="border-b">
                           <td className="px-3 py-2"><input type="checkbox" checked={checked.has(key)} onChange={() => toggle(key)} /></td>
                           <td className="px-3 py-2">{k}</td>
-                          <td className="px-3 py-2 text-center">{cell(sec, k, "12/2026")}</td>
+                          <td className="px-3 py-2 text-center">{cell(sec, k, CURRENT_PERIOD)}</td>
                           {UNIT_COLS.map((u) => <td key={u} className="px-3 py-2 text-center">{cell(sec, k, u)}</td>)}
                         </tr>
                       );

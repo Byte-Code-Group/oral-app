@@ -10,6 +10,7 @@ import BlockHub from "@/components/BlockHub";
 import InlineBlock from "@/components/InlineBlock";
 import { brl } from "@/lib/utils";
 import CrudTable from "@/components/CrudTable";
+import { daysAgoBR, todayBR } from "@/lib/utils";
 
 const AGR_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor" }];
 const AGR_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor", type: "number" }];
@@ -40,13 +41,13 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
         ))}
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 2xl:grid-cols-8 gap-3 mt-4 items-end text-sm">
-        <label className="block font-medium text-slate-700">Início<input defaultValue="08/11/2026" className="input-box mt-1 w-full" /></label>
-        <label className="block font-medium text-slate-700">Fim<input defaultValue="08/12/2026" className="input-box mt-1 w-full" /></label>
+        <label className="block font-medium text-slate-700">Início<input defaultValue={daysAgoBR(30)} className="input-box mt-1 w-full" /></label>
+        <label className="block font-medium text-slate-700">Fim<input defaultValue={todayBR()} className="input-box mt-1 w-full" /></label>
         <label className="block font-medium text-slate-700">Convênio<select className="input-box mt-1 w-full"><option>Todos</option><option>Dentalvidas</option><option>Oralvidas</option></select></label>
         <label className="block font-medium text-slate-700">Tp Tratamento<select className="input-box mt-1 w-full"><option>Todos</option><option>Clínica Geral</option><option>Ortodontia</option></select></label>
         <label className="block font-medium text-slate-700">Filial<select className="input-box mt-1 w-full"><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option></select></label>
         <label className="block font-medium text-slate-700">Paciente<select className="input-box mt-1 w-full"><option>Todos</option></select></label>
-        <label className="block font-medium text-slate-700">Data Ação<input defaultValue="08/12/2026" className="input-box mt-1 w-full" /></label>
+        <label className="block font-medium text-slate-700">Data Ação<input defaultValue={todayBR()} className="input-box mt-1 w-full" /></label>
         <button className="btn-primary text-sm w-full" onClick={filtrar}>Filtrar</button>
       </div>
       <div className="flex gap-6 mt-4 text-sm">

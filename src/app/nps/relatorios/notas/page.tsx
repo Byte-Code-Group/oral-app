@@ -1,14 +1,15 @@
 
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { monthStartISO, monthEndISO } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export default async function Page() { await requireAuth("/nps/login"); return (<NpsShell title="Relatório de Notas">
 <div className="flex justify-end mb-2"><button className="btn-primary">exportar dados</button></div>
 <details className="card p-4" open><summary className="font-semibold cursor-pointer">Selecionar filtros</summary>
 <div className="grid md:grid-cols-3 gap-3 mt-3 text-sm">
 <label>Campanha<select className="input-box"><option>Todas</option><option>Participantes incompletos - Sem justificativa</option><option>Campanha de NPS - Automática</option></select></label>
-<label>Data início<input type="date" defaultValue="2026-12-01" className="input-box" /></label>
-<label>Data fim<input type="date" defaultValue="2026-12-31" className="input-box" /></label>
+<label>Data início<input type="date" defaultValue={monthStartISO()} className="input-box" /></label>
+<label>Data fim<input type="date" defaultValue={monthEndISO()} className="input-box" /></label>
 <label>Nota mínima<input type="number" defaultValue="0" className="input-box" /></label>
 <label>Nota máxima<input type="number" defaultValue="10" className="input-box" /></label>
 <label>Exibir<select className="input-box"><option>Participantes que deram nota</option><option>Participantes que não deram nota</option></select></label>

@@ -1,10 +1,11 @@
 
 import Link from "next/link";
 import { BI_CATEGORIES, BI_SUBGROUPS } from "@/lib/modules";
+import { currentPeriodBR } from "@/lib/utils";
 export default function BiShell({ children, title }: { children: React.ReactNode; title: string }) {
   return (
     <div className="min-h-screen bg-gray-100">
-      <header className="bg-blue-600 text-white px-4 py-3 flex flex-wrap gap-3 items-center justify-between"><span className="font-semibold">Oraldents | B.I</span><span className="text-sm">Todas Unidades - 12/2026</span><span className="text-sm">🧮 Caixa da CLÍNICA · ⚙ Menu Administrativo · 🔔 Você não tem notificações · 👤 Gestao (Bloquear / Sair)</span></header>
+      <header className="bg-blue-600 text-white px-4 py-3 flex flex-wrap gap-3 items-center justify-between"><span className="font-semibold">Oraldents | B.I</span><span className="text-sm">Todas Unidades - {currentPeriodBR()}</span><span className="text-sm">🧮 Caixa da CLÍNICA · ⚙ Menu Administrativo · 🔔 Você não tem notificações · 👤 Gestao (Bloquear / Sair)</span></header>
       <div className="flex">
         <aside className="w-64 bg-gray-800 text-white min-h-screen p-4 shrink-0 text-sm">
           <div className="text-xs uppercase opacity-60">Navegação Principal</div>

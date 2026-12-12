@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUnitId, getCurrentUser } from "@/lib/auth";
 import bcrypt from "bcryptjs";
+import { apiError } from "@/lib/apiError";
 // Whitelist: model slug -> prisma delegate name + searchable fields
 const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: boolean }> = {
   clients: { delegate: "client", search: ["name", "cpfCnpj", "email", "phone"], unitScoped: true },
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
-  if (!found) return NextResponse.json({ rows: [] });
+  if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
   const { cfg, d } = found;
   const q = req.nextUrl.searchParams.get("q") || "";
   const kind = req.nextUrl.searchParams.get("kind") || "";
@@ -88,7 +89,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
       d.count({ where }),
     ]);
     return NextResponse.json({ rows: rows.map((r: Record<string, unknown>) => stripSecrets(r)), total });
-  } catch { return NextResponse.json({ rows: [] }); }
+  } catch (e) { return apiError(e, `crud GET ${model}`); }
 }
 export async function POST(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
   if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
@@ -102,7 +103,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ model: str
     await prepareUserPassword(model, body);
     const row = await d.create({ data: body });
     return NextResponse.json({ row: stripSecrets(row) });
-  } catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }); }
+  } catch (e) { return apiError(e, `crud ${model}`); }
 }
 export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
   if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
@@ -114,7 +115,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
   const body = clean(await req.json().catch(() => ({})));
   delete body.unitId; delete body.id;
   try { await prepareUserPassword(model, body); const row = await d.update({ where: { id }, data: body }); return NextResponse.json({ row: stripSecrets(row) }); }
-  catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }); }
+  catch (e) { return apiError(e, `crud ${model}`); }
 }
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
   if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
@@ -123,5 +124,5 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: s
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
   const id = req.nextUrl.searchParams.get("id") || "";
   try { await found.d.delete({ where: { id } }); return NextResponse.json({ ok: true }); }
-  catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }); }
+  catch (e) { return apiError(e, `crud ${model}`); }
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { fmtCell } from "@/lib/utils";
+import { fmtCell, monthStartISO, monthEndISO } from "@/lib/utils";
 import { Printer, FileDown, RefreshCw } from "lucide-react";
 
 export const REPORT_COLUMNS: Record<string, { key: string; label: string }[]> = {
@@ -39,8 +39,8 @@ function fmt(v: unknown, key?: string, label?: string): string {
 export default function ReportView({ block, model }: { block: string; model: string }) {
   const columns = REPORT_COLUMNS[model] ?? REPORT_COLUMNS.leads;
   const [tipoIndicacao, setTipoIndicacao] = useState("TODOS");
-  const [de, setDe] = useState("2026-12-01");
-  const [ate, setAte] = useState("2026-12-31");
+  const [de, setDe] = useState(monthStartISO());
+  const [ate, setAte] = useState(monthEndISO());
   const [unidade, setUnidade] = useState("Todas Unidades");
   const [prestador, setPrestador] = useState("Todos Prestadores");
   const [prestadorLigou, setPrestadorLigou] = useState("Todos Prestadores");
