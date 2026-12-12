@@ -112,6 +112,11 @@ model Client {
   email String?
   address String?
   city String?
+  cep String?
+  uf String?
+  district String?
+  number String?
+  complement String?
   agreement String?
   origin String?
   notes String?

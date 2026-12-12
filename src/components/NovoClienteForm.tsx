@@ -13,6 +13,31 @@ const INPUT = "input-float";
 const SELECT = "input-float";
 const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
+/**
+ * Endereço legado: antes o formulário gravava "Rua, Número - Bairro" fundido
+ * na coluna address (e reeditar anexava o sufixo de novo, duplicando:
+ * "Rua A, 10 - Centro, 10 - Centro"). Ao abrir a edição de um registro
+ * antigo, separa rua/número/bairro removendo todos os sufixos repetidos do
+ * fim; número e bairro valem os do último sufixo (o mais recente digitado),
+ * para o próximo salvamento gravar limpo em vez de perpetuar a duplicação.
+ * Se o texto não segue o padrão, volta inteiro como rua e número/bairro
+ * ficam para preencher na mão — nada some da tela.
+ */
+function parseLegacyAddress(raw: string): { street: string; number: string; district: string } {
+  let rest = raw.trim();
+  let number = "";
+  let district = "";
+  let found = false;
+  const segment = /,\s*(\d+)\s*(?:-\s*([^,]+?))?\s*$/;
+  let m: RegExpExecArray | null;
+  while ((m = segment.exec(rest)) !== null) {
+    if (!found) { number = m[1]; district = (m[2] ?? "").trim(); found = true; }
+    rest = rest.slice(0, m.index).trim();
+    if (!rest) break;
+  }
+  return { street: rest || raw.trim(), number, district };
+}
+
 function Field({ label, required, children, wide }: { label: string; required?: boolean; children: React.ReactNode; wide?: boolean }) {
   return (
     <label className={`relative block ${wide ? "md:col-span-2" : ""}`}>
@@ -47,6 +72,11 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   onSaved: () => void;
 }) {
   const editing = Boolean(initial?.id);
+  // Registro antigo (sem bairro/número nas colunas novas): separa o endereço
+  // fundido legado para os campos abrirem preenchidos e limpos.
+  const legacy = initial?.address && (!initial?.district || !initial?.number)
+    ? parseLegacyAddress(String(initial.address))
+    : null;
   const nameParts = useMemo(() => {
     const full = String(initial?.name ?? "").trim().split(/\s+/).filter(Boolean);
     return { first: full[0] ?? "", last: full.slice(1).join(" ") };
@@ -70,8 +100,11 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
     countryCode2: String(initial?.countryCode2 ?? "+55 Brasil"), phone2: String(initial?.phone2 ?? ""),
     informEmail: initial?.informEmail !== undefined ? Boolean(initial.informEmail) : true,
     email: String(initial?.email ?? ""),
-    cep: "", uf: "MG", city: String(initial?.city ?? ""), address: String(initial?.address ?? ""),
-    district: String(initial?.guardianDistrict ?? ""), number: "", complement: "",
+    cep: String(initial?.cep ?? ""), uf: String(initial?.uf || "MG"), city: String(initial?.city ?? ""),
+    address: legacy ? legacy.street : String(initial?.address ?? ""),
+    district: String(initial?.district || legacy?.district || ""),
+    number: String(initial?.number || legacy?.number || ""),
+    complement: String(initial?.complement ?? ""),
     maritalStatus: String(initial?.maritalStatus ?? ""), spouseName: String(initial?.spouseName ?? ""),
     spouseCpf: String(initial?.spouseCpf ?? ""), spousePhone: String(initial?.spousePhone ?? ""),
     profession: String(initial?.profession ?? ""), workplace: String(initial?.workplace ?? ""),
@@ -149,7 +182,9 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       referralType: form.referralType, referredBy: form.referredBy, paymentDay: form.paymentDay, worksWith: form.worksWith,
       countryCode1: form.countryCode1, phone: form.phone1, countryCode2: form.countryCode2, phone2: form.phone2,
       informEmail: form.informEmail, email: form.email,
-      address: form.address ? `${form.address}, ${form.number}${form.district ? ` - ${form.district}` : ""}` : undefined,
+      // Endereço em campos separados: address guarda só o logradouro.
+      address: form.address, cep: form.cep, uf: form.uf, district: form.district,
+      number: form.number, complement: form.complement,
       city: form.city, agreement: initial?.agreement ?? undefined, origin: form.referralType,
       maritalStatus: form.maritalStatus, spouseName: form.spouseName, spouseCpf: form.spouseCpf, spousePhone: form.spousePhone,
       profession: form.profession, workplace: form.workplace, workHours: form.workHours,

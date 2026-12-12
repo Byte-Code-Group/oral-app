@@ -370,7 +370,7 @@ async function main() {
     { name: "Patrícia Mendes Exemplo", cpfCnpj: "567.890.123-44", phone: "(37) 99999-0005", email: "patricia.exemplo@email.com", origin: "Normal" },
   ];
   const clientRecs = [];
-  for (const c of clients) clientRecs.push(await prisma.client.create({ data: { ...c, birthDate: new Date("1990-05-10"), address: "Rua Exemplo, 100 - Centro", city: "Arcos", agreement: "Particular", unitId: arcos.id } }));
+  for (const c of clients) clientRecs.push(await prisma.client.create({ data: { ...c, birthDate: new Date("1990-05-10"), address: "Rua Exemplo", number: "100", district: "Centro", cep: "35588-000", uf: "MG", city: "Arcos", agreement: "Particular", unitId: arcos.id } }));
   const professionals = await prisma.professional.findMany({ take: 4 });
   const statuses = ["Agendado", "Confirmado", "Atendido", "Agendado", "Confirmado"];
   // Datas de exemplo relativas a hoje, para o dashboard sempre mostrar dados após o seed.
