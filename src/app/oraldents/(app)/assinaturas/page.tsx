@@ -24,6 +24,8 @@ function AssinaturasPage() {
       {active ? (
         <InlineBlock title={active} onBack={() => setActive(null)}>
           <CrudTable
+            key={active}
+            scopeFilter={isTpl ? "assinaturas-configuracoes" : "gestao-documentos"}
             model={isTpl ? "documentTemplates" : "digitalSignatures"}
             columns={isTpl ? TPL_COLS : SIG_COLS}
             createLabel={isTpl ? "Novo Modelo" : "Novo Documento"}

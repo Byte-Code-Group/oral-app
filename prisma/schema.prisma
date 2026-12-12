@@ -185,24 +185,39 @@ model PriceTable {
   name String
   procedureName String
   price Decimal @default(0)
+  // Bloco de origem (separação de blocos que compartilham a tabela).
+  // Nulo = registro anterior à separação, visível no bloco principal.
+  sourceBlock String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([sourceBlock])
 }
 model Package {
   id String @id @default(cuid())
   name String
   description String?
   price Decimal @default(0)
+  // Bloco de origem (separação de blocos que compartilham a tabela).
+  // Nulo = registro anterior à separação, visível no bloco principal.
+  sourceBlock String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([sourceBlock])
 }
 model Evaluation {
   id String @id @default(cuid())
   type String
   name String
   description String?
+  // Bloco de origem (separação de blocos que compartilham a tabela).
+  // Nulo = registro anterior à separação, visível no bloco principal.
+  sourceBlock String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([sourceBlock])
 }
 model Appointment {
   id String @id @default(cuid())
@@ -228,9 +243,14 @@ model Agreement {
   kind String @default("Cadastro")
   status String @default("Ativo")
   value Decimal @default(0)
+  // Bloco de origem (separação de blocos que compartilham a tabela).
+  // Nulo = registro anterior à separação, visível no bloco principal.
+  sourceBlock String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   plans Plan[]
+
+  @@index([sourceBlock])
 }
 
 model Plan {
@@ -365,8 +385,13 @@ model StockMovement {
   quantity Int
   reason String?
   unitId String?
+  // Bloco de origem (separação de blocos que compartilham a tabela).
+  // Nulo = registro anterior à separação, visível no bloco principal.
+  sourceBlock String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([unitId, sourceBlock])
 }
 model Document {
   id String @id @default(cuid())
@@ -385,8 +410,13 @@ model DocumentTemplate {
   name String
   kind String
   content String?
+  // Bloco de origem (separação de blocos que compartilham a tabela).
+  // Nulo = registro anterior à separação, visível no bloco principal.
+  sourceBlock String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([sourceBlock])
 }
 model NpsSurvey {
   id String @id @default(cuid())
@@ -481,16 +511,26 @@ model DigitalSignature {
   signerName String?
   status String @default("Pendente")
   signedAt DateTime?
+  // Bloco de origem (separação de blocos que compartilham a tabela).
+  // Nulo = registro anterior à separação, visível no bloco principal.
+  sourceBlock String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([sourceBlock])
 }
 model MessageTemplate {
   id String @id @default(cuid())
   name String
   content String
   context String?
+  // Bloco de origem (separação de blocos que compartilham a tabela).
+  // Nulo = registro anterior à separação, visível no bloco principal.
+  sourceBlock String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([sourceBlock])
 }
 model SmsCampaign {
   id String @id @default(cuid())

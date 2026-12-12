@@ -16,6 +16,26 @@ import { X } from "lucide-react";
 const AGR_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor" }];
 const AGR_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor", type: "number" }];
 
+/** Separação de blocos: cada bloco do módulo lista só os seus registros.
+ *  "Convênios Planos" é o principal (os convênios antigos, sem bloco,
+ *  aparecem nele). "Convênios Receber" não entra aqui: é a tela que
+ *  agrega todos os convênios, então lê sem scope. */
+const SCOPE_BY_BLOCK: Record<string, string> = {
+  "Convênios Planos": "convenios-planos",
+  "Contrato Oralvidas": "contrato-oralvidas",
+  "Venda Contrato Oralvidas": "venda-contrato-oralvidas",
+  "Mensalidades Dentalvidas": "mensalidades-dentalvidas",
+  "Tratamentos Dentalvidas": "tratamentos-dentalvidas",
+  "Tratamentos Orto Dentalvidas": "tratamentos-orto-dentalvidas",
+  "Relatório Recebimentos Dentalvidas": "relatorio-recebimentos-dentalvidas",
+  "Relatório Pagamentos Dentalvidas": "relatorio-pagamentos-dentalvidas",
+  "Relatório Geral Dentalvidas": "relatorio-geral-dentalvidas",
+  "Relatório Recebimento Mensalidades Dentalvidas Clinica": "relatorio-recebimento-mensalidades-dentalvidas-clinica",
+  "Prospecção Dentalvidas": "prospeccao-dentalvidas",
+  "Relatório Limpeza Bonificada Dentalvidas": "relatorio-limpeza-bonificada-dentalvidas",
+  "Indicadores Plano Dentalvidas": "indicadores-plano-dentalvidas",
+};
+
 type AgrRow = { id: string; name: string; kind: string; status: string; value: unknown };
 
 /** Convênios a receber: lista os convênios cadastrados com tipo, status e
@@ -135,7 +155,7 @@ function ConvenioPage() {
         <ConveniosReceber onClose={() => setActive(null)} />
       ) : active ? (
         <InlineBlock title={active} onBack={() => setActive(null)}>
-          <CrudTable model="agreements" columns={AGR_COLS} createLabel="Novo Convênio" fields={AGR_FIELDS} />
+          <CrudTable key={active} model="agreements" columns={AGR_COLS} createLabel="Novo Convênio" fields={AGR_FIELDS} scopeFilter={SCOPE_BY_BLOCK[active]} />
         </InlineBlock>
       ) : (
         <>

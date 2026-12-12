@@ -75,7 +75,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 /**
- * Bloco de origem (separação do Financeiro): só os modelos com a coluna
+ * Bloco de origem (separação de blocos): só os modelos com a coluna
  * aceitam `sourceBlock`, e só com um bloco conhecido daquela tabela —
  * valor inventado esconderia o registro de todas as telas.
  */
@@ -174,10 +174,10 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
   const sbError = sourceBlockError(model, body);
   if (sbError) return NextResponse.json({ error: sbError }, { status: 400 });
   try {
-    if (cfg.unitScoped) {
+    if (cfg.unitScoped || isScopedModel(model)) {
       const existing = await d.findUnique({ where: { id } });
       if (!existing) return NextResponse.json({ error: "Registro não encontrado. Ele pode já ter sido excluído." }, { status: 404 });
-      const unitId = await getCurrentUnitId();
+      const unitId = cfg.unitScoped ? await getCurrentUnitId() : null;
       if (existing.unitId && unitId && existing.unitId !== unitId) {
         return NextResponse.json({ error: "Este registro pertence a outra unidade." }, { status: 403 });
       }

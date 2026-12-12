@@ -1,5 +1,5 @@
 /**
- * Separação dos blocos do Financeiro que compartilham a mesma tabela.
+ * Separação dos blocos que compartilham a mesma tabela.
  *
  * O valor gravado em `sourceBlock` é um identificador estável do bloco
  * (não o título exibido), para renomear a tela não órfão os registros.
@@ -29,6 +29,59 @@ export const SOURCE_BLOCKS = {
       "recebimento-mensalidade-dentalvidas",
       "painel-comissoes",
     ],
+  },
+  priceTables: {
+    principal: "grupo-taxas-procedimentos-genericos",
+    blocks: [
+      "aliquota-impostos-retencao-nf",
+      "tabela-proteticos",
+      "grupo-taxas-procedimentos-genericos",
+      "grupo-taxas-estoque",
+      "planos-nf-disponiveis",
+    ],
+  },
+  documentTemplates: {
+    principal: "anamnese",
+    blocks: ["anamnese", "restricoes-terapeuticas", "doencas", "assinaturas-configuracoes"],
+  },
+  agreements: {
+    principal: "convenios-planos",
+    blocks: [
+      "convenios-planos",
+      "cadastro-bloqueios-dentalvidas",
+      "contrato-oralvidas",
+      "venda-contrato-oralvidas",
+      "mensalidades-dentalvidas",
+      "tratamentos-dentalvidas",
+      "tratamentos-orto-dentalvidas",
+      "relatorio-recebimentos-dentalvidas",
+      "relatorio-pagamentos-dentalvidas",
+      "relatorio-geral-dentalvidas",
+      "relatorio-recebimento-mensalidades-dentalvidas-clinica",
+      "prospeccao-dentalvidas",
+      "relatorio-limpeza-bonificada-dentalvidas",
+      "indicadores-plano-dentalvidas",
+    ],
+  },
+  digitalSignatures: {
+    principal: "gestao-documentos",
+    blocks: ["gestao-documentos", "assinatura-responsavel-unidade", "assinatura-responsavel-tecnico"],
+  },
+  evaluations: {
+    principal: "questionarios",
+    blocks: ["questionarios", "triagem"],
+  },
+  packages: {
+    principal: "combos-intervencoes",
+    blocks: ["combos-intervencoes", "clubes"],
+  },
+  messageTemplates: {
+    principal: "modelos-de-mensagem",
+    blocks: ["modelos-de-mensagem", "contextos"],
+  },
+  stockMovements: {
+    principal: "ajustes-programados",
+    blocks: ["ajustes-programados", "entrada-xml"],
   },
 } as const;
 

@@ -24,6 +24,8 @@ function NfePage() {
       {active ? (
         <InlineBlock title={active} onBack={() => setActive(null)}>
           <CrudTable
+            key={active}
+            scopeFilter={isPrice ? "planos-nf-disponiveis" : undefined}
             model={isPrice ? "priceTables" : "invoices"}
             columns={isPrice ? PRICE_COLS : INV_COLS}
             createLabel={isPrice ? "Novo Plano" : "Nova Nota"}
