@@ -41,7 +41,10 @@ export function fmtCell(v: unknown, key?: string, label?: string): string {
   if (typeof v === "string" && ISO_DATE.test(v)) return fmtDate(v);
   const isMoney = MONEY_KEY.test(`${key ?? ""} ${label ?? ""}`);
   if (isMoney) {
-    const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
+    // Aceita número, Decimal do Prisma ("1234.56") e texto pt-BR ("1.234,56").
+    const raw = typeof v === "number" ? v : Number(String(v).trim().replace(/\./g, "").replace(",", "."));
+    // Decimal do Prisma vem "1234.56" (2 casas); "1.234" é milhar pt-BR.
+    const n = typeof v === "string" && /^-?\d+\.\d{1,2}$/.test(v.trim()) ? Number(v) : raw;
     if (!Number.isNaN(n)) return brl(n);
   }
   return String(v);

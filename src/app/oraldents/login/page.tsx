@@ -9,6 +9,7 @@ export default function LoginPage() {
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
+  const [forgot, setForgot] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   async function submit(e: React.FormEvent) {
@@ -37,8 +38,9 @@ export default function LoginPage() {
           <label className="block mt-6 text-sm text-slate-500">Senha*<span className="flex items-center"><input type={show ? "text" : "password"} className="input-underline" value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" onClick={() => setShow(!show)} aria-label="Mostrar ou ocultar senha" className="text-slate-500 -ml-6">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
           <div className="flex justify-between items-center mt-6 text-sm">
             <label className="flex items-center gap-2 text-slate-500"><button type="button" role="switch" aria-checked={remember} onClick={() => setRemember(!remember)} className="w-10 h-5 rounded-full relative" style={{ background: remember ? "#2563EB" : "#9A9B9E" }}><span className="absolute top-0.5 w-4 h-4 bg-white rounded-full" style={{ left: remember ? 22 : 2 }} /></button>Lembrar de mim</label>
-            <a href="#" onClick={(e) => { e.preventDefault(); alert("Fale com o administrador da clínica para redefinir sua senha."); }} className="text-slate-500">Esqueci minha senha</a>
+            <button type="button" onClick={() => setForgot((v) => !v)} className="text-slate-500 hover:text-blue-600">Esqueci minha senha</button>
           </div>
+          {forgot && <p role="status" className="mt-4 text-center text-slate-600 text-sm bg-blue-50 border border-blue-200 rounded p-2">Fale com o administrador da clínica para redefinir sua senha.</p>}
           <div className="text-center mt-8"><button type="submit" disabled={loading} className="btn-primary disabled:opacity-70" style={{ width: 225, height: 60, borderRadius: 8 }}>{loading ? "Carregando..." : "ENTRAR"}</button></div>
         </form>
       </div>

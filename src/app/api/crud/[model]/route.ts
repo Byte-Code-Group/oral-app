@@ -77,6 +77,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   const q = req.nextUrl.searchParams.get("q") || "";
   const kind = req.nextUrl.searchParams.get("kind") || "";
   const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1"));
+  const take = Math.min(500, Math.max(1, Number(req.nextUrl.searchParams.get("take") || "10") || 10));
   try {
     const unitId = cfg.unitScoped ? await getCurrentUnitId() : null;
     const where: Record<string, unknown> = {};
@@ -85,7 +86,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
     // Filtro exato por tipo (ex.: kind=Atestado na lista de atestados).
     if (kind && ["documents", "agreements", "financialAccounts"].includes(model)) where.kind = kind;
     const [rows, total] = await Promise.all([
-      d.findMany({ where, take: 10, skip: (page - 1) * 10, orderBy: { createdAt: "desc" } }),
+      d.findMany({ where, take, skip: (page - 1) * take, orderBy: { createdAt: "desc" } }),
       d.count({ where }),
     ]);
     return NextResponse.json({ rows: rows.map((r: Record<string, unknown>) => stripSecrets(r)), total });

@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "./SectionHeader";
 import VoltarButton from "./VoltarButton";
@@ -18,7 +19,12 @@ const CLIENT_COLS = [
  *  cliente (nome, CPF, e-mail ou telefone) e o botão "Novo Cliente"
  *  cadastra. Criar/editar abre a ficha completa no painel lateral. */
 export default function ClientesHub({ userName }: { userName: string }) {
+  const searchParams = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
+  // Ação rápida do dashboard: /oraldents/clientes?novo=1 já abre a ficha.
+  useEffect(() => {
+    if (searchParams.get("novo") === "1") { setEditClient(null); setFormOpen(true); }
+  }, [searchParams]);
   const [editClient, setEditClient] = useState<ClientRow | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 

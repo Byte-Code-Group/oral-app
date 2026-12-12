@@ -2,6 +2,8 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, Trash2, X } from "lucide-react";
 import Drawer from "./Drawer";
+import ConfirmDialog from "./ConfirmDialog";
+import { fmtDate } from "@/lib/utils";
 
 export type ClientRow = Record<string, unknown>;
 
@@ -88,7 +90,32 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   });
 
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
-  const nowStr = new Date().toLocaleString("pt-BR");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [cepMsg, setCepMsg] = useState<string | null>(null);
+  const [cepLoading, setCepLoading] = useState(false);
+
+  async function buscarCep() {
+    const cep = String(form.cep).replace(/\D/g, "");
+    if (cep.length !== 8) { setCepMsg("Informe um CEP válido com 8 dígitos."); return; }
+    setCepLoading(true); setCepMsg(null);
+    try {
+      const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.erro) { setCepMsg("CEP não encontrado. Confira e tente de novo."); return; }
+      setForm((f) => ({
+        ...f,
+        address: j.logradouro || f.address,
+        district: j.bairro || f.district,
+        city: j.localidade || f.city,
+        uf: j.uf || f.uf,
+      }));
+      setCepMsg("Endereço preenchido pelo CEP.");
+    } catch {
+      setCepMsg("Falha de conexão ao buscar o CEP. Preencha o endereço manualmente.");
+    } finally {
+      setCepLoading(false);
+    }
+  }
 
   function required(tabIdx: number): [string, string][] {
     if (tabIdx === 0) {
@@ -140,7 +167,8 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
     try {
       const r = await fetch(url, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (r.ok) { onSaved(); return; }
-      setError("Não foi possível salvar o cliente. Verifique os dados e tente novamente.");
+      const j = await r.json().catch(() => ({}));
+      setError(j.error || "Não foi possível salvar o cliente. Verifique os dados e tente novamente.");
     } catch {
       // Sem isto, uma falha de conexão deixava o botão travado em "Salvando...".
       setError("Falha de conexão ao salvar o cliente. Ele não foi salvo — tente novamente.");
@@ -150,14 +178,21 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   }
 
   async function remove() {
-    if (!editing || !confirm("Excluir este cliente?")) return;
+    if (!editing) return;
     try {
       const r = await fetch(`/api/crud/clients?id=${initial!.id}`, { method: "DELETE" });
-      if (!r.ok) throw new Error("delete");
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        setConfirmDelete(false);
+        setError(j.error || "Não foi possível excluir o cliente. Ele continua cadastrado — tente novamente.");
+        return;
+      }
     } catch {
-      setError("Não foi possível excluir o cliente. Ele continua cadastrado — tente novamente.");
+      setConfirmDelete(false);
+      setError("Falha de conexão ao excluir o cliente. Ele continua cadastrado — tente novamente.");
       return;
     }
+    setConfirmDelete(false);
     onSaved();
   }
 
@@ -272,8 +307,9 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Preencher Endereço">
                 <div className="flex gap-2">
                   <input className={INPUT} value={String(form.cep)} onChange={(e) => set("cep", e.target.value)} placeholder="CEP" />
-                  <button type="button" className="shrink-0 text-sm text-blue-600 underline self-center" onClick={() => alert(String(form.cep).trim() ? "Busca de CEP indisponível nesta versão." : "Informe o CEP primeiro.")}>Buscar CEP Online</button>
+                  <button type="button" disabled={cepLoading} className="shrink-0 text-sm text-blue-600 underline self-center disabled:opacity-50" onClick={buscarCep}>{cepLoading ? "Buscando..." : "Buscar CEP"}</button>
                 </div>
+                {cepMsg && <p role="status" className="text-xs text-slate-500 mt-1.5">{cepMsg}</p>}
               </Field>
               <Field label="CEP"><input className={INPUT} value={String(form.cep)} onChange={(e) => set("cep", e.target.value)} placeholder="00000-000" /></Field>
               <Field label="UF" required>
@@ -312,9 +348,15 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Horário de Trabalho"><input className={INPUT} value={String(form.workHours)} onChange={(e) => set("workHours", e.target.value)} /></Field>
             </div>
             <SectionTitle>Outras Informações de Cadastro</SectionTitle>
-            <p className="text-sm text-slate-500">Quem cadastrou o cliente: {userName}</p>
-            <p className="text-sm text-slate-500 mt-1">Última alteração: {nowStr}</p>
-            <div className="flex items-center justify-center gap-4 mt-10">
+            {editing ? (
+              <>
+                <p className="text-sm text-slate-500">Cadastrado em: {fmtDate(String(initial?.createdAt ?? "")) || "—"}</p>
+                <p className="text-sm text-slate-500 mt-1">Última alteração: {fmtDate(String(initial?.updatedAt ?? "")) || "—"}</p>
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">Cadastro novo, ainda não salvo. Registrado por {userName} ao salvar.</p>
+            )}
+            <div className="flex items-center justify-center gap-4 mt-10 flex-wrap">
               <button onClick={() => setTab(0)} className="rounded-full text-white font-semibold hover:brightness-110" style={{ background: "#2563EB", width: 140, height: 45 }}>Voltar</button>
               <button onClick={next} className="rounded-full text-white font-semibold flex items-center justify-center gap-2" style={{ background: "#2563EB", width: 140, height: 45 }}>Avançar <ArrowRight size={16} aria-hidden="true" /></button>
               <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
@@ -352,15 +394,29 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Complemento"><input className={INPUT} value={String(form.guardianComplement)} onChange={(e) => set("guardianComplement", e.target.value)} /></Field>
             </div>
             <SectionTitle>Outras Informações de Cadastro</SectionTitle>
-            <p className="text-sm text-slate-500">Quem cadastrou o cliente: {userName}</p>
-            <p className="text-sm text-slate-500 mt-1">Última alteração: {nowStr}</p>
+            {editing ? (
+              <>
+                <p className="text-sm text-slate-500">Cadastrado em: {fmtDate(String(initial?.createdAt ?? "")) || "—"}</p>
+                <p className="text-sm text-slate-500 mt-1">Última alteração: {fmtDate(String(initial?.updatedAt ?? "")) || "—"}</p>
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">Cadastro novo, ainda não salvo. Registrado por {userName} ao salvar.</p>
+            )}
             <div className="flex items-center justify-center gap-4 mt-10 flex-wrap">
               <button onClick={() => setTab(1)} className="rounded-full text-white font-semibold hover:brightness-110" style={{ background: "#2563EB", width: 140, height: 45 }}>Voltar</button>
               <button onClick={save} disabled={saving} className="rounded-full text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-70" style={{ background: "#2563EB", width: 140, height: 45 }}><Check size={16} aria-hidden="true" /> {saving ? "Salvando..." : "Cadastrar"}</button>
-              {editing && <button onClick={remove} className="rounded-full text-white font-semibold inline-flex items-center justify-center gap-2" style={{ background: "#dc2626", width: 140, height: 45 }}><Trash2 size={16} aria-hidden="true" />Excluir</button>}
+              {editing && <button onClick={() => setConfirmDelete(true)} className="rounded-full text-white font-semibold inline-flex items-center justify-center gap-2" style={{ background: "#dc2626", width: 140, height: 45 }}><Trash2 size={16} aria-hidden="true" />Excluir</button>}
               <button onClick={onClose} className="rounded-full font-semibold flex items-center justify-center gap-2" style={{ background: "#EFF6FF", color: "#2563EB", width: 140, height: 45 }}><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
             </div>
           </div>)}
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Excluir este cliente?"
+          message="O cadastro será removido. Esta ação não pode ser desfeita."
+          onConfirm={remove}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
     </Drawer>
   );
 }

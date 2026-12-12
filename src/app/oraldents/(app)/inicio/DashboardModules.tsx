@@ -53,7 +53,7 @@ export default function DashboardModules({ favs, userId }: { favs: string[]; use
             {m.name}
             {m.beta && <sup className="text-blue-600 font-semibold ml-0.5" style={{ fontSize: 9 }}>Beta</sup>}
           </span>
-          {m.newTab && <span className="absolute bottom-1.5 right-2 text-slate-400 text-xs" title="Abre em nova aba" aria-hidden="true">↗</span>}
+          {m.newTab && <span className="absolute bottom-1.5 right-2 text-slate-400 text-xs" title="Sistema separado" aria-hidden="true">↗</span>}
         </div>
       ))}
     </div>

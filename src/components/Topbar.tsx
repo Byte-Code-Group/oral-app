@@ -45,14 +45,22 @@ export default function Topbar({ userName, units, currentUnitId, onMenu }: { use
     searchRef.current?.blur();
   }
 
+  const [unitError, setUnitError] = useState<string | null>(null);
   async function switchUnit(id: string) {
     if (switching || id === currentUnitId) { setUnitOpen(false); return; }
-    setSwitching(true);
+    setSwitching(true); setUnitError(null);
     try {
       const r = await fetch("/api/auth/select-unit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unitId: id }) });
       if (!r.ok) throw new Error("unit");
-      window.location.reload();
-    } catch { setSwitching(false); }
+      setUnitOpen(false);
+      // Troca de unidade sem recarregar a página: servidor re-renderiza e
+      // as tabelas do cliente recarregam ouvindo o evento.
+      window.dispatchEvent(new Event("oral:unit-changed"));
+      router.refresh();
+    } catch {
+      setUnitError("Não foi possível trocar de unidade. Tente novamente.");
+    }
+    setSwitching(false);
   }
 
   return (
@@ -123,6 +131,7 @@ export default function Topbar({ userName, units, currentUnitId, onMenu }: { use
             <div className="fixed inset-0 z-40" onClick={() => setUnitOpen(false)} aria-hidden="true" />
             <div className="absolute right-0 mt-2 w-[280px] bg-white border border-slate-200 rounded-2xl shadow-pop overflow-hidden z-50 animate-pop-in">
               <div className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Trocar de unidade</div>
+              {unitError && <p role="alert" className="mx-3 mb-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{unitError}</p>}
               {units.length === 0 && <div className="px-4 pb-3 text-sm text-slate-500">Nenhuma unidade cadastrada.</div>}
               {units.map((u) => (
                 <button

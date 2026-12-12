@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUnit, getCurrentUser } from "@/lib/auth";
 import AgendaClient from "./AgendaClient";
@@ -12,21 +13,21 @@ export default async function AgendaPage() {
   try {
     const pros = await prisma.professional.findMany({ where: { unitId: unit?.id }, include: { specialty: true } });
     professionals = pros.map((p) => ({ id: p.id, name: p.name, cro: p.cro, chair: p.chair, specialty: p.specialty?.name ?? null }));
-    const appts = await prisma.appointment.findMany({ where: { unitId: unit?.id }, include: { client: true, professional: true }, take: 200, orderBy: { time: "asc" } });
+    // Janela recente da agenda (não os 200 primeiros do banco): últimos 30 dias em diante.
+    const since = new Date();
+    since.setDate(since.getDate() - 30);
+    const appts = await prisma.appointment.findMany({ where: { unitId: unit?.id, date: { gte: since } }, include: { client: true, professional: true }, take: 1000, orderBy: [{ date: "asc" }, { time: "asc" }] });
     appointments = appts.map((a) => ({
       id: a.id, date: a.date.toISOString().slice(0, 10), time: a.time, durationMin: a.durationMin, status: a.status,
       procedureName: a.procedureName, notes: a.notes, createdAt: a.createdAt.toISOString(),
       client: a.client ? { name: a.client.name, phone: a.client.phone } : null,
       professional: a.professional ? { name: a.professional.name } : null,
     }));
-    clients = (await prisma.client.findMany({ take: 100 })).map((c) => ({ id: c.id, name: c.name }));
+    clients = (await prisma.client.findMany({ where: { unitId: unit?.id }, take: 500, orderBy: { name: "asc" } })).map((c) => ({ id: c.id, name: c.name }));
     specialties = (await prisma.specialty.findMany()).map((s) => s.name);
-  } catch { /* sem banco */ }
-  if (professionals.length === 0) professionals = [
-    { id: "p1", name: "Dra. Ana Paula Exemplo", cro: "MG-072040", chair: "Consultório 2", specialty: "Clínica Geral" },
-    { id: "p2", name: "Dr. Carlos Henrique Exemplo", cro: "25929", chair: "Consultório 1", specialty: "Ortodontia" },
-  ];
+  } catch (e) { console.error("agenda: falha ao carregar dados", e); }
   return (
+    <Suspense fallback={null}>
     <AgendaClient
       professionals={professionals}
       appointments={appointments}
@@ -35,5 +36,6 @@ export default async function AgendaPage() {
       unitName={unit?.name ?? "OralDents - Arcos"}
       userName={user?.displayName ?? "Gestao"}
     />
+    </Suspense>
   );
 }

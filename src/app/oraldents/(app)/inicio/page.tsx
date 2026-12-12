@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getCurrentUnit } from "@/lib/auth";
-import WelcomeModal from "@/components/WelcomeModal";
 import DashboardModules from "./DashboardModules";
 import {
   CalendarDays, CalendarPlus, Receipt, Star, Target, TrendingDown, TrendingUp,
@@ -150,15 +149,14 @@ export default async function InicioPage() {
   }
 
   const quickActions = [
-    { href: "/oraldents/clientes", icon: <UserPlus size={20} />, label: "Novo cliente", desc: "Cadastrar cliente" },
-    { href: "/oraldents/agenda", icon: <CalendarPlus size={20} />, label: "Novo agendamento", desc: "Marcar consulta" },
-    { href: "/oraldents/financeiro/dashboard", icon: <Receipt size={20} />, label: "Novo recebimento", desc: "Boletos e caixa" },
-    { href: "/oraldents/captacao", icon: <Target size={20} />, label: "Novo lead", desc: "Captação comercial" },
+    { href: "/oraldents/clientes?novo=1", icon: <UserPlus size={20} />, label: "Novo cliente", desc: "Cadastrar cliente" },
+    { href: "/oraldents/agenda?novo=1", icon: <CalendarPlus size={20} />, label: "Novo agendamento", desc: "Marcar consulta" },
+    { href: "/oraldents/financeiro?sub=Conta%20Corrente%20Clinica", icon: <Receipt size={20} />, label: "Novo recebimento", desc: "Conta corrente da clínica" },
+    { href: "/oraldents/captacao?novo=1", icon: <Target size={20} />, label: "Novo lead", desc: "Captação comercial" },
   ];
 
   return (
     <div className="space-y-6">
-      <WelcomeModal />
 
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Olá, {userName}</h1>

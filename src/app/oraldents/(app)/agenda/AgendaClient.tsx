@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen,
   MessageCircle, Plus, RefreshCw, SlidersHorizontal, ThumbsUp, UserX, X,
@@ -24,7 +24,7 @@ const DAY_END = 20 * 60;
 const STATUS_STYLE: Record<string, { bg: string; border: string; pill: string; label: string }> = {
   Agendado: { bg: "#EFF6FF", border: "#2563EB", pill: "bg-blue-100 text-blue-700", label: "Agendado" },
   Confirmado: { bg: "#ECFDF5", border: "#059669", pill: "bg-emerald-100 text-emerald-700", label: "Confirmado" },
-  Atendido: { bg: "#F5F3FF", border: "#7C3AED", pill: "bg-violet-100 text-violet-700", label: "Atendido" },
+  Atendido: { bg: "#F0F9FF", border: "#0284C7", pill: "bg-sky-100 text-sky-700", label: "Atendido" },
   Chegou: { bg: "#FFFBEB", border: "#D97706", pill: "bg-amber-100 text-amber-700", label: "Chegou" },
   Falta: { bg: "#FEF2F2", border: "#DC2626", pill: "bg-red-100 text-red-700", label: "Faltou" },
   Faltou: { bg: "#FEF2F2", border: "#DC2626", pill: "bg-red-100 text-red-700", label: "Faltou" },
@@ -53,6 +53,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   professionals: Prof[]; appointments: Appt[]; clients: { id: string; name: string }[]; specialties: string[]; unitName: string; userName: string;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [appts, setAppts] = useState<Appt[]>(appointments);
   const [date, setDate] = useState(todayIso());
   const [profFilter, setProfFilter] = useState("Todos");
@@ -71,6 +72,14 @@ export default function AgendaClient({ professionals, appointments, clients, spe
 
   // Quando o servidor devolve dados novos (router.refresh), sincroniza a lista local.
   useEffect(() => { setAppts(appointments); }, [appointments]);
+
+  // Ação rápida do dashboard: /oraldents/agenda?novo=1 já abre o novo agendamento.
+  useEffect(() => {
+    if (searchParams.get("novo") === "1" && professionals.length > 0) {
+      setSlot({ profId: professionals[0].id, time: "08:00" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const today = todayIso();
   const isToday = date === today;

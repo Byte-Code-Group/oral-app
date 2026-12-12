@@ -1,8 +1,8 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-/** Paginação numerada: 1, 2, 3... A seta de avançar só fica ativa
- *  quando existe próxima página. */
+/** Paginação numerada: 1, 2, 3... As setas só aparecem quando existe
+ *  página anterior/próxima. */
 export default function Pagination({ page, totalPages, onPage }: {
   page: number;
   totalPages: number;
@@ -20,9 +20,11 @@ export default function Pagination({ page, totalPages, onPage }: {
   }
   return (
     <div className="flex items-center gap-1.5" aria-label="Paginação">
-      <button className="btn-icon border border-slate-200 bg-white disabled:opacity-40" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Página anterior" title="Anterior">
-        <ChevronLeft size={16} />
-      </button>
+      {page > 1 && (
+        <button className="btn-icon border border-slate-200 bg-white" onClick={() => onPage(page - 1)} aria-label="Página anterior" title="Anterior">
+          <ChevronLeft size={16} />
+        </button>
+      )}
       {pages.map((p, i) =>
         p === "…" ? (
           <span key={`e-${i}`} className="px-1 text-slate-400 text-sm" aria-hidden="true">…</span>
@@ -38,9 +40,11 @@ export default function Pagination({ page, totalPages, onPage }: {
           </button>
         ),
       )}
-      <button className="btn-icon border border-slate-200 bg-white disabled:opacity-40" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Próxima página" title="Próxima">
-        <ChevronRight size={16} />
-      </button>
+      {page < totalPages && (
+        <button className="btn-icon border border-slate-200 bg-white" onClick={() => onPage(page + 1)} aria-label="Próxima página" title="Próxima">
+          <ChevronRight size={16} />
+        </button>
+      )}
     </div>
   );
 }

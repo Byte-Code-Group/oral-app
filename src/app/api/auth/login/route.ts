@@ -19,6 +19,6 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (e) {
     console.error("login: falha no banco", e);
-    return NextResponse.json({ error: "Banco de dados indisponível. Rode docker compose up e npx prisma migrate dev." }, { status: 500 });
+    return NextResponse.json({ error: "Serviço indisponível no momento. Tente novamente em alguns minutos." }, { status: 500 });
   }
 }

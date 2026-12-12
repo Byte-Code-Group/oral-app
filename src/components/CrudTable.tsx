@@ -6,6 +6,7 @@ import { fmtCell } from "@/lib/utils";
 import FilterBar from "./FilterBar";
 import Drawer from "./Drawer";
 import Pagination from "./Pagination";
+import ConfirmDialog from "./ConfirmDialog";
 export type Col = { key: string; label: string };
 export default function CrudTable({ model, columns, createLabel, fields = [], title, onCreate, onEditRow, refreshKey, kindFilter }: {
   model: string; columns: Col[]; createLabel: string; fields?: { key: string; label: string; type?: string }[]; title?: string;
@@ -56,6 +57,11 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     setLoading(false);
   }
   useEffect(() => { load(); }, [q, page, refreshKey, kindFilter]);
+  useEffect(() => {
+    const onUnit = () => { setPage(1); load(); };
+    window.addEventListener("oral:unit-changed", onUnit);
+    return () => window.removeEventListener("oral:unit-changed", onUnit);
+  }, [q, kindFilter]);
   const totalPages = total != null ? Math.max(1, Math.ceil(total / 10)) : (rows.length < 10 ? page : page + 1);
   useEffect(() => { if (total != null && page > totalPages) setPage(totalPages); }, [total]);
   async function save(e: React.FormEvent) {
@@ -82,17 +88,28 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     flash(editing ? "Registro atualizado." : "Registro criado.");
     load();
   }
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   async function remove(id: string) {
-    if (!confirm("Excluir este registro?")) return;
+    setDeleting(true);
     setError(null);
     try {
       const r = await fetch(`/api/crud/${model}?id=${id}`, { method: "DELETE" });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
         setError(j.error || "Não foi possível excluir este registro.");
+        setDeleting(false);
+        setConfirmDelete(null);
         return;
       }
-    } catch { setError("Falha de conexão ao excluir. Tente novamente."); return; }
+    } catch {
+      setError("Falha de conexão ao excluir. Tente novamente.");
+      setDeleting(false);
+      setConfirmDelete(null);
+      return;
+    }
+    setDeleting(false);
+    setConfirmDelete(null);
     flash("Registro excluído.");
     load();
   }
@@ -145,7 +162,16 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
                   const f = fields.find((x) => x.key === k);
                   if (f?.type === "date" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return [k, v.slice(0, 10)];
                   return [k, typeof v === "string" ? v : v == null ? "" : String(v)];
-                }))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger !w-8 !h-8" onClick={() => remove(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
+                }))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger !w-8 !h-8" onClick={() => setConfirmDelete(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
+      )}
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Excluir este registro?"
+          message="Esta ação não pode ser desfeita."
+          busy={deleting}
+          onConfirm={() => remove(confirmDelete)}
+          onCancel={() => setConfirmDelete(null)}
+        />
       )}
       <div className="flex justify-between items-center mt-4 text-sm text-slate-500 flex-wrap gap-2">
         <span>{total != null ? `${total} registro${total === 1 ? "" : "s"} · 10 por página` : "10 por página"}</span>
