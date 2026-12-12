@@ -14,7 +14,9 @@ export default async function PdvPainel({ searchParams }: { searchParams: Promis
     units = await prisma.unit.findMany();
     const unit = units.find((u) => u.name === sp.unidade);
     rows = await prisma.pdvAttendance.findMany({ where: { period: periodo, ...(unit ? { unitId: unit.id } : {}) }, include: { unit: true }, take: 50 });
-  } catch { /* sem banco */ }
+  } catch (e) {
+    console.error("pdv painel: falha ao carregar", e);
+  }
   const title = sp.unidade ? `${sp.unidade} - ${todayBR()}` : `Todas as unidades - ${todayBR()}`;
   return <PdvClient rows={rows} units={units} periodo={periodo} title={title} selectedUnit={sp.unidade ?? ""} />;
 }

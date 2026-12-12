@@ -1,13 +1,83 @@
-
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { prisma } from "@/lib/prisma";
+import { fmtDate } from "@/lib/utils";
+
 export const dynamic = "force-dynamic";
-export default async function Page() { await requireAuth("/nps/login"); return (<NpsShell title="Callcenter - Responder selecione a campanha">
-<p className="text-sm text-slate-500">Callcenter &gt; Responder</p>
-<table className="w-full text-sm mt-3 bg-white"><thead className="table-head"><tr><th>CAMPANHA</th><th>INÍCIO</th><th>FIM</th><th>PART.</th></tr></thead><tbody>
-<tr className="border-b"><td className="px-3 py-2">Participantes incompletos - Sem justificativa</td><td className="px-3 py-2">01/12/2018</td><td className="px-3 py-2">31/12/2099</td><td className="px-3 py-2">0</td></tr>
-<tr className="border-b"><td className="px-3 py-2">Campanha de NPS - Automática</td><td className="px-3 py-2">01/01/2018</td><td className="px-3 py-2">01/01/2099</td><td className="px-3 py-2">1.433</td></tr></tbody></table>
-<div className="card p-4 mt-4"><p className="font-semibold">Localizar um participante específico:</p><div className="flex gap-2 mt-2"><input placeholder="Digite o nome ou ID do participante..." className="input-box" /><button className="btn-primary">Pesquisar</button></div>
-<table className="w-full text-sm mt-3"><thead className="table-head"><tr><th>PARTICIPANTE</th><th>UNIDADE</th><th>TELEFONE</th><th>OBSERVAÇÃO</th></tr></thead><tbody><tr><td className="px-3 py-2" colSpan={4}>Nenhum item encontrado — busque um participante para listar.</td></tr></tbody></table>
-<div className="flex gap-2 mt-3 flex-wrap"><button className="btn-ghost">EXIBIÇÃO PADRÃO</button><button className="btn-ghost">PARTICIPANTES ARQUIVADOS</button><button className="btn-ghost">PARTICIPANTES NÃO RESPONDERAM</button><button className="btn-ghost">EDITAR NOTA</button><button className="btn-ghost">exportar participantes</button></div></div>
-</NpsShell>); }
+
+/** Responder pesquisa (CRC): campanhas cadastradas e busca de
+ *  participantes que já avaliaram. */
+export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  await requireAuth("/nps/login");
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+  let campaigns: { campaign: string; opinions: number; unit: { name: string } | null; createdAt: Date }[] = [];
+  let participants: { participantName: string; score: number; date: Date; survey: { unit: { name: string } | null } }[] = [];
+  let loadError = false;
+  try {
+    campaigns = await prisma.npsSurvey.findMany({ include: { unit: true }, orderBy: { createdAt: "desc" } });
+    if (q) {
+      participants = await prisma.npsResponse.findMany({
+        where: { participantName: { contains: q, mode: "insensitive" } },
+        include: { survey: { include: { unit: true } } },
+        orderBy: { date: "desc" },
+        take: 50,
+      });
+    }
+  } catch (e) {
+    console.error("nps responder: falha ao carregar", e);
+    loadError = true;
+  }
+
+  return (
+    <NpsShell title="Responder pesquisa">
+      {loadError && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-4">Não foi possível carregar as campanhas. Recarregue a página para tentar novamente.</p>}
+      <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white">
+        <table className="w-full text-sm min-w-[520px]">
+          <thead className="table-head"><tr><th>Campanha</th><th>Unidade</th><th>Criada em</th><th>Participantes</th></tr></thead>
+          <tbody>
+            {campaigns.length === 0 ? (
+              <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-500">Nenhuma campanha cadastrada.</td></tr>
+            ) : campaigns.map((c, i) => (
+              <tr key={i} className="table-row border-b border-slate-100 last:border-0">
+                <td className="px-3 py-2.5">{c.campaign}</td>
+                <td className="px-3 py-2.5">{c.unit?.name ?? "—"}</td>
+                <td className="px-3 py-2.5">{fmtDate(c.createdAt.toISOString())}</td>
+                <td className="px-3 py-2.5">{c.opinions}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="card p-4 mt-4">
+        <p className="font-semibold text-slate-900">Localizar um participante específico</p>
+        <form method="get" className="flex gap-2 mt-3 flex-wrap">
+          <input name="q" defaultValue={q} placeholder="Digite o nome do participante..." className="input-box !w-80 max-w-full" aria-label="Nome do participante" />
+          <button type="submit" className="btn-primary text-sm">Pesquisar</button>
+        </form>
+        {q && (
+          participants.length === 0 ? (
+            <p className="text-slate-500 text-sm mt-4">Nenhum participante encontrado para "{q}".</p>
+          ) : (
+            <div className="overflow-x-auto mt-4 rounded-2xl border border-slate-200/80">
+              <table className="w-full text-sm min-w-[480px]">
+                <thead className="table-head"><tr><th>Participante</th><th>Unidade</th><th>Nota</th><th>Data</th></tr></thead>
+                <tbody>
+                  {participants.map((p, i) => (
+                    <tr key={i} className="table-row border-b border-slate-100 last:border-0">
+                      <td className="px-3 py-2.5">{p.participantName}</td>
+                      <td className="px-3 py-2.5">{p.survey.unit?.name ?? "—"}</td>
+                      <td className="px-3 py-2.5 font-semibold">{p.score}</td>
+                      <td className="px-3 py-2.5">{fmtDate(p.date.toISOString())}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        )}
+      </div>
+    </NpsShell>
+  );
+}

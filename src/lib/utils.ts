@@ -58,6 +58,7 @@ export function slugify(s: string): string {
 const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export function currentMonthName(): string { return MONTH_NAMES[new Date().getMonth()]; }
 export function currentYear(): number { return new Date().getFullYear(); }
+export function currentMonth(): number { return new Date().getMonth() + 1; }
 /** "12/2026" do mês atual. */
 export function currentPeriodBR(): string {
   const d = new Date();
