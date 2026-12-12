@@ -33,22 +33,22 @@ export default async function Page() {
 
   return (
     <NpsShell title="Ranking das unidades">
-      {loadError && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-4">Não foi possível carregar o ranking. Recarregue a página para tentar novamente.</p>}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white">
-        <table className="w-full text-sm min-w-[640px]">
-          <thead className="table-head"><tr><th>#</th><th>Unidade</th><th>Detratores</th><th>Neutros</th><th>Promotores</th><th>Total de respostas</th><th>NPS</th></tr></thead>
+      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar o ranking. Recarregue a página para tentar novamente.</p>}
+      <div className="table-wrap">
+        <table className="data-table min-w-[640px]">
+          <thead><tr><th>#</th><th>Unidade</th><th>Detratores</th><th>Neutros</th><th>Promotores</th><th>Total de respostas</th><th>NPS</th></tr></thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">Nenhuma campanha cadastrada.</td></tr>
+              <tr><td colSpan={7} className="empty-cell">Nenhuma campanha cadastrada.</td></tr>
             ) : rows.map((r, i) => (
-              <tr key={r.name} className="table-row border-b border-slate-100 last:border-0">
-                <td className="px-3 py-2.5">{i + 1}</td>
-                <td className="px-3 py-2.5">{r.name}</td>
-                <td className="px-3 py-2.5">{r.detractors}</td>
-                <td className="px-3 py-2.5">{r.neutrals}</td>
-                <td className="px-3 py-2.5">{r.promoters}</td>
-                <td className="px-3 py-2.5">{r.total}</td>
-                <td className="px-3 py-2.5 font-semibold">{r.nps ?? "—"}</td>
+              <tr key={r.name}>
+                <td>{i + 1}</td>
+                <td>{r.name}</td>
+                <td>{r.detractors}</td>
+                <td>{r.neutrals}</td>
+                <td>{r.promoters}</td>
+                <td>{r.total}</td>
+                <td className="font-semibold">{r.nps ?? "—"}</td>
               </tr>
             ))}
           </tbody>

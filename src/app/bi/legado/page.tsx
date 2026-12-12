@@ -26,33 +26,33 @@ export default async function Legado() {
 
   return (
     <BiShell title={`Mapa estratégico · ${currentPeriodBR()}`}>
-      {loadError && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-4">Não foi possível carregar o mapa estratégico. Recarregue a página para tentar novamente.</p>}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <div className="card p-4 text-center">
-          <div className="text-sm text-slate-500">Indicadores cadastrados</div>
-          <div className="text-3xl font-bold text-blue-600">{totalIndicators}</div>
+      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar o mapa estratégico. Recarregue a página para tentar novamente.</p>}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="card p-5 text-center">
+          <div className="kpi-label">Indicadores cadastrados</div>
+          <div className="kpi-value">{totalIndicators}</div>
         </div>
-        <div className="card p-4 text-center">
-          <div className="text-sm text-slate-500">Valores lançados no mês</div>
-          <div className="text-3xl font-bold text-blue-600">{launched}</div>
+        <div className="card p-5 text-center">
+          <div className="kpi-label">Valores lançados no mês</div>
+          <div className="kpi-value">{launched}</div>
         </div>
-        <div className="card p-4 text-center">
-          <div className="text-sm text-slate-500">Grupos de indicadores</div>
-          <div className="text-3xl font-bold text-blue-600">{groups.length}</div>
+        <div className="card p-5 text-center">
+          <div className="kpi-label">Grupos de indicadores</div>
+          <div className="kpi-value">{groups.length}</div>
         </div>
       </div>
-      <h2 className="text-lg font-semibold text-slate-900 mt-6 mb-2">Indicadores por grupo</h2>
+      <h2 className="section-title mt-6 mb-2">Indicadores por grupo</h2>
       {groups.length === 0 ? (
-        <p className="text-slate-500">Nenhum indicador cadastrado.</p>
+        <div className="card empty-state">Nenhum indicador cadastrado.</div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white">
-          <table className="w-full text-sm min-w-[400px]">
-            <thead className="table-head"><tr><th>Grupo</th><th>Indicadores</th></tr></thead>
+        <div className="table-wrap">
+          <table className="data-table min-w-[400px]">
+            <thead><tr><th>Grupo</th><th>Indicadores</th></tr></thead>
             <tbody>
               {groups.map((g) => (
-                <tr key={g.groupName} className="table-row border-b border-slate-100 last:border-0">
-                  <td className="px-3 py-2.5">{g.groupName}</td>
-                  <td className="px-3 py-2.5">{g._count}</td>
+                <tr key={g.groupName}>
+                  <td>{g.groupName}</td>
+                  <td>{g._count}</td>
                 </tr>
               ))}
             </tbody>

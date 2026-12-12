@@ -19,18 +19,18 @@ export default async function Page() {
 
   return (
     <NpsShell title="Relatório de ligações">
-      {loadError && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-4">Não foi possível carregar as ligações. Recarregue a página para tentar novamente.</p>}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white">
-        <table className="w-full text-sm min-w-[480px]">
-          <thead className="table-head"><tr><th>Campanha</th><th>Unidade</th><th>Ligações CRC</th></tr></thead>
+      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar as ligações. Recarregue a página para tentar novamente.</p>}
+      <div className="table-wrap">
+        <table className="data-table min-w-[480px]">
+          <thead><tr><th>Campanha</th><th>Unidade</th><th>Ligações CRC</th></tr></thead>
           <tbody>
             {surveys.length === 0 ? (
-              <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-500">Nenhuma campanha cadastrada.</td></tr>
+              <tr><td colSpan={3} className="empty-cell">Nenhuma campanha cadastrada.</td></tr>
             ) : surveys.map((s, i) => (
-              <tr key={i} className="table-row border-b border-slate-100 last:border-0">
-                <td className="px-3 py-2.5">{s.campaign}</td>
-                <td className="px-3 py-2.5">{s.unit?.name ?? "—"}</td>
-                <td className="px-3 py-2.5">{s.crcCalls}</td>
+              <tr key={i}>
+                <td>{s.campaign}</td>
+                <td>{s.unit?.name ?? "—"}</td>
+                <td>{s.crcCalls}</td>
               </tr>
             ))}
           </tbody>

@@ -23,32 +23,32 @@ export default async function Page() {
 
   return (
     <NpsShell title={`Dashboard: Todas unidades · ${currentMonthName()}/${currentYear()}`}>
-      {loadError && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-4">Não foi possível carregar os dados do NPS. Recarregue a página para tentar novamente.</p>}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar os dados do NPS. Recarregue a página para tentar novamente.</p>}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {([["Opiniões", sum("opinions")], ["Detratores", sum("detractors")], ["Neutros", sum("neutrals")], ["Promotores", sum("promoters")]] as [string, number][]).map(([l, v]) => (
-          <div key={l} className="card p-4 text-center">
-            <div className="text-sm text-slate-500">{l}</div>
-            <div className="text-3xl font-bold text-blue-600">{v}</div>
+          <div key={l} className="card p-5 text-center">
+            <div className="kpi-label">{l}</div>
+            <div className="kpi-value">{v}</div>
           </div>
         ))}
       </div>
-      <div className="card p-4 mt-4 text-center">
+      <div className="card p-5 mt-4 text-center">
         <div className="text-sm text-slate-500">NPS geral</div>
-        <div className="text-4xl font-bold text-blue-600">{nps ?? "—"}</div>
+        <div className="kpi-value">{nps ?? "—"}</div>
         <div className="text-sm text-slate-500">{total} respostas em {surveys.length} {surveys.length === 1 ? "campanha" : "campanhas"}</div>
       </div>
       {surveys.length > 0 && (
-        <div className="overflow-x-auto mt-4 rounded-2xl border border-slate-200/80 bg-white">
-          <table className="w-full text-sm min-w-[520px]">
-            <thead className="table-head"><tr><th>Unidade</th><th>Opiniões</th><th>Detratores</th><th>Neutros</th><th>Promotores</th></tr></thead>
+        <div className="table-wrap mt-4">
+          <table className="data-table min-w-[520px]">
+            <thead><tr><th>Unidade</th><th>Opiniões</th><th>Detratores</th><th>Neutros</th><th>Promotores</th></tr></thead>
             <tbody>
               {surveys.map((s, i) => (
-                <tr key={i} className="table-row border-b border-slate-100 last:border-0">
-                  <td className="px-3 py-2.5">{s.unit?.name ?? "—"}</td>
-                  <td className="px-3 py-2.5">{s.opinions}</td>
-                  <td className="px-3 py-2.5">{s.detractors}</td>
-                  <td className="px-3 py-2.5">{s.neutrals}</td>
-                  <td className="px-3 py-2.5">{s.promoters}</td>
+                <tr key={i}>
+                  <td>{s.unit?.name ?? "—"}</td>
+                  <td>{s.opinions}</td>
+                  <td>{s.detractors}</td>
+                  <td>{s.neutrals}</td>
+                  <td>{s.promoters}</td>
                 </tr>
               ))}
             </tbody>

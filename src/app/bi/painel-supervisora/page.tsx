@@ -29,23 +29,23 @@ export default async function Supervisora({ searchParams }: { searchParams: Prom
 
   return (
     <BiShell title={`Painel supervisora · ${todayBR()}`}>
-      {loadError && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-4">Não foi possível carregar os pacientes. Recarregue a página para tentar novamente.</p>}
-      <div className="flex gap-2 flex-wrap">
-        <Link href="/bi/painel-supervisora" className={showAll ? "btn-ghost text-sm" : "btn-primary text-sm"}>Pacientes cadastrados no dia</Link>
-        <Link href="/bi/painel-supervisora?todos=1" className={showAll ? "btn-primary text-sm" : "btn-ghost text-sm"}>Todos os pacientes</Link>
+      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar os pacientes. Recarregue a página para tentar novamente.</p>}
+      <div className="tab-group flex-wrap" role="tablist" aria-label="Filtro de pacientes">
+        <Link href="/bi/painel-supervisora" role="tab" aria-selected={!showAll} className={`tab-pill ${!showAll ? "active" : ""}`}>Pacientes cadastrados no dia</Link>
+        <Link href="/bi/painel-supervisora?todos=1" role="tab" aria-selected={showAll} className={`tab-pill ${showAll ? "active" : ""}`}>Todos os pacientes</Link>
       </div>
       {clients.length === 0 ? (
-        <p className="text-slate-500 mt-4">{showAll ? "Nenhum paciente cadastrado." : "Nenhum paciente cadastrado hoje."}</p>
+        <div className="card empty-state mt-4">{showAll ? "Nenhum paciente cadastrado." : "Nenhum paciente cadastrado hoje."}</div>
       ) : (
-        <div className="overflow-x-auto mt-4 rounded-2xl border border-slate-200/80 bg-white">
-          <table className="w-full text-sm min-w-[480px]">
-            <thead className="table-head"><tr><th>Paciente</th><th>Telefone</th><th>Cadastrado em</th></tr></thead>
+        <div className="table-wrap mt-4">
+          <table className="data-table min-w-[480px]">
+            <thead><tr><th>Paciente</th><th>Telefone</th><th>Cadastrado em</th></tr></thead>
             <tbody>
               {clients.map((c, i) => (
-                <tr key={i} className="table-row border-b border-slate-100 last:border-0">
-                  <td className="px-3 py-2.5">{c.name}</td>
-                  <td className="px-3 py-2.5">{c.phone ?? "—"}</td>
-                  <td className="px-3 py-2.5">{fmtDate(c.createdAt.toISOString())}</td>
+                <tr key={i}>
+                  <td>{c.name}</td>
+                  <td>{c.phone ?? "—"}</td>
+                  <td>{fmtDate(c.createdAt.toISOString())}</td>
                 </tr>
               ))}
             </tbody>

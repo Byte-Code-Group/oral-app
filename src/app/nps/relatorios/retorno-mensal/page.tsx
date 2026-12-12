@@ -29,19 +29,19 @@ export default async function Page() {
 
   return (
     <NpsShell title="Tx. de retorno mensal">
-      {loadError && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-4">Não foi possível carregar a taxa de retorno. Recarregue a página para tentar novamente.</p>}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white">
-        <table className="w-full text-sm min-w-[480px]">
-          <thead className="table-head"><tr><th>Mês</th><th>Disparos</th><th>Opiniões</th><th>Taxa de retorno</th></tr></thead>
+      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar a taxa de retorno. Recarregue a página para tentar novamente.</p>}
+      <div className="table-wrap">
+        <table className="data-table min-w-[480px]">
+          <thead><tr><th>Mês</th><th>Disparos</th><th>Opiniões</th><th>Taxa de retorno</th></tr></thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-500">Nenhuma campanha cadastrada.</td></tr>
+              <tr><td colSpan={4} className="empty-cell">Nenhuma campanha cadastrada.</td></tr>
             ) : rows.map((r) => (
-              <tr key={r.label} className="table-row border-b border-slate-100 last:border-0">
-                <td className="px-3 py-2.5">{r.label}</td>
-                <td className="px-3 py-2.5">{r.shots}</td>
-                <td className="px-3 py-2.5">{r.opinions}</td>
-                <td className="px-3 py-2.5">{r.shots > 0 ? `${((r.opinions / r.shots) * 100).toFixed(1).replace(".", ",")}%` : "—"}</td>
+              <tr key={r.label}>
+                <td>{r.label}</td>
+                <td>{r.shots}</td>
+                <td>{r.opinions}</td>
+                <td>{r.shots > 0 ? `${((r.opinions / r.shots) * 100).toFixed(1).replace(".", ",")}%` : "—"}</td>
               </tr>
             ))}
           </tbody>

@@ -1,24 +1,35 @@
-
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Logo from "@/components/Logo";
+import AuthShell from "@/components/AuthShell";
+
 export default function PdvLogin() {
   const [u, setU] = useState(""); const [p, setP] = useState(""); const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
-  async function submit(e: React.FormEvent) { e.preventDefault();
+  async function submit(e: React.FormEvent) { e.preventDefault(); setErr(""); setLoading(true);
     try {
       const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: p }) });
-      if (r.ok) router.push("/pdv/painel"); else setErr("Usuário ou senha inválidos.");
+      if (r.ok) { router.push("/pdv/painel"); return; }
+      setErr("Usuário ou senha inválidos.");
     } catch { setErr("Falha de conexão. Verifique sua internet e tente novamente."); }
+    setLoading(false);
   }
-  return (<div className="min-h-screen bg-[#F4F7FC] flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 w-full max-w-md shadow-sm border border-slate-200">
-    <Logo size={44} />
-    <h1 className="text-center text-blue-600 font-bold text-xl mt-3">Painel de VENDAS</h1><p className="text-center text-slate-500 text-sm">Digite suas credenciais para iniciar a sessão</p>
-    <form onSubmit={submit} className="mt-4">{err && <p className="text-red-600 text-sm mb-2">{err}</p>}
-      <label className="text-sm block">Usuário<input className="input-box mt-1" value={u} onChange={(e) => setU(e.target.value)} required /></label>
-      <label className="text-sm block mt-3">Senha<input type="password" className="input-box mt-1" value={p} onChange={(e) => setP(e.target.value)} required /></label>
-      <label className="text-sm block mt-3">Selecione a base de dados<select className="input-box mt-1"><option>oraldents</option></select></label>
-      <button className="btn-primary w-full mt-5">LOGIN</button>
-    </form></div></div>);
+  return (
+    <AuthShell title="Painel de Atendimento" subtitle="Digite suas credenciais para iniciar a sessão.">
+      <form onSubmit={submit} className="mt-8 space-y-5">
+        {err && <p role="alert" className="alert alert-error">{err}</p>}
+        <label className="field-label">Usuário
+          <input className="input-box auth-input mt-1.5" value={u} onChange={(e) => setU(e.target.value)} required autoComplete="username" />
+        </label>
+        <label className="field-label">Senha
+          <input type="password" className="input-box auth-input mt-1.5" value={p} onChange={(e) => setP(e.target.value)} required autoComplete="current-password" />
+        </label>
+        <label className="field-label">Selecione a base de dados
+          <select className="input-box auth-input mt-1.5"><option>oraldents</option></select>
+        </label>
+        <button disabled={loading} className="btn-primary auth-submit">{loading ? "Entrando..." : "Entrar"}</button>
+      </form>
+    </AuthShell>
+  );
 }
