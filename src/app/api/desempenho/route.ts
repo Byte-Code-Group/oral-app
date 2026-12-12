@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { brl } from "@/lib/utils";
@@ -11,7 +11,13 @@ function pct(a: number, b: number): string {
   return `${((a / b) * 100).toFixed(1).replace(".", ",")}%`;
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // Período do cálculo: ?mes=aaaa-mm; sem o parâmetro, o mês atual.
+  const mesParam = req.nextUrl.searchParams.get("mes") ?? "";
+  const m = /^(\d{4})-(\d{2})$/.exec(mesParam);
+  const now = new Date();
+  const periodYear = m ? Number(m[1]) : now.getFullYear();
+  const periodMonth = m ? Number(m[2]) - 1 : now.getMonth();
   if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   try {
     const [units, chairs, clients, appointments, leads, users, stockProducts, stockMovements, packages, signatures, txs, installments] = await Promise.all([
@@ -46,7 +52,7 @@ export async function GET() {
     const apptsU = byUnit(appointments, (a) => a.unitId);
     const leadsU = byUnit(leads, (l) => l.unitId);
 
-    const dec = (d: Date) => d.getMonth() === 11 && d.getFullYear() === 2026;
+    const dec = (d: Date) => d.getMonth() === periodMonth && d.getFullYear() === periodYear;
     const apptClientIds = new Set(appointments.map((a) => a.clientId).filter(Boolean));
 
     type V = { total: string | number; units: Record<string, string | number> };
@@ -103,6 +109,14 @@ export async function GET() {
     put("Sistema|USO Qualidade", () => "0%");
     put("Sistema|Uso do Caixa", () => txs.length);
     put("Sistema|% de Cadeados Abertos", () => "0%");
+    const txMonth = txs.filter((t) => dec(t.createdAt));
+    const sumKind = (list: typeof txs, kind: string) => list.filter((t) => t.kind === kind).reduce((acc, t) => acc + Number(t.amount), 0);
+    put("Financeiro|Receitas do mês", () => brl(sumKind(txMonth, "Receita")));
+    put("Financeiro|Despesas do mês", () => brl(sumKind(txMonth, "Despesa")));
+    put("Financeiro|Saldo do mês", () => brl(sumKind(txMonth, "Receita") - sumKind(txMonth, "Despesa")));
+    put("Financeiro|Lançamentos do mês", () => txMonth.length);
+    put("Financeiro|Parcelas a receber", () => brl(installments.filter((i) => i.kind === "Receber").reduce((acc, i) => acc + Number(i.remainingValue), 0)));
+    put("Financeiro|Parcelas a pagar", () => brl(installments.filter((i) => i.kind === "Pagar").reduce((acc, i) => acc + Number(i.remainingValue), 0)));
 
     return NextResponse.json({ values });
   } catch (e) {

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { fmtCell, monthStartISO, monthEndISO } from "@/lib/utils";
+import { fmtCell, fmtDate, monthStartISO, monthEndISO } from "@/lib/utils";
 import { Printer, FileDown, RefreshCw } from "lucide-react";
 
 export const REPORT_COLUMNS: Record<string, { key: string; label: string }[]> = {
@@ -32,24 +32,34 @@ export const REPORT_COLUMNS: Record<string, { key: string; label: string }[]> = 
   ],
 };
 
+/** Campo de data usado pelo filtro de período, por modelo. */
+const DATE_FIELD: Record<string, string> = {
+  leads: "createdAt",
+  appointments: "date",
+  clients: "createdAt",
+  financialTransactions: "createdAt",
+  smsCampaigns: "createdAt",
+  users: "createdAt",
+  stockProducts: "createdAt",
+};
+
 function fmt(v: unknown, key?: string, label?: string): string {
   return fmtCell(v, key, label);
 }
 
+/** Relatório genérico: período e busca filtram de verdade sobre os
+ *  registros carregados; as colunas exibidas são as marcadas. */
 export default function ReportView({ block, model }: { block: string; model: string }) {
   const columns = REPORT_COLUMNS[model] ?? REPORT_COLUMNS.leads;
-  const [tipoIndicacao, setTipoIndicacao] = useState("TODOS");
   const [de, setDe] = useState(monthStartISO());
   const [ate, setAte] = useState(monthEndISO());
-  const [unidade, setUnidade] = useState("Todas Unidades");
-  const [prestador, setPrestador] = useState("Todos Prestadores");
-  const [prestadorLigou, setPrestadorLigou] = useState("Todos Prestadores");
-  const [tipo, setTipo] = useState("Detalhar");
-  const [leads, setLeads] = useState("TODOS");
+  const [busca, setBusca] = useState("");
   const [checked, setChecked] = useState<string[]>(columns.map((c) => c.key));
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [applied, setApplied] = useState<{ de: string; ate: string; busca: string } | null>(null);
   const nowStr = new Date().toLocaleString("pt-BR");
 
   function toggleCol(k: string) {
@@ -58,79 +68,84 @@ export default function ReportView({ block, model }: { block: string; model: str
 
   async function gerar() {
     setLoading(true);
+    setError(null);
     try {
-      const r = await fetch(`/api/crud/${model}?q=&page=1`);
-      const j = await r.json().catch(() => ({ rows: [] }));
-      setRows(j.rows || []);
-    } catch { setRows([]); }
-    setLoading(false);
-    setDone(true);
+      const r = await fetch(`/api/crud/${model}?take=500`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(j.error || "Não foi possível gerar o relatório. Tente novamente.");
+        return;
+      }
+      const dateField = DATE_FIELD[model] ?? "createdAt";
+      const from = de ? new Date(`${de}T00:00:00`).getTime() : null;
+      const to = ate ? new Date(`${ate}T23:59:59`).getTime() : null;
+      const q = busca.trim().toLowerCase();
+      const filtered = ((j.rows || []) as Record<string, unknown>[]).filter((row) => {
+        const raw = row[dateField];
+        if ((from !== null || to !== null) && raw) {
+          const t = new Date(String(raw)).getTime();
+          if (!Number.isNaN(t)) {
+            if (from !== null && t < from) return false;
+            if (to !== null && t > to) return false;
+          }
+        }
+        if (q) {
+          const hay = columns.map((c) => fmt(row[c.key], c.key, c.label)).join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      setRows(filtered);
+      setApplied({ de, ate, busca: busca.trim() });
+      setDone(true);
+    } catch {
+      setError("Falha de conexão ao gerar o relatório. Tente novamente.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   function downloadXls() {
     const cols = columns.filter((c) => checked.includes(c.key));
     const header = cols.map((c) => c.label).join(";");
     const body = rows.map((r) => cols.map((c) => fmt(r[c.key], c.key, c.label).replace(/;/g, ",")).join(";")).join("\n");
-    const blob = new Blob([`${header}\n${body}`], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([`﻿${header}\n${body}`], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${block.replace(/\s+/g, "_")}.xls`;
     a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   const shownCols = columns.filter((c) => checked.includes(c.key));
-  const filtrosAplicados = `Tipo indicação: ${tipoIndicacao} | De ${new Date(`${de}T00:00:00`).toLocaleDateString("pt-BR")} Até ${new Date(`${ate}T00:00:00`).toLocaleDateString("pt-BR")} | Unidade: ${unidade} | Prestador: ${prestador} | Prestador ligou: ${prestadorLigou} | Tipo: ${tipo} | Leads: ${leads}`;
+  const filtrosAplicados = applied
+    ? `Período: ${fmtDate(applied.de) || "início"} até ${fmtDate(applied.ate) || "hoje"}${applied.busca ? ` | Busca: "${applied.busca}"` : ""} | ${rows.length} ${rows.length === 1 ? "registro" : "registros"}`
+    : "";
 
   return (
     <div>
-      <div className="flex gap-5 items-start">
+      <div className="flex flex-col lg:flex-row gap-5 items-start">
         {/* painel de filtros */}
-        <div className="w-[270px] shrink-0 bg-white border border-gray-200 rounded-lg p-4 space-y-3">
-          <label className="block text-sm">Tipo indicação
-            <select className="input-box mt-1" value={tipoIndicacao} onChange={(e) => setTipoIndicacao(e.target.value)}>
-              <option>TODOS</option><option>Indicação</option><option>Google</option><option>Instagram</option><option>Facebook</option>
-            </select>
-          </label>
+        <div className="w-full lg:w-[270px] shrink-0 card p-4 space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            <label className="block text-sm">De <input type="date" className="input-box mt-1" value={de} onChange={(e) => setDe(e.target.value)} /></label>
-            <label className="block text-sm">Até <input type="date" className="input-box mt-1" value={ate} onChange={(e) => setAte(e.target.value)} /></label>
+            <label className="block text-sm font-medium text-slate-700">De <input type="date" className="input-box mt-1 w-full" value={de} onChange={(e) => setDe(e.target.value)} /></label>
+            <label className="block text-sm font-medium text-slate-700">Até <input type="date" className="input-box mt-1 w-full" value={ate} onChange={(e) => setAte(e.target.value)} /></label>
           </div>
-          <label className="block text-sm">Unidade
-            <select className="input-box mt-1" value={unidade} onChange={(e) => setUnidade(e.target.value)}>
-              <option>Todas Unidades</option><option>OralDents - Arcos</option><option>OralDents - Bambui</option><option>OralDents - Formiga</option><option>OralDents - Piumhi</option>
-            </select>
+          <label className="block text-sm font-medium text-slate-700">Buscar
+            <input className="input-box mt-1 w-full" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Texto em qualquer coluna..." />
           </label>
-          <label className="block text-sm">Prestador
-            <select className="input-box mt-1" value={prestador} onChange={(e) => setPrestador(e.target.value)}>
-              <option>Todos Prestadores</option>
-            </select>
-          </label>
-          <label className="block text-sm">Prestador ligou
-            <select className="input-box mt-1" value={prestadorLigou} onChange={(e) => setPrestadorLigou(e.target.value)}>
-              <option>Todos Prestadores</option>
-            </select>
-          </label>
-          <label className="block text-sm">Tipo
-            <select className="input-box mt-1" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-              <option>Detalhar</option><option>Resumido</option>
-            </select>
-          </label>
-          <label className="block text-sm">Leads
-            <select className="input-box mt-1" value={leads} onChange={(e) => setLeads(e.target.value)}>
-              <option>TODOS</option><option>Novos</option><option>Em atendimento</option><option>Agendados</option>
-            </select>
-          </label>
-          <button onClick={gerar} disabled={loading} className="w-full h-11 rounded-md bg-blue-600 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
-            <RefreshCw size={16} aria-hidden="true" /> {loading ? "Gerando..." : "Gerar"}
+          <button onClick={gerar} disabled={loading} className="btn-primary w-full inline-flex items-center justify-center gap-2 disabled:opacity-60">
+            <RefreshCw size={16} aria-hidden="true" />{loading ? "Gerando..." : "Gerar"}
           </button>
+          {error && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{error}</p>}
         </div>
 
-        {/* checklist de índices */}
-        <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-slate-900 mb-2">Tipos de Índice:</h3>
-          <div className="border border-gray-200 rounded-lg overflow-hidden max-h-[420px] overflow-y-auto">
+        {/* checklist de colunas */}
+        <div className="flex-1 min-w-0 w-full">
+          <h3 className="font-semibold text-slate-900 mb-2">Colunas do relatório</h3>
+          <div className="border border-slate-200/80 rounded-2xl overflow-hidden max-h-[420px] overflow-y-auto bg-white">
             {columns.map((c, i) => (
-              <label key={c.key} className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${i % 2 === 1 ? "bg-cyan-50" : "bg-white"}`}>
+              <label key={c.key} className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${i % 2 === 1 ? "bg-blue-50/60" : "bg-white"}`}>
                 <input type="checkbox" checked={checked.includes(c.key)} onChange={() => toggleCol(c.key)} />
                 {c.label}
               </label>
@@ -142,50 +157,34 @@ export default function ReportView({ block, model }: { block: string; model: str
 
       {done && (
         <div className="mt-8">
-          <div className="flex justify-center">
-            <button onClick={gerar} className="px-6 h-11 rounded-md bg-blue-600 text-white font-bold inline-flex items-center gap-2"><RefreshCw size={16} />ATUALIZAR PÁGINA</button>
+          <div className="card text-center py-4 px-3">
+            <span className="font-bold text-slate-900" style={{ fontSize: 22 }}>RELATÓRIO {block.toUpperCase()}</span>
           </div>
-          <div className="border border-gray-300 rounded-md text-center py-3 mt-6">
-            <span className="font-bold" style={{ fontSize: 24 }}>RELATÓRIO {block.toUpperCase()}</span>
+          <div className="card p-4 mt-3">
+            <strong className="text-slate-900">Filtros aplicados</strong>
+            <p className="text-sm text-slate-600 mt-1">{filtrosAplicados}</p>
           </div>
-          <div className="border border-gray-300 rounded-md p-3 mt-3">
-            <strong>FILTROS APLICADOS</strong>
-            <p className="text-sm text-gray-700 mt-1">{filtrosAplicados}</p>
-          </div>
-          <div className="flex justify-end items-center gap-3 mt-3 text-sm flex-wrap">
-            <span>Impresso em {nowStr}</span>
-            <span>Impresso por Gestao</span>
+          <div className="flex justify-end items-center gap-3 mt-3 text-sm flex-wrap text-slate-500">
+            <span>Gerado em {nowStr}</span>
             <button onClick={() => window.print()} className="btn-ghost inline-flex items-center gap-1.5"><Printer size={15} />Imprimir</button>
             <button onClick={downloadXls} className="btn-ghost inline-flex items-center gap-1.5"><FileDown size={15} />Download XLS</button>
           </div>
-          <fieldset className="border border-gray-300 rounded-md p-3 mt-3">
-            <legend className="px-2 text-sm font-semibold">Legenda de Cores</legend>
-            <div className="flex gap-4 flex-wrap text-xs text-gray-700">
-              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm inline-block bg-blue-100 border border-blue-300" /> Novo</span>
-              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm inline-block bg-green-100 border border-green-300" /> Ativo</span>
-              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm inline-block bg-yellow-100 border border-yellow-300" /> Pendente</span>
-              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm inline-block bg-red-100 border border-red-300" /> Cancelado</span>
-            </div>
-          </fieldset>
           {rows.length === 0 ? (
-            <p className="text-slate-500 text-center py-8">Nenhum item encontrado para os filtros aplicados.</p>
+            <p className="text-slate-500 text-center py-8">Nenhum registro encontrado para os filtros aplicados.</p>
           ) : (
-            <div className="overflow-x-auto mt-4">
-              <table className="w-full text-sm">
-                <thead><tr className="bg-slate-200">{shownCols.map((c) => <th key={c.key} className="px-3 py-2 text-left font-semibold text-slate-900">{c.label}</th>)}</tr></thead>
+            <div className="overflow-x-auto mt-4 rounded-2xl border border-slate-200/80 bg-white">
+              <table className="w-full text-sm min-w-[560px]">
+                <thead className="table-head"><tr>{shownCols.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className={`border-b ${i % 2 === 1 ? "bg-slate-50" : ""}`}>
-                      {shownCols.map((c) => <td key={c.key} className="px-3 py-2">{fmt(r[c.key], c.key, c.label)}</td>)}
+                    <tr key={i} className={`table-row border-b border-slate-100 last:border-0 ${i % 2 === 1 ? "bg-slate-50/60" : ""}`}>
+                      {shownCols.map((c) => <td key={c.key} className="px-3 py-2.5">{fmt(r[c.key], c.key, c.label)}</td>)}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          <div className="flex justify-center mt-6">
-            <button onClick={gerar} className="px-6 h-11 rounded-md bg-blue-600 text-white font-bold inline-flex items-center gap-2"><RefreshCw size={16} />ATUALIZAR PÁGINA</button>
-          </div>
         </div>
       )}
     </div>

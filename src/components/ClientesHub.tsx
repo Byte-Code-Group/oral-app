@@ -27,6 +27,7 @@ export default function ClientesHub({ userName }: { userName: string }) {
   }, [searchParams]);
   const [editClient, setEditClient] = useState<ClientRow | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
 
   function closeForm() {
     setFormOpen(false);
@@ -36,6 +37,7 @@ export default function ClientesHub({ userName }: { userName: string }) {
   return (
     <div>
       <SectionHeader title="Clientes" icon={<ModuleIcon slug="clientes" size={20} />} subtitle="Busque, cadastre, edite ou exclua um cliente." />
+      {notice && <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-3 py-2 mb-3">{notice}</p>}
       <div className="card p-5 sm:p-6 animate-fade-up">
         <CrudTable
           model="clients"
@@ -53,7 +55,13 @@ export default function ClientesHub({ userName }: { userName: string }) {
           initial={editClient}
           userName={userName}
           onClose={closeForm}
-          onSaved={() => { setRefreshKey((k) => k + 1); closeForm(); }}
+          onSaved={() => {
+            setRefreshKey((k) => k + 1);
+            const msg = editClient ? "Cliente atualizado." : "Cliente cadastrado.";
+            setNotice(msg);
+            window.setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500);
+            closeForm();
+          }}
         />
       )}
     </div>

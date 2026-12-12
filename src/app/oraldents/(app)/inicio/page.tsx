@@ -236,7 +236,7 @@ export default async function InicioPage() {
                 <li key={a.id} className="flex items-center gap-4 py-3">
                   <span className="w-14 text-center shrink-0">
                     <span className="block text-sm font-semibold text-slate-900">{a.time}</span>
-                    <span className="block text-[11px] text-slate-500">{a.date.slice(5).split("-").reverse().join("/")}</span>
+                    <span className="block text-[11px] text-slate-500">{a.date.split("-").reverse().join("/")}</span>
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-medium text-slate-900 truncate">{a.clientName}</span>

@@ -1,13 +1,15 @@
 "use client";
 import { Suspense } from "react";
 import { useEffect, useState } from "react";
-import { Send, X } from "lucide-react";
+import { Check, Send } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { ModuleIcon } from "@/components/icons";
 import { CAPTACAO_BLOCKS } from "@/lib/modules";
 import { usePageParam } from "@/lib/usePageParam";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
+import Drawer from "@/components/Drawer";
 
 const BLOCKS = ["Cadastrar Leads Redes Sociais", "Cadastrar Leads Comércio"];
 const ORIGENS = ["3S", "Facebook", "Google", "Indicação (Cap. Interna)", "Instagram", "Panfletagem", "Parceria (Urna)", "Projeto empresa (Convênio)", "Projeto Escola", "Site", "W3V"];
@@ -22,7 +24,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
   const [filial, setFilial] = useState("OralDents - Arcos");
   const [patients, setPatients] = useState([{ name: "", phone: "", phone2: "" }]);
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   function setQtdN(n: number) {
     setQtd(n);
@@ -38,26 +40,46 @@ function LeadForm({ onClose }: { onClose: () => void }) {
 
   async function enviar() {
     const valid = patients.filter((p) => p.name.trim());
-    if (valid.length === 0) { setMsg("Informe ao menos o nome de um paciente."); return; }
+    if (valid.length === 0) { setMsg({ kind: "error", text: "Informe ao menos o nome de um paciente." }); return; }
     setSaving(true);
+    setMsg(null);
+    let saved = 0;
     try {
       for (const p of valid) {
         const r = await fetch("/api/crud/leads", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: p.name, phone: p.phone, origin: origem, interest: tratamento === "Selecione" ? "" : tratamento, status: "Novo", notes: `Campanha: ${campanha} | Filial: ${filial} | Tel2: ${p.phone2}` }),
         });
-        if (!r.ok) throw new Error("lead");
+        if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          throw new Error(j.error || "Não foi possível salvar. Tente novamente.");
+        }
+        saved++;
       }
-      setMsg(`${valid.length} lead(s) cadastrado(s) com sucesso.`);
+      setMsg({ kind: "ok", text: `${saved} ${saved === 1 ? "lead cadastrado" : "leads cadastrados"} com sucesso.` });
       setTimeout(onClose, 1200);
-    } catch { setMsg("Não foi possível salvar. Tente novamente."); }
+    } catch (e) {
+      const detail = e instanceof Error && e.message ? e.message : "Não foi possível salvar. Tente novamente.";
+      setMsg({ kind: "error", text: saved > 0 ? `${saved} ${saved === 1 ? "lead foi salvo" : "leads foram salvos"}, mas o restante falhou: ${detail}` : detail });
+    }
     setSaving(false);
   }
 
   return (
-    <div className="card p-5 sm:p-6 relative animate-fade-up">
-      <button onClick={onClose} aria-label="Fechar" title="Fechar" className="btn-icon absolute top-4 right-5"><X size={20} /></button>
-      <h2 className="text-xl text-slate-900 font-semibold">Cadastro Leads</h2>
+    <Drawer
+      title="Cadastro de leads"
+      subtitle="Preencha os pacientes captados e envie."
+      onClose={onClose}
+      size="xwide"
+      footer={
+        <div className="flex gap-2">
+          <button onClick={enviar} disabled={saving} className="btn-primary flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60">
+            <Send size={16} />{saving ? "Enviando..." : "Enviar"}
+          </button>
+          <button onClick={onClose} className="btn-ghost">Cancelar</button>
+        </div>
+      }
+    >
         <div className="flex gap-4 flex-wrap items-end mt-5">
           <label className="text-xs font-bold">QTD Telefones:
             <select className="input-box !w-24 mt-1" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
@@ -104,33 +126,27 @@ function LeadForm({ onClose }: { onClose: () => void }) {
             </select>
           </label>
         </div>
-        {msg && <p className="text-sm text-blue-600 mt-4">{msg}</p>}
-      <div className="mt-6 flex gap-2">
-        <button onClick={enviar} disabled={saving} className="btn-primary inline-flex items-center gap-2 disabled:opacity-60">
-          <Send size={16} />{saving ? "Enviando..." : "Enviar"}
-        </button>
-        <button onClick={onClose} className="btn-ghost">Cancelar</button>
-      </div>
-    </div>
+        {msg && (
+          <p role={msg.kind === "error" ? "alert" : "status"} className={`rounded-xl border text-sm px-3 py-2 mt-4 inline-flex items-center gap-2 ${msg.kind === "error" ? "bg-red-50 border-red-200 text-red-700" : "bg-emerald-50 border-emerald-200 text-emerald-700"}`}>
+            {msg.kind === "ok" && <Check size={15} />}{msg.text}
+          </p>
+        )}
+    </Drawer>
   );
 }
 
 function CaptacaoPage() {
   const [open, setOpen] = useState(false);
   const [sub] = usePageParam("sub", CAPTACAO_BLOCKS);
-  // Subaba da sidebar abre o formulário de lead direto.
-  useEffect(() => { if (sub) setOpen(true); }, [sub]);
+  const searchParams = useSearchParams();
+  // Subaba da sidebar ou ação rápida (?novo=1) abre o formulário direto.
+  useEffect(() => { if (sub || searchParams.get("novo") === "1") setOpen(true); }, [sub, searchParams]);
   return (
     <div>
       <SectionHeader title="Captação" icon={<ModuleIcon slug="captacao" size={20} />} />
-      {open ? (
-        <LeadForm onClose={() => setOpen(false)} />
-      ) : (
-        <>
-          <BlockHub blocks={BLOCKS} onSelect={() => setOpen(true)} />
-          <VoltarButton />
-        </>
-      )}
+      <BlockHub blocks={BLOCKS} onSelect={() => setOpen(true)} />
+      <VoltarButton />
+      {open && <LeadForm onClose={() => setOpen(false)} />}
     </div>
   );
 }

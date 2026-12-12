@@ -69,6 +69,11 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   const [formProcedure, setFormProcedure] = useState(PROCEDURES[0]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  function flash(msg: string) {
+    setNotice(msg);
+    window.setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500);
+  }
 
   // Quando o servidor devolve dados novos (router.refresh), sincroniza a lista local.
   useEffect(() => { setAppts(appointments); }, [appointments]);
@@ -112,6 +117,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       setError("Não foi possível mudar o status do agendamento. Tente novamente.");
       return;
     }
+    flash(`Status alterado para ${s}.`);
     router.refresh();
   }
 
@@ -161,6 +167,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       return;
     }
     setSaving(false);
+    flash(slot.editing ? "Agendamento atualizado." : "Agendamento criado.");
     setSlot(null);
     router.refresh();
   }
@@ -254,6 +261,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       <SectionHeader title="Agenda" icon={<ModuleIcon slug="agenda" size={20} />} subtitle={`${fmtDateLong(date)} · ${dayTotal} atendimento${dayTotal === 1 ? "" : "s"} · ${dayDone} concluído${dayDone === 1 ? "" : "s"}${dayMissing > 0 ? ` · ${dayMissing} falta${dayMissing === 1 ? "" : "s"}` : ""}`} />
 
       {error && !slot && <p role="alert" className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 mb-3">{error}</p>}
+      {notice && <p role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-3 py-2 mb-3">{notice}</p>}
 
       {/* Barra do dia */}
       <div className="card px-3 sm:px-4 py-3 flex items-center gap-2 flex-wrap">
