@@ -38,17 +38,27 @@ function LeadForm({ onClose }: { onClose: () => void }) {
     setPatients((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   }
 
+  async function unitIdForFilial(): Promise<string | undefined> {
+    try {
+      const r = await fetch("/api/crud/units?take=50");
+      const j = await r.json().catch(() => ({}));
+      const units = (j.rows || []) as { id: string; name: string }[];
+      return units.find((u) => u.name === filial)?.id;
+    } catch { return undefined; }
+  }
+
   async function enviar() {
     const valid = patients.filter((p) => p.name.trim());
     if (valid.length === 0) { setMsg({ kind: "error", text: "Informe ao menos o nome de um paciente." }); return; }
     setSaving(true);
     setMsg(null);
     let saved = 0;
+    const filialUnitId = await unitIdForFilial();
     try {
       for (const p of valid) {
         const r = await fetch("/api/crud/leads", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: p.name, phone: p.phone, origin: origem, interest: tratamento === "Selecione" ? "" : tratamento, status: "Novo", notes: `Campanha: ${campanha} | Filial: ${filial} | Tel2: ${p.phone2}` }),
+          body: JSON.stringify({ name: p.name, phone: p.phone, origin: origem, interest: tratamento === "Selecione" ? "" : tratamento, status: "Novo", unitId: filialUnitId, notes: `Campanha: ${campanha} | Filial: ${filial} | Tel2: ${p.phone2}` }),
         });
         if (!r.ok) {
           const j = await r.json().catch(() => ({}));

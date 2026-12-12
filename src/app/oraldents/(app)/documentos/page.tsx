@@ -13,9 +13,16 @@ const BLOCKS = ["Atestados", "Receitas", "Imprime Documentos", "Anexar Documento
 const DOC_COLS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }];
 const DOC_FIELDS = [{ key: "title", label: "Título" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }, { key: "fileName", label: "Arquivo" }];
 
+const KIND_BY_BLOCK: Record<string, string> = {
+  "Atestados": "Atestado",
+  "Receitas": "Receita",
+  "Contratos": "Contrato",
+  "Anexar Documentos": "Anexo",
+};
+
 function DocumentosPage() {
   const [active, setActive] = usePageParam("sub", BLOCKS);
-  const isAtestado = active === "Atestados";
+  const kind = active ? KIND_BY_BLOCK[active] : undefined;
 
   return (
     <div>
@@ -25,9 +32,9 @@ function DocumentosPage() {
           <CrudTable
             model="documents"
             columns={DOC_COLS}
-            createLabel={isAtestado ? "Novo Atestado" : "Novo Documento"}
+            createLabel={active === "Atestados" ? "Novo Atestado" : active === "Receitas" ? "Nova Receita" : active === "Contratos" ? "Novo Contrato" : "Novo Documento"}
             fields={DOC_FIELDS}
-            kindFilter={isAtestado ? "Atestado" : undefined}
+            kindFilter={kind}
           />
         </InlineBlock>
       ) : (

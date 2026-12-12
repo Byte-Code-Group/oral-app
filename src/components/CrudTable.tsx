@@ -68,7 +68,9 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     e.preventDefault();
     setSaving(true); setError(null);
     const body: Record<string, unknown> = {};
-    for (const f of fields) { const v = form[f.key] ?? ""; body[f.key] = f.type === "number" ? Number(v) || 0 : v; }
+    for (const f of fields) { const v = form[f.key] ?? ""; body[f.key] = f.type === "number" ? (v.trim() === "" ? null : Number(v)) : v; }
+    // Bloco filtrado por tipo grava o tipo junto: o registro não some da lista.
+    if (kindFilter) body.kind = kindFilter;
     try {
       const r = await fetch(`/api/crud/${model}${editing ? `?id=${editing}` : ""}`, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!r.ok) {

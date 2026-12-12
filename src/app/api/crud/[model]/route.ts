@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUnitId, getCurrentUser } from "@/lib/auth";
+import { getCurrentUnitId, getCurrentUser, isAdmin } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { apiError } from "@/lib/apiError";
 // Whitelist: model slug -> prisma delegate name + searchable fields
@@ -37,7 +37,7 @@ const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: b
 function delegateFor(model: string) {
   const cfg = MODELS[model];
   if (!cfg) return null;
-  return { cfg, d: (prisma as unknown as Record<string, { findMany: Function; create: Function; update: Function; delete: Function; count: Function }>)[cfg.delegate] };
+  return { cfg, d: (prisma as unknown as Record<string, { findMany: Function; findUnique: Function; create: Function; update: Function; delete: Function; count: Function }>)[cfg.delegate] };
 }
 function normalizeDate(v: unknown): unknown {
   // O Prisma só aceita DateTime em ISO completo com fuso. As telas mandam
@@ -59,24 +59,33 @@ function stripSecrets<T extends Record<string, unknown>>(row: T): T {
   const { passwordHash: _ph, ...rest } = row as Record<string, unknown>;
   return rest as T;
 }
-function clean(body: Record<string, unknown>): Record<string, unknown> {
+function clean(body: Record<string, unknown>, allowNull = false): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(body)) {
-    if (v === "" || v === null || v === undefined) continue;
-    if (k === "passwordHash") continue;
+    if (k === "passwordHash" || k === "id" || k === "createdAt" || k === "updatedAt") continue;
+    if (v === undefined) continue;
+    // No PUT, null limpa o campo de verdade; "" também vira null.
+    if (v === null || v === "") { if (allowNull) out[k] = null; continue; }
     out[k] = normalizeDate(v);
   }
   return out;
 }
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+/** Usuários e unidades: só administrador grava (e lista usuários). */
+const ADMIN_MODELS = new Set(["users", "units"]);
 export async function GET(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
-  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
   const { cfg, d } = found;
+  if (model === "users" && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para listar usuários." }, { status: 403 });
   const q = req.nextUrl.searchParams.get("q") || "";
   const kind = req.nextUrl.searchParams.get("kind") || "";
-  const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1"));
+  const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1") || 1);
   const take = Math.min(500, Math.max(1, Number(req.nextUrl.searchParams.get("take") || "10") || 10));
   try {
     const unitId = cfg.unitScoped ? await getCurrentUnitId() : null;
@@ -93,37 +102,78 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   } catch (e) { return apiError(e, `crud GET ${model}`); }
 }
 export async function POST(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
-  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
+  if (ADMIN_MODELS.has(model) && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para esta operação." }, { status: 403 });
   const { cfg, d } = found;
-  const body = clean(await req.json().catch(() => ({})));
+  const raw = await req.json().catch(() => null);
+  if (!isPlainObject(raw)) return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
+  const body = clean(raw);
   try {
-    if (cfg.unitScoped) { const unitId = await getCurrentUnitId(); if (unitId) body.unitId = unitId; }
+    if (cfg.unitScoped) {
+      // Unidade explícita e existente é respeitada (ex.: filial da captação);
+      // senão vale a unidade selecionada na sessão.
+      const explicit = typeof body.unitId === "string" ? body.unitId : null;
+      const valid = explicit ? await prisma.unit.findUnique({ where: { id: explicit }, select: { id: true } }).catch(() => null) : null;
+      body.unitId = valid?.id ?? (await getCurrentUnitId());
+      if (!body.unitId) delete body.unitId;
+    }
     await prepareUserPassword(model, body);
     const row = await d.create({ data: body });
     return NextResponse.json({ row: stripSecrets(row) });
   } catch (e) { return apiError(e, `crud ${model}`); }
 }
 export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
-  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
-  const { d } = found;
+  if (ADMIN_MODELS.has(model) && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para esta operação." }, { status: 403 });
+  const { cfg, d } = found;
   const id = req.nextUrl.searchParams.get("id") || "";
-  const body = clean(await req.json().catch(() => ({})));
-  delete body.unitId; delete body.id;
-  try { await prepareUserPassword(model, body); const row = await d.update({ where: { id }, data: body }); return NextResponse.json({ row: stripSecrets(row) }); }
-  catch (e) { return apiError(e, `crud ${model}`); }
+  if (!id) return NextResponse.json({ error: "Informe o registro a editar." }, { status: 400 });
+  const raw = await req.json().catch(() => null);
+  if (!isPlainObject(raw)) return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
+  const body = clean(raw, true);
+  delete body.unitId;
+  try {
+    if (cfg.unitScoped) {
+      const existing = await d.findUnique({ where: { id } });
+      if (!existing) return NextResponse.json({ error: "Registro não encontrado. Ele pode já ter sido excluído." }, { status: 404 });
+      const unitId = await getCurrentUnitId();
+      if (existing.unitId && unitId && existing.unitId !== unitId) {
+        return NextResponse.json({ error: "Este registro pertence a outra unidade." }, { status: 403 });
+      }
+    }
+    await prepareUserPassword(model, body);
+    const row = await d.update({ where: { id }, data: body });
+    return NextResponse.json({ row: stripSecrets(row) });
+  } catch (e) { return apiError(e, `crud ${model}`); }
 }
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
-  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const { model } = await ctx.params;
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
+  if (ADMIN_MODELS.has(model) && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para esta operação." }, { status: 403 });
   const id = req.nextUrl.searchParams.get("id") || "";
-  try { await found.d.delete({ where: { id } }); return NextResponse.json({ ok: true }); }
-  catch (e) { return apiError(e, `crud ${model}`); }
+  if (!id) return NextResponse.json({ error: "Informe o registro a excluir." }, { status: 400 });
+  if (model === "users" && id === user.id) return NextResponse.json({ error: "Você não pode excluir o próprio usuário." }, { status: 400 });
+  try {
+    if (found.cfg.unitScoped) {
+      const existing = await found.d.findUnique({ where: { id } });
+      if (!existing) return NextResponse.json({ error: "Registro não encontrado. Ele pode já ter sido excluído." }, { status: 404 });
+      const unitId = await getCurrentUnitId();
+      if (existing.unitId && unitId && existing.unitId !== unitId) {
+        return NextResponse.json({ error: "Este registro pertence a outra unidade." }, { status: 403 });
+      }
+    }
+    await found.d.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (e) { return apiError(e, `crud ${model}`); }
 }
