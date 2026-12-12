@@ -26,6 +26,9 @@ COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# Scripts operacionais (ex.: criar empresa de teste) rodam via docker exec
+# dentro do container; só os .mjs, sem o restante do código-fonte.
+COPY --chown=node:node scripts/*.mjs ./scripts/
 COPY --chown=node:node docker-entrypoint.sh ./
 USER node
 EXPOSE 3000

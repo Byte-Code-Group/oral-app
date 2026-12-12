@@ -631,7 +631,7 @@ async function main() {
     { title: "Atestado - Maria Silva Exemplo", kind: "Atestado", content: "Atestado de comparecimento de exemplo." },
     { title: "Receita - João Santos Exemplo", kind: "Receita", content: "Receita de exemplo." },
     { title: "Contrato Franqueado Exemplo", kind: "Contrato", content: "Contrato de exemplo." },
-  ]) await prisma.document.create({ data: { ...d, clientId: clientRecs[0].id } });
+  ]) await prisma.document.create({ data: { ...d, clientId: clientRecs[0].id, unitId: arcos.id } });
   await prisma.documentTemplate.create({ data: { name: "Modelo de Atestado", kind: "Atestado", content: "Atesto para os devidos fins..." } });
   await prisma.documentTemplate.create({ data: { name: "Modelo de Receita", kind: "Receita", content: "Receita..." } });
   // NPS seed — Arcos Dez/2026, valores do inventário
@@ -685,14 +685,14 @@ async function main() {
   await prisma.digitalSignature.create({ data: { documentTitle: "Contrato de Tratamento - Maria Silva Exemplo", signerName: "Maria Silva Exemplo", status: "Pendente" } });
   await prisma.messageTemplate.create({ data: { name: "Lembrete de consulta", content: "Olá! Lembramos sua consulta amanhã às {hora}.", context: "Agenda" } });
   await prisma.smsCampaign.create({ data: { name: "Campanha Dezembro 2026", message: "Promoção de avaliação gratuita em dezembro!", status: "Ativa" } });
-  await prisma.invoice.create({ data: { number: "000001", clientName: "Maria Silva Exemplo", total: 1250, status: "Emitida", isBeta: true } });
+  await prisma.invoice.create({ data: { number: "000001", clientName: "Maria Silva Exemplo", total: 1250, status: "Emitida", isBeta: true, unitId: arcos.id } });
   // Boletos de exemplo para o Dashboard Financeiro (3 parcelas canceladas, estrutura do levantamento)
   const boletos = [
     { number: "BOL-001", clientName: "Cliente Exemplo", total: 123.68, installment: "1/3", off: -28, billing: "Dentalvidas" },
     { number: "BOL-002", clientName: "Cliente Exemplo", total: 123.66, installment: "2/3", off: 2, billing: "Dentalvidas" },
     { number: "BOL-003", clientName: "Cliente Exemplo", total: 123.66, installment: "3/3", off: 33, billing: "Dentalvidas" },
   ];
-  for (const b of boletos) await prisma.invoice.create({ data: { number: b.number, clientName: b.clientName, total: b.total, status: "Cancelado", isBeta: false, installment: b.installment, dueDate: relDate(b.off), billing: b.billing } });
+  for (const b of boletos) await prisma.invoice.create({ data: { number: b.number, clientName: b.clientName, total: b.total, status: "Cancelado", isBeta: false, installment: b.installment, dueDate: relDate(b.off), billing: b.billing, unitId: arcos.id } });
   console.log("Seed concluído: gestao / Admin@123, 4 unidades, 150 procedimentos reais (tabela Particular Arcos), 67 convênios, 18 especialidades, clientes/agenda/financeiro/NPS/BI/PdV de exemplo.");
 }
 main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });

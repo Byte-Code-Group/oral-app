@@ -23,6 +23,8 @@ model Unit {
   npsSurveys NpsSurvey[]
   biValues BiIndicatorValue[]
   pdvAttendances PdvAttendance[]
+  invoices Invoice[]
+  documents Document[]
   userUnits UserUnit[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -402,8 +404,13 @@ model Document {
   clientId String?
   client Client? @relation(fields: [clientId], references: [id])
   status String @default("Ativo")
+  // Unidade dona do documento (isolamento entre empresas/unidades).
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([unitId])
 }
 model DocumentTemplate {
   id String @id @default(cuid())
@@ -551,6 +558,11 @@ model Invoice {
   dueDate DateTime?
   paidDate DateTime?
   billing String?
+  // Unidade dona do boleto/nota (isolamento entre empresas/unidades).
+  unitId String?
+  unit Unit? @relation(fields: [unitId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([unitId])
 }

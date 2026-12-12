@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getCurrentUnitId } from "@/lib/auth";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
@@ -7,7 +8,8 @@ export const dynamic = "force-dynamic";
 export default async function FinanceiroDashboard() {
   let invoices: { id: string; number: string; clientName: string; total: number; status: string; installment: string | null; dueDate: string | null; paidDate: string | null; billing: string | null; createdAt: string }[] = [];
   try {
-    const rows = await prisma.invoice.findMany({ where: { installment: { not: null } }, orderBy: { dueDate: "asc" }, take: 100 });
+    const unitId = await getCurrentUnitId();
+    const rows = await prisma.invoice.findMany({ where: { installment: { not: null }, ...(unitId ? { unitId } : {}) }, orderBy: { dueDate: "asc" }, take: 100 });
     invoices = rows.map((r) => ({
       id: r.id, number: r.number, clientName: r.clientName, total: Number(r.total), status: r.status,
       installment: r.installment, dueDate: r.dueDate ? r.dueDate.toISOString().slice(0, 10) : null,

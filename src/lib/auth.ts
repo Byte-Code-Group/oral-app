@@ -86,9 +86,20 @@ export async function getCurrentUnitId(): Promise<string | null> {
       const unit = await prisma.unit.findUnique({ where: { id: cookieId }, select: { id: true } });
       if (unit) return unit.id;
     }
-    // Sem unidade selecionada (ou cookie inválido): usa a primeira unidade.
-    // Sem isto, registros criados ficavam sem unidade e sumiam das listas
-    // depois que o usuário selecionava uma unidade.
+    // Sem unidade selecionada (ou cookie inválido): usa a primeira unidade
+    // vinculada ao usuário (ex.: a conta da empresa de teste cai direto
+    // nela); sem vínculo, a primeira unidade do sistema. Sem isto,
+    // registros criados ficavam sem unidade e sumiam das listas depois
+    // que o usuário selecionava uma unidade.
+    const userId = await verifySession(jar.get(SESSION_COOKIE)?.value);
+    if (userId) {
+      const link = await prisma.userUnit.findFirst({
+        where: { userId },
+        orderBy: { unit: { createdAt: "asc" } },
+        select: { unitId: true },
+      });
+      if (link) return link.unitId;
+    }
     const first = await prisma.unit.findFirst({ orderBy: { createdAt: "asc" }, select: { id: true } });
     return first?.id ?? null;
   } catch { return cookieId ?? null; }
