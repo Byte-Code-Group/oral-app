@@ -81,47 +81,47 @@ function LeadForm({ onClose }: { onClose: () => void }) {
       }
     >
         <div className="flex gap-4 flex-wrap items-end mt-5">
-          <label className="text-xs font-bold">QTD Telefones:
-            <select className="input-box !w-24 mt-1" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
+          <label className="text-xs font-bold block">QTD Telefones:
+            <select className="input-box !w-24 mt-1 block" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
               {Array.from({ length: 100 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          <label className="text-xs font-bold">Tipo Tratamento:
-            <select className="input-box !w-56 mt-1" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
+          <label className="text-xs font-bold block">Tipo Tratamento:
+            <select className="input-box !w-56 mt-1 block" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
               {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
             </select>
           </label>
         </div>
         <div className="mt-6 space-y-5">
           {patients.slice(0, 10).map((p, i) => (
-            <div key={i} className="grid md:grid-cols-6 gap-3 items-end">
-              <label className="text-xs font-bold md:col-span-1">Nome Paciente {i + 1}:
+            <div key={i} className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 items-end border border-slate-100 rounded-2xl p-4">
+              <label className="text-xs font-bold block">Nome Paciente {i + 1}:
                 <input className="input-box mt-1" value={p.name} onChange={(e) => setPatient(i, "name", e.target.value)} />
               </label>
-              <label className="text-xs font-bold">Origem:
+              <label className="text-xs font-bold block">Origem:
                 <select className="input-box mt-1" value={origem} onChange={(e) => setOrigem(e.target.value)}>
                   {ORIGENS.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-bold">Campanha:
+              <label className="text-xs font-bold block">Campanha:
                 <input className="input-box mt-1" value={campanha} onChange={(e) => setCampanha(e.target.value)} />
               </label>
-              <label className="text-xs font-bold">Tipo Tratamento:
+              <label className="text-xs font-bold block">Tipo Tratamento:
                 <select className="input-box mt-1" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
                   {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-bold">Telefone:
+              <label className="text-xs font-bold block">Telefone:
                 <input className="input-box mt-1" value={p.phone} onChange={(e) => setPatient(i, "phone", e.target.value)} />
               </label>
-              <label className="text-xs font-bold">Telefone 2:
+              <label className="text-xs font-bold block">Telefone 2:
                 <input className="input-box mt-1" value={p.phone2} onChange={(e) => setPatient(i, "phone2", e.target.value)} />
               </label>
             </div>
           ))}
           {qtd > 10 && <p className="text-xs text-slate-500">Exibindo 10 de {qtd} telefones.</p>}
           <label className="text-xs font-bold block">Filial:
-            <select className="input-box !w-64 mt-1" value={filial} onChange={(e) => setFilial(e.target.value)}>
+            <select className="input-box !w-64 mt-1 block" value={filial} onChange={(e) => setFilial(e.target.value)}>
               {FILIAIS.map((f) => <option key={f}>{f}</option>)}
             </select>
           </label>
