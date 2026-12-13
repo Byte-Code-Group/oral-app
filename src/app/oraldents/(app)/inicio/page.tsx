@@ -167,7 +167,7 @@ export default async function InicioPage() {
               {chart7.map((d) => (
                 <div key={d.label} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end min-w-0">
                   <span className="text-xs font-medium text-slate-700">{d.count}</span>
-                  <div className="w-full max-w-[44px] rounded-t-lg bg-gradient-to-t from-blue-700 to-blue-400 animate-grow-bar" style={{ height: `${Math.max(d.count > 0 ? 6 : 0, (d.count / maxChart) * 100)}%` }} />
+                  <div className="w-full max-w-[44px] rounded-t-lg bg-blue-600 animate-grow-bar" style={{ height: `${Math.max(d.count > 0 ? 6 : 0, (d.count / maxChart) * 100)}%` }} />
                   <span className="text-xs text-slate-500 capitalize">{d.label}</span>
                 </div>
               ))}

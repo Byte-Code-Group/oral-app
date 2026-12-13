@@ -1,25 +1,27 @@
 /** @type {import('tailwindcss').Config} */
 // Tokens visuais do Oraldents — espelham as variáveis de globals.css.
 // Cor, raio, sombra e tamanho de texto fora daqui é divergência.
+// "blue" é sobrescrito pela escala cobalto da marca: todo blue-* do app segue a paleta.
+const cobalt = { 50: "#EEF3FE", 100: "#DCE6FC", 200: "#BCCEF8", 300: "#8EAEF2", 400: "#5B86EA", 500: "#3466E0", 600: "#1E54D8", 700: "#1843B3", 800: "#173A91", 900: "#172F6E", 950: "#0C1F44" };
 module.exports = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: { extend: {
     colors: {
-      primary: "#2563EB", primaryDark: "#1D4ED8", navy: "#0F172A",
-      bgsoft: "#F4F7FC", lavender: "#EFF6FF", muted: "#64748B",
-      brand: { 50: "#EFF6FF", 100: "#DBEAFE", 200: "#BFDBFE", 300: "#93C5FD", 400: "#60A5FA", 500: "#3B82F6", 600: "#2563EB", 700: "#1D4ED8", 800: "#1E40AF", 900: "#1E3A8A" },
+      primary: "#1E54D8", primaryDark: "#1843B3", navy: "#0D1B33",
+      bgsoft: "#F2F5F9", lavender: "#EEF3FE", muted: "#5B6B82",
+      brand: cobalt, blue: cobalt,
     },
-    fontFamily: { sans: ["Montserrat", "Poppins", "system-ui", "-apple-system", "Segoe UI", "sans-serif"] },
+    fontFamily: { sans: ["var(--font-sans)", "system-ui", "-apple-system", "Segoe UI", "sans-serif"] },
     fontSize: {
       micro: ["11px", "16px"],
       small: ["13px", "18px"],
     },
-    borderRadius: { card: "16px", control: "12px", small: "10px" },
+    borderRadius: { card: "14px", control: "10px", small: "8px" },
     boxShadow: {
-      card: "0 1px 2px rgba(15,23,42,0.05), 0 1px 3px rgba(15,23,42,0.04)",
-      lift: "0 8px 24px rgba(15,23,42,0.10), 0 2px 8px rgba(37,99,235,0.08)",
-      pop: "0 20px 48px rgba(15,23,42,0.18)",
-      brand: "0 4px 14px rgba(37,99,235,0.28)",
+      card: "0 1px 0 rgba(13,27,51,0.04)",
+      lift: "0 10px 28px -12px rgba(13,27,51,0.22)",
+      pop: "0 24px 56px -16px rgba(13,27,51,0.30), 0 2px 6px rgba(13,27,51,0.06)",
+      brand: "0 1px 0 rgba(12,31,68,0.18)",
     },
   } },
   plugins: []

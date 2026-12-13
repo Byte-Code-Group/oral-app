@@ -118,22 +118,22 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
       <li key={m.slug}>
         <div
           className={`group relative flex items-center rounded-control transition-all duration-200 ${
-            active ? "bg-blue-50" : "hover:bg-slate-100/80"
+            active ? "bg-white/[0.08]" : "hover:bg-white/[0.05]"
           } ${collapsed ? "justify-center" : ""}`}
         >
-          {active && !collapsed && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-blue-600" aria-hidden="true" />}
+          {active && !collapsed && <span className="absolute -left-3 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-blue-400" aria-hidden="true" />}
           <Link
             href={hrefOf(m)}
             onClick={onNavigate}
             title={m.name}
             aria-current={active ? "page" : undefined}
             className={`flex min-w-0 flex-1 items-center gap-3 px-3 h-11 rounded-control text-sm ${
-              active ? "text-blue-700 font-semibold" : "text-slate-600 group-hover:text-slate-900"
+              active ? "text-white font-semibold" : "text-blue-100/70 group-hover:text-white"
             } ${collapsed ? "flex-none px-0 w-11 justify-center" : ""}`}
           >
             <span
               className={`shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-small transition-colors ${
-                active ? "bg-blue-600 text-white shadow-brand" : "bg-slate-100 text-slate-500 group-hover:bg-white group-hover:text-blue-600"
+                active ? "bg-blue-600 text-white" : "text-blue-200/60 group-hover:text-white"
               }`}
               aria-hidden="true"
             >
@@ -142,7 +142,7 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
             {!collapsed && (
               <span className="flex-1 truncate">
                 {m.name}
-                {m.beta && <sup className="text-blue-600 font-semibold ml-1 text-micro">Beta</sup>}
+                {m.beta && <sup className="text-blue-300 font-semibold ml-1 text-micro">Beta</sup>}
               </span>
             )}
           </Link>
@@ -152,7 +152,7 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
               aria-label={expanded ? `Recolher ${m.name}` : `Expandir ${m.name}`}
               aria-expanded={expanded}
               title={expanded ? "Recolher subabas" : "Expandir subabas"}
-              className="btn-icon btn-icon-sm mr-1.5 shrink-0 text-slate-400 hover:text-blue-600"
+              className="btn-icon btn-icon-sm mr-1.5 shrink-0 !text-blue-200/50 hover:!text-white hover:!bg-white/10"
             >
               <ChevronDown size={16} className={`transition-transform duration-300 ${expanded ? "rotate-180" : ""}`} />
             </button>
@@ -161,7 +161,7 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
         {!collapsed && subs.length > 0 && showSubs && (
           <div className={`accordion ${expanded || q !== "" ? "open" : ""}`}>
             <div>
-              <ul className="ml-[26px] mt-0.5 mb-1.5 space-y-0.5 border-l border-slate-200 pl-2">
+              <ul className="ml-[26px] mt-0.5 mb-1.5 space-y-0.5 border-l border-white/10 pl-2">
                 {subs
                   .filter((s) => q === "" || s.label.toLowerCase().includes(q))
                   .map((s) => {
@@ -173,7 +173,7 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
                           onClick={() => { setActiveSub(s.label); onNavigate(); }}
                           aria-current={subActive ? "true" : undefined}
                           className={`flex items-center gap-2 px-2.5 h-9 rounded-small text-small transition-colors ${
-                            subActive ? "bg-blue-600 text-white font-medium shadow-brand" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                            subActive ? "bg-blue-600 text-white font-medium" : "text-blue-100/60 hover:bg-white/[0.05] hover:text-white"
                           }`}
                         >
                           <span className="shrink-0 inline-flex" aria-hidden="true"><BlockIcon name={s.label} size={14} /></span>
@@ -200,10 +200,10 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
           <button
             onClick={() => toggleSection(label)}
             aria-expanded={open}
-            className="w-full flex items-center gap-1 px-3 mb-1 text-micro font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 transition-colors"
+            className="w-full flex items-center gap-1 px-3 mb-1 text-small font-medium text-blue-200/50 hover:text-blue-100 transition-colors"
           >
             <span className="flex-1 text-left">{title ?? label}</span>
-            {items.length > 0 && <span className="text-micro font-medium bg-slate-100 text-slate-500 rounded-full px-1.5 py-0.5">{items.length}</span>}
+            {items.length > 0 && <span className="text-micro font-medium text-blue-200/40 px-1.5 tabular-nums">{items.length}</span>}
             <ChevronDown size={14} className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
           </button>
         )}
@@ -218,17 +218,17 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-white/95 backdrop-blur border-r border-slate-200 shadow-card transition-all duration-300 ${
+      className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-blue-950 text-white transition-all duration-300 ${
         mobileOpen ? "translate-x-0" : "-translate-x-full"
       } lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 ${collapsed ? "lg:w-[76px] w-[272px]" : "w-[272px]"}`}
     >
-      <div className={`flex items-center gap-3 px-4 h-[68px] border-b border-slate-100 shrink-0 ${collapsed ? "lg:px-0 lg:justify-center" : ""}`}>
+      <div className={`flex items-center gap-3 px-4 h-[68px] border-b border-white/[0.07] shrink-0 ${collapsed ? "lg:px-0 lg:justify-center" : ""}`}>
         <Link href="/oraldents/inicio" onClick={onNavigate} className="flex items-center gap-3 min-w-0" aria-label="Oraldents — Dashboard">
-          <span className="icon-tile-solid w-10 h-10 rounded-control font-bold text-xl shrink-0">O</span>
+          <span className="w-10 h-10 rounded-control bg-blue-600 text-white font-semibold text-xl inline-flex items-center justify-center shrink-0">O</span>
           {!collapsed && (
             <span className="min-w-0 leading-none">
-              <span className="block text-xl font-semibold text-slate-900 truncate">Oraldents</span>
-              <span className="block text-micro text-slate-400 mt-1 truncate">Gestão odontológica</span>
+              <span className="block text-xl font-semibold tracking-tight text-white truncate">Oraldents</span>
+              <span className="block text-micro text-blue-200/60 mt-1 truncate">Gestão odontológica</span>
             </span>
           )}
         </Link>
@@ -237,16 +237,16 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
       {!collapsed && (
         <div className="px-3 pt-3 shrink-0">
           <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-200/50" aria-hidden="true" />
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Filtrar menu..."
               aria-label="Filtrar menu"
-              className="w-full h-10 rounded-control pl-9 pr-8 text-small bg-slate-100 text-slate-800 placeholder-slate-400 outline-none border border-transparent focus:bg-white focus:border-blue-500 transition-colors"
+              className="w-full h-10 rounded-control pl-9 pr-8 text-small bg-white/[0.06] text-white placeholder-blue-200/40 outline-none border border-white/[0.06] focus:bg-white/10 focus:border-blue-400 transition-colors"
             />
             {filter && (
-              <button onClick={() => setFilter("")} aria-label="Limpar filtro do menu" className="absolute right-2 top-1/2 -translate-y-1/2 btn-icon !w-6 !h-6 text-slate-400">×</button>
+              <button onClick={() => setFilter("")} aria-label="Limpar filtro do menu" className="absolute right-2 top-1/2 -translate-y-1/2 btn-icon !w-6 !h-6 !text-blue-200/60 hover:!bg-white/10">×</button>
             )}
           </div>
         </div>
@@ -256,13 +256,13 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
         {favs.length > 0 && sectionBlock("Favoritos", favs.map((m) => m.slug), "Favoritos")}
         {SECTIONS.map((s) => sectionBlock(s.label, s.slugs))}
         {q !== "" && SECTIONS.every((s) => s.slugs.map(bySlug).filter(matches).length === 0) && favs.filter(matches).length === 0 && (
-          <p className="px-3 py-4 text-small text-slate-500 text-center">Nenhum módulo encontrado para “{filter}”.</p>
+          <p className="px-3 py-4 text-small text-blue-200/60 text-center">Nenhum módulo encontrado para “{filter}”.</p>
         )}
       </nav>
 
       {!collapsed && (
-        <div className="p-3 border-t border-slate-100 shrink-0">
-          <p className="text-center text-micro text-slate-400">Oraldents · v0.1.0</p>
+        <div className="p-3 border-t border-white/[0.07] shrink-0">
+          <p className="text-center text-micro text-blue-200/40">Oraldents · v0.1.0</p>
         </div>
       )}
     </aside>

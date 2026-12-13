@@ -69,7 +69,7 @@ export default async function BiIndicador({ params }: { params: Promise<{ slug: 
             <div className="flex items-end gap-1.5 h-32" role="img" aria-label="Gráfico dos valores lançados por mês">
               {[...ind.values].reverse().map((v, i) => (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                  <div className="w-full bg-gradient-to-t from-blue-700 to-blue-400 rounded-t-lg" style={{ height: `${Math.max(4, (Number(v.value) / maxValue) * 100)}%` }} title={`${MONTHS[v.month - 1]}/${v.year}: ${fmt(v.value)}`} />
+                  <div className="w-full bg-blue-600 rounded-t-lg" style={{ height: `${Math.max(4, (Number(v.value) / maxValue) * 100)}%` }} title={`${MONTHS[v.month - 1]}/${v.year}: ${fmt(v.value)}`} />
                   <span className="text-micro text-slate-500">{MONTHS[v.month - 1]}/{String(v.year).slice(2)}</span>
                 </div>
               ))}

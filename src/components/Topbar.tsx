@@ -130,7 +130,7 @@ export default function Topbar({ userName, units, currentUnitId, onMenu }: { use
           <>
             <div className="fixed inset-0 z-40" onClick={() => setUnitOpen(false)} aria-hidden="true" />
             <div className="absolute right-0 mt-2 w-[280px] bg-white border border-slate-200 rounded-card shadow-pop overflow-hidden z-50 animate-pop-in">
-              <div className="px-4 py-2.5 text-micro font-semibold uppercase tracking-wider text-slate-400">Trocar de unidade</div>
+              <div className="px-4 py-2.5 text-small font-semibold text-slate-500">Trocar de unidade</div>
               {unitError && <p role="alert" className="mx-3 mb-2 alert alert-error">{unitError}</p>}
               {units.length === 0 && <div className="px-4 pb-3 text-sm text-slate-500">Nenhuma unidade cadastrada.</div>}
               {units.map((u) => (
@@ -155,7 +155,7 @@ export default function Topbar({ userName, units, currentUnitId, onMenu }: { use
           title={userName}
           className="flex items-center gap-2.5 rounded-full hover:bg-slate-100 p-1.5 pr-2 transition-colors"
         >
-          <span className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-blue-700 text-white flex items-center justify-center font-bold text-base shadow-brand">{userName.charAt(0).toUpperCase()}</span>
+          <span className="w-9 h-9 rounded-full bg-blue-950 text-white flex items-center justify-center font-bold text-base">{userName.charAt(0).toUpperCase()}</span>
           <span className="hidden lg:block text-sm text-slate-800 max-w-[120px] truncate">{userName}</span>
         </button>
         {userOpen && (
@@ -163,7 +163,7 @@ export default function Topbar({ userName, units, currentUnitId, onMenu }: { use
             <div className="fixed inset-0 z-40" onClick={() => setUserOpen(false)} aria-hidden="true" />
             <div className="absolute right-0 mt-2 w-[250px] bg-white text-slate-800 border border-slate-200 rounded-card p-5 shadow-pop z-50 flex flex-col items-center animate-pop-in">
               <button onClick={() => setUserOpen(false)} aria-label="Fechar" className="btn-icon btn-icon-sm absolute top-3 right-3 text-slate-500"><X size={16} aria-hidden="true" /></button>
-              <span className="w-[72px] h-[72px] rounded-full bg-gradient-to-br from-blue-600 to-blue-700 text-white flex items-center justify-center font-bold text-3xl mt-2 shadow-brand">{userName.charAt(0).toUpperCase()}</span>
+              <span className="w-[72px] h-[72px] rounded-full bg-blue-950 text-white flex items-center justify-center font-bold text-3xl mt-2">{userName.charAt(0).toUpperCase()}</span>
               <div className="section-title mt-3">{userName}</div>
               <div className="text-small text-slate-500">Oraldents</div>
               <Link href="/oraldents/configuracoes?aba=Sistema" onClick={() => setUserOpen(false)} className="btn-primary w-full mt-4"><Settings size={16} />Gerenciar sua conta</Link>

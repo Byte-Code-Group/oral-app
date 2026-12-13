@@ -25,7 +25,7 @@ export default function LoginPage() {
     setLoading(false);
   }
   return (
-    <AuthShell title="Bem-vindo de volta!" subtitle="Por favor, faça login na sua conta.">
+    <AuthShell title="Bem-vindo de volta!" subtitle="Entre com seu usuário e senha.">
       <form onSubmit={submit} className="mt-8 space-y-5">
         {error && <p role="alert" className="alert alert-error">{error}</p>}
         <label className="field-label">Usuário <span className="text-red-600">*</span>

@@ -158,7 +158,7 @@ export default function ReportView({ block, model }: { block: string; model: str
       {done && (
         <div className="mt-8">
           <div className="card text-center py-5 px-3">
-            <span className="page-title uppercase tracking-wide">Relatório {block}</span>
+            <span className="page-title">Relatório {block}</span>
           </div>
           <div className="card p-5 mt-3">
             <strong className="card-title">Filtros aplicados</strong>
