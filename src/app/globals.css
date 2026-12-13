@@ -62,21 +62,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Checkbox/radio na cor da marca, tamanho único */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width: 16px; height: 16px; flex-shrink: 0; }
 
-/* ---- Animações suaves ---- */
+/* ---- Animações suaves ----
+   Entradas usam fill-mode backwards: com "both" o transform final fica aplicado e
+   prende overlays fixed (gaveta, diálogo) dentro do bloco animado. */
 @keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes grow-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
 
-.animate-fade-up { animation: fade-up 0.45s var(--ease-soft) both; }
+.animate-fade-up { animation: fade-up 0.45s var(--ease-soft) backwards; }
 .animate-fade-in { animation: fade-in 0.3s ease both; }
-.animate-pop-in { animation: pop-in 0.35s var(--ease-soft) both; }
+.animate-pop-in { animation: pop-in 0.35s var(--ease-soft) backwards; }
 .animate-slide-in-right { animation: slide-in-right 0.32s var(--ease-soft) both; }
 .animate-grow-bar { transform-origin: bottom; animation: grow-bar 0.6s var(--ease-soft) both; }
 
 /* Entrada em cascata: filhos surgem um após o outro */
-.stagger > * { animation: fade-up 0.45s var(--ease-soft) both; }
+.stagger > * { animation: fade-up 0.45s var(--ease-soft) backwards; }
 .stagger > *:nth-child(1) { animation-delay: 0.02s; }
 .stagger > *:nth-child(2) { animation-delay: 0.06s; }
 .stagger > *:nth-child(3) { animation-delay: 0.10s; }

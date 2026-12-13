@@ -25,7 +25,7 @@ export default function ModuleShell({ headerTitle, headerCenter, headerRight, as
       <div className="flex flex-col lg:flex-row">
         <aside className="lg:w-64 lg:min-h-screen bg-white border-b lg:border-b-0 lg:border-r border-slate-200/80 p-4 shrink-0">
           {asideTop}
-          <Link href="/oraldents" className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700">
+          <Link href="/oraldents/inicio" className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700">
             <ArrowLeft size={15} aria-hidden="true" />Voltar ao ERP
           </Link>
           <nav className="mt-2 block max-h-[360px] overflow-y-auto pr-1 lg:max-h-none lg:overflow-visible lg:pr-0" aria-label="Navegação do módulo">
