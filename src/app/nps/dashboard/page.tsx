@@ -2,20 +2,30 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { getCurrentUnitId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { currentMonthName, currentYear, fmtDate } from "@/lib/utils";
+import { currentMonth, currentYear, fmtDate } from "@/lib/utils";
+
+const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 export const dynamic = "force-dynamic";
 
 /** Dashboard NPS da unidade: números vêm da campanha cadastrada; os
  *  percentuais são calculados dos contadores, nunca fixos no código. */
-export default async function NpsDashboard() {
+export default async function NpsDashboard({ searchParams }: { searchParams: Promise<{ mes?: string; ano?: string }> }) {
   await requireAuth("/nps/login");
+  // Unidade = a selecionada (cookie do ERP/NPS); período = ?mes&ano, padrão mês atual.
+  const sp = await searchParams;
+  const mes = Number(sp.mes) >= 1 && Number(sp.mes) <= 12 ? Number(sp.mes) : currentMonth();
+  const ano = Number(sp.ano) > 2000 ? Number(sp.ano) : currentYear();
+  const unitId = await getCurrentUnitId();
+  let unitLabel: string | null = null;
   let survey = null;
   let responses: { participantName: string; score: number; comment: string | null; origin: string | null; treatment: string | null; date: Date }[] = [];
   let loadError = false;
   try {
-    survey = await prisma.npsSurvey.findFirst({ orderBy: { createdAt: "desc" }, include: { unit: true } });
+    survey = await prisma.npsSurvey.findFirst({ where: { unitId: unitId ?? undefined, month: mes, year: ano }, orderBy: { createdAt: "desc" }, include: { unit: true } });
+    if (unitId) unitLabel = (await prisma.unit.findUnique({ where: { id: unitId }, select: { name: true } }))?.name ?? null;
     if (survey) {
       responses = await prisma.npsResponse.findMany({ where: { surveyId: survey.id }, orderBy: { date: "desc" }, take: 10 });
     }
@@ -27,7 +37,7 @@ export default async function NpsDashboard() {
   const s = survey ?? { opinions: 0, emailShots: 0, smsShots: 0, whatsappShots: 0, crcCalls: 0, detractors: 0, neutrals: 0, promoters: 0, nps: 0 };
   const total = s.detractors + s.neutrals + s.promoters;
   const pct = (v: number) => (total > 0 ? `${((v / total) * 100).toFixed(1).replace(".", ",")}%` : "—");
-  const unitName = survey?.unit?.name ?? "Unidade selecionada";
+  const unitName = survey?.unit?.name ?? unitLabel ?? "Unidade selecionada";
   const cards: [string, number, string][] = [
     ["Opiniões", s.opinions, "/nps/relatorios/notas"],
     ["Disparos e-mail", s.emailShots, "/nps/relatorios/disparos"],
@@ -42,9 +52,9 @@ export default async function NpsDashboard() {
   ];
 
   return (
-    <NpsShell title={`Dashboard: ${unitName} · ${currentMonthName()}/${currentYear()}`}>
+    <NpsShell title={`Dashboard: ${unitName} · ${MONTHS[mes - 1]}/${ano}`}>
       {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar os dados do NPS. Recarregue a página para tentar novamente.</p>}
-      {!survey && !loadError && <p role="status" className="alert alert-info mb-4">Nenhuma campanha de NPS cadastrada ainda. Os números abaixo ficam zerados até a primeira campanha ser registrada.</p>}
+      {!survey && !loadError && <p role="status" className="alert alert-info mb-4">Nenhuma campanha de NPS desta unidade em {MONTHS[mes - 1]}/{ano}. Troque a unidade ou o período em “Trocar Unidade”.</p>}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {cards.map(([label, v, href]) => (
           <div key={label} className="card card-hover p-5">

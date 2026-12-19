@@ -9,14 +9,14 @@ import ModuleShell from "./ModuleShell";
 /** Casca do módulo BI no mesmo padrão visual do ERP: azul com branco,
  *  navegação à esquerda (rola na horizontal no celular). Itens do menu
  *  sem tela própria aparecem como texto, não como link falso. */
-export default function BiShell({ children, title, activeCategory }: { children: React.ReactNode; title: string; activeCategory?: string }) {
+export default function BiShell({ children, title, activeCategory, scopeLabel }: { children: React.ReactNode; title: string; activeCategory?: string; scopeLabel?: string }) {
   const pathname = usePathname();
   const item = (href: string) =>
     `side-nav-item ${pathname === href ? "active" : ""}`;
   return (
     <ModuleShell
       headerTitle="Oraldents · B.I"
-      headerCenter={<span className="text-sm text-blue-100">Todas Unidades · {currentPeriodBR()}</span>}
+      headerCenter={<span className="text-sm text-blue-100">{scopeLabel ?? `Todas Unidades · ${currentPeriodBR()}`}</span>}
       headerRight={
         <span className="text-sm flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1.5"><Bell size={15} aria-hidden="true" />Você não tem notificações</span>

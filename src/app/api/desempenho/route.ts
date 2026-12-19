@@ -4,8 +4,6 @@ import { getCurrentUser } from "@/lib/auth";
 import { brl } from "@/lib/utils";
 import { apiError } from "@/lib/apiError";
 
-const UNIT_NAMES = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
-
 function pct(a: number, b: number): string {
   if (!b) return "0%";
   return `${((a / b) * 100).toFixed(1).replace(".", ",")}%`;
@@ -21,7 +19,7 @@ export async function GET(req: NextRequest) {
   if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   try {
     const [units, chairs, clients, appointments, leads, users, stockProducts, stockMovements, packages, signatures, txs, installments] = await Promise.all([
-      prisma.unit.findMany(),
+      prisma.unit.findMany({ orderBy: { name: "asc" } }),
       prisma.chair.findMany(),
       prisma.client.findMany(),
       prisma.appointment.findMany(),
@@ -35,32 +33,33 @@ export async function GET(req: NextRequest) {
       prisma.installment.findMany(),
     ]);
 
-    const unitIds = UNIT_NAMES.map((n) => units.find((u) => u.name === n)?.id ?? null);
-    const byUnit = <T,>(rows: T[], getUnit: (r: T) => string | null | undefined): Record<string, T[]> => {
+    // Colunas = todas as unidades cadastradas (unidade nova aparece sozinha).
+    const UNIT_NAMES = units.map((u) => u.name);
+    const byUnit = <T extends { unitId: string | null }>(rows: T[]): Record<string, T[]> => {
       const out: Record<string, T[]> = {};
-      for (const name of UNIT_NAMES) out[name] = [];
-      for (const r of rows) {
-        const uid = getUnit(r);
-        const idx = unitIds.indexOf(uid ?? null);
-        if (idx >= 0) out[UNIT_NAMES[idx]].push(r);
-      }
+      for (const u of units) out[u.name] = rows.filter((r) => r.unitId === u.id);
       return out;
     };
 
-    const chairsU = byUnit(chairs, (c) => c.unitId);
-    const clientsU = byUnit(clients, (c) => c.unitId);
-    const apptsU = byUnit(appointments, (a) => a.unitId);
-    const leadsU = byUnit(leads, (l) => l.unitId);
+    const chairsU = byUnit(chairs);
+    const clientsU = byUnit(clients);
+    const apptsU = byUnit(appointments);
+    const leadsU = byUnit(leads);
+    const txsU = byUnit(txs);
+    const instU = byUnit(installments);
+    const prodU = byUnit(stockProducts);
+    const movU = byUnit(stockMovements);
 
     const dec = (d: Date) => d.getMonth() === periodMonth && d.getFullYear() === periodYear;
     const apptClientIds = new Set(appointments.map((a) => a.clientId).filter(Boolean));
 
     type V = { total: string | number; units: Record<string, string | number> };
     const values: Record<string, V> = {};
-    const put = (key: string, fn: (rows: { chairs: typeof chairs; clients: typeof clients; appts: typeof appointments; leads: typeof leads }) => number | string) => {
+    type Rows = { chairs: typeof chairs; clients: typeof clients; appts: typeof appointments; leads: typeof leads; txs: typeof txs; inst: typeof installments; prods: typeof stockProducts; movs: typeof stockMovements };
+    const put = (key: string, fn: (rows: Rows) => number | string) => {
       const per: Record<string, number | string> = {};
-      for (const name of UNIT_NAMES) per[name] = fn({ chairs: chairsU[name], clients: clientsU[name], appts: apptsU[name], leads: leadsU[name] });
-      const total = fn({ chairs, clients, appts: appointments, leads });
+      for (const name of UNIT_NAMES) per[name] = fn({ chairs: chairsU[name], clients: clientsU[name], appts: apptsU[name], leads: leadsU[name], txs: txsU[name], inst: instU[name], prods: prodU[name], movs: movU[name] });
+      const total = fn({ chairs, clients, appts: appointments, leads, txs, inst: installments, prods: stockProducts, movs: stockMovements });
       values[key] = { total, units: per };
     };
 
@@ -88,8 +87,8 @@ export async function GET(req: NextRequest) {
     put("Clínica Geral|Trat. do Mês", ({ appts }) => apptsSpec(appts, "Clínica Geral").filter((a) => dec(a.date)).length);
     put("Clínica Geral|Efetivados n. de C.G.", ({ appts }) => apptsSpec(appts, "Clínica Geral").filter((a) => a.status === "Atendido").length);
     put("Clínica Geral|% Efet. C.G. sobre Orç.", ({ appts }) => pct(apptsSpec(appts, "Clínica Geral").filter((a) => a.status === "Atendido").length, apptsSpec(appts, "Clínica Geral").length));
-    put("Clínica Geral|Media Parcelamento C.G.", () => {
-      const rec = installments.filter((i) => i.kind === "Receber");
+    put("Clínica Geral|Media Parcelamento C.G.", ({ inst }) => {
+      const rec = inst.filter((i) => i.kind === "Receber");
       return rec.length ? brl(rec.reduce((s, i) => s + Number(i.totalValue), 0) / rec.length) : "R$ 0,00";
     });
     for (const s of ["Prótese", "Implante", "Ortodontia"]) {
@@ -101,24 +100,24 @@ export async function GET(req: NextRequest) {
     put("Agendas|Agendamentos", ({ appts }) => appts.length);
     put("Agendas|Faltas", ({ appts }) => appts.filter((a) => a.status === "Falta" || a.status === "Faltou").length);
     put("Agendas|Taxa de presença", ({ appts }) => pct(appts.length - appts.filter((a) => a.status === "Falta" || a.status === "Faltou").length, appts.length));
-    put("Produtos|Vendas de produtos", () => stockMovements.length);
-    put("Produtos|Ticket médio produto", () => stockProducts.length ? brl(stockProducts.reduce((s, p) => s + Number(p.price), 0) / stockProducts.length) : "R$ 0,00");
+    put("Produtos|Vendas de produtos", ({ movs }) => movs.length);
+    put("Produtos|Ticket médio produto", ({ prods }) => prods.length ? brl(prods.reduce((s, p) => s + Number(p.price), 0) / prods.length) : "R$ 0,00");
     put("Controles de Orto|Controles de orto", ({ appts }) => apptsSpec(appts, "Ortodontia").length);
     put("Controles de Orto|Cancelamentos de orto", () => 0);
     put("Sistema|Uso do Sistema", () => users.length);
     put("Sistema|USO Qualidade", () => "0%");
-    put("Sistema|Uso do Caixa", () => txs.length);
+    put("Sistema|Uso do Caixa", ({ txs }) => txs.length);
     put("Sistema|% de Cadeados Abertos", () => "0%");
-    const txMonth = txs.filter((t) => dec(t.createdAt));
+    const month = (list: typeof txs) => list.filter((t) => dec(t.createdAt));
     const sumKind = (list: typeof txs, kind: string) => list.filter((t) => t.kind === kind).reduce((acc, t) => acc + Number(t.amount), 0);
-    put("Financeiro|Receitas do mês", () => brl(sumKind(txMonth, "Receita")));
-    put("Financeiro|Despesas do mês", () => brl(sumKind(txMonth, "Despesa")));
-    put("Financeiro|Saldo do mês", () => brl(sumKind(txMonth, "Receita") - sumKind(txMonth, "Despesa")));
-    put("Financeiro|Lançamentos do mês", () => txMonth.length);
-    put("Financeiro|Parcelas a receber", () => brl(installments.filter((i) => i.kind === "Receber").reduce((acc, i) => acc + Number(i.remainingValue), 0)));
-    put("Financeiro|Parcelas a pagar", () => brl(installments.filter((i) => i.kind === "Pagar").reduce((acc, i) => acc + Number(i.remainingValue), 0)));
+    put("Financeiro|Receitas do mês", ({ txs }) => brl(sumKind(month(txs), "Receita")));
+    put("Financeiro|Despesas do mês", ({ txs }) => brl(sumKind(month(txs), "Despesa")));
+    put("Financeiro|Saldo do mês", ({ txs }) => brl(sumKind(month(txs), "Receita") - sumKind(month(txs), "Despesa")));
+    put("Financeiro|Lançamentos do mês", ({ txs }) => month(txs).length);
+    put("Financeiro|Parcelas a receber", ({ inst }) => brl(inst.filter((i) => i.kind === "Receber").reduce((acc, i) => acc + Number(i.remainingValue), 0)));
+    put("Financeiro|Parcelas a pagar", ({ inst }) => brl(inst.filter((i) => i.kind === "Pagar").reduce((acc, i) => acc + Number(i.remainingValue), 0)));
 
-    return NextResponse.json({ values });
+    return NextResponse.json({ values, units: UNIT_NAMES });
   } catch (e) {
     return apiError(e, "desempenho");
   }

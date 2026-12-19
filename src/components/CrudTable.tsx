@@ -8,6 +8,18 @@ import Drawer from "./Drawer";
 import Pagination from "./Pagination";
 import ConfirmDialog from "./ConfirmDialog";
 export type Col = { key: string; label: string };
+/** Campos obrigatórios no banco (prisma/schema.prisma) por modelo: a tela
+ *  marca com * e o navegador barra antes de chegar no servidor. */
+const REQUIRED: Record<string, string[]> = {
+  units: ["name"], users: ["username", "displayName"], specialties: ["name"], professionals: ["name"],
+  chairs: ["name"], clients: ["name"], procedures: ["name"], priceTables: ["name", "procedureName"],
+  packages: ["name"], evaluations: ["name", "type"], appointments: ["date", "time"], agreements: ["name"],
+  leads: ["name"], financialAccounts: ["name", "kind"], financialTransactions: ["kind", "description", "amount"],
+  installments: ["description", "totalValue", "remainingValue"], suppliers: ["name"], manufacturers: ["name"],
+  stockSections: ["code", "name"], stockProducts: ["code", "name"], stockMovements: ["productName", "kind", "quantity"],
+  documents: ["title", "kind"], documentTemplates: ["name", "kind"], digitalSignatures: ["documentTitle"],
+  messageTemplates: ["name", "content"], smsCampaigns: ["name"], invoices: ["number", "clientName"],
+};
 export default function CrudTable({ model, columns, createLabel, fields = [], title, onCreate, onEditRow, refreshKey, kindFilter, scopeFilter }: {
   model: string; columns: Col[]; createLabel: string; fields?: { key: string; label: string; type?: string }[]; title?: string;
   /** Filtro exato por tipo (ex.: "Atestado" lista só atestados). */
@@ -146,7 +158,8 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
           <form id="crud-form" onSubmit={save} className="space-y-4">
             {error && <p role="alert" className="alert alert-error">{error}</p>}
             {fields.map((f) => {
-              const req = ["name", "title", "description", "documentTitle", "username", "displayName", "productName", "number", "clientName", "code", "date", "time"].includes(f.key) || (f.key === "password" && !editing);
+              // kind vem do bloco quando há kindFilter: não precisa ser digitado.
+              const req = ((REQUIRED[model] ?? []).includes(f.key) && !(f.key === "kind" && kindFilter)) || (f.key === "password" && !editing);
               return (
               <label key={f.key} className="field-label">{f.label}{req && <span className="text-red-600"> *</span>}
                 <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "password" ? "password" : "text"} step={f.type === "number" ? "any" : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={req} autoComplete={f.type === "password" ? "new-password" : undefined} placeholder={f.key === "password" && editing ? "Deixe em branco para manter" : undefined} />

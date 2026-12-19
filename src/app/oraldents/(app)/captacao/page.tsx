@@ -14,14 +14,22 @@ import Drawer from "@/components/Drawer";
 const BLOCKS = ["Cadastrar Leads Redes Sociais", "Cadastrar Leads Comércio"];
 const ORIGENS = ["3S", "Facebook", "Google", "Indicação (Cap. Interna)", "Instagram", "Panfletagem", "Parceria (Urna)", "Projeto empresa (Convênio)", "Projeto Escola", "Site", "W3V"];
 const TRATAMENTOS = ["Selecione", "Clínica Geral", "Implantodontia", "Ortodontia", "Prótese"];
-const FILIAIS = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
 
 function LeadForm({ onClose }: { onClose: () => void }) {
   const [qtd, setQtd] = useState(1);
   const [tratamento, setTratamento] = useState("Selecione");
   const [origem, setOrigem] = useState("3S");
   const [campanha, setCampanha] = useState("");
-  const [filial, setFilial] = useState("OralDents - Arcos");
+  // Filial = id da unidade; lista vem do banco (unidade nova aparece sozinha).
+  const [filiais, setFiliais] = useState<{ id: string; name: string }[]>([]);
+  const [filial, setFilial] = useState("");
+  useEffect(() => {
+    fetch("/api/crud/units?take=500").then((r) => r.json()).then((j) => {
+      const units = ((j.rows || []) as { id: string; name: string }[]).sort((a, b) => a.name.localeCompare(b.name));
+      setFiliais(units);
+      setFilial((f) => f || units[0]?.id || "");
+    }).catch(() => { /* sem lista: o lead vai para a unidade da sessão */ });
+  }, []);
   const [patients, setPatients] = useState([{ name: "", phone: "", phone2: "" }]);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -38,14 +46,6 @@ function LeadForm({ onClose }: { onClose: () => void }) {
     setPatients((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   }
 
-  async function unitIdForFilial(): Promise<string | undefined> {
-    try {
-      const r = await fetch("/api/crud/units?take=50");
-      const j = await r.json().catch(() => ({}));
-      const units = (j.rows || []) as { id: string; name: string }[];
-      return units.find((u) => u.name === filial)?.id;
-    } catch { return undefined; }
-  }
 
   async function enviar() {
     const valid = patients.filter((p) => p.name.trim());
@@ -53,12 +53,13 @@ function LeadForm({ onClose }: { onClose: () => void }) {
     setSaving(true);
     setMsg(null);
     let saved = 0;
-    const filialUnitId = await unitIdForFilial();
+    const filialUnitId = filial || undefined;
+    const filialName = filiais.find((f) => f.id === filial)?.name ?? "";
     try {
       for (const p of valid) {
         const r = await fetch("/api/crud/leads", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: p.name, phone: p.phone, origin: origem, interest: tratamento === "Selecione" ? "" : tratamento, status: "Novo", unitId: filialUnitId, notes: `Campanha: ${campanha} | Filial: ${filial} | Tel2: ${p.phone2}` }),
+          body: JSON.stringify({ name: p.name, phone: p.phone, origin: origem, interest: tratamento === "Selecione" ? "" : tratamento, status: "Novo", unitId: filialUnitId, notes: `Campanha: ${campanha} | Filial: ${filialName} | Tel2: ${p.phone2}` }),
         });
         if (!r.ok) {
           const j = await r.json().catch(() => ({}));
@@ -132,7 +133,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
           {qtd > 10 && <p className="text-xs text-slate-500">Exibindo 10 de {qtd} telefones.</p>}
           <label className="field-label">Filial:
             <select className="input-box !w-64 mt-1 block" value={filial} onChange={(e) => setFilial(e.target.value)}>
-              {FILIAIS.map((f) => <option key={f}>{f}</option>)}
+              {filiais.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </label>
         </div>

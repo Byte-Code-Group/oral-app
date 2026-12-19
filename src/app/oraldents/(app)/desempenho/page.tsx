@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Home, Coins, Search, Printer } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
@@ -21,10 +21,10 @@ const SECTIONS: Record<string, string[]> = {
 const FINANCEIRO_SECTIONS: Record<string, string[]> = {
   "Financeiro": ["Receitas do mês", "Despesas do mês", "Saldo do mês", "Lançamentos do mês", "Parcelas a receber", "Parcelas a pagar"],
 };
-const UNIT_COLS = ["OralDents - Arcos", "OralDents - Bambui", "OralDents - Formiga", "OralDents - Piumhi"];
+// Coluna do total; o rótulo mostrado é o mês calculado (mm/aaaa).
+const TOTAL_COL = "__total";
 // Período padrão é o mês atual — nunca um mês fixo no código.
 const NOW = new Date();
-const CURRENT_PERIOD = `${String(NOW.getMonth() + 1).padStart(2, "0")}/${NOW.getFullYear()}`;
 const CURRENT_MONTH_INPUT = `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, "0")}`;
 
 type KpiValues = Record<string, { total: string | number; units: Record<string, string | number> }>;
@@ -35,15 +35,20 @@ export default function DesempenhoPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set(["Cadeira|Cadeiras", "Captação|n. Cadastrados 30D", "Agendas|Agendamentos"]));
-  const [colChecked, setColChecked] = useState<Set<string>>(new Set([CURRENT_PERIOD, ...UNIT_COLS]));
+  // Unidades vêm da API (todas as cadastradas); desmarcadas ficam em hiddenCols.
+  const [unitCols, setUnitCols] = useState<string[]>([]);
+  const [hiddenCols, setHiddenCols] = useState<Set<string>>(new Set());
   const [mes, setMes] = useState(CURRENT_MONTH_INPUT);
+  const [calcMes, setCalcMes] = useState(CURRENT_MONTH_INPUT);
+  const periodLabel = `${calcMes.slice(5, 7)}/${calcMes.slice(0, 4)}`;
+  const shown = (c: string) => !hiddenCols.has(c);
   const [onlyChecked, setOnlyChecked] = useState(false);
 
   function toggle(k: string) {
     setChecked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   }
   function toggleCol(c: string) {
-    setColChecked((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
+    setHiddenCols((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
   }
 
   async function filtrar() {
@@ -53,6 +58,8 @@ export default function DesempenhoPage() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setError(j.error || "Não foi possível calcular o desempenho. Tente novamente."); setLoading(false); return; }
       setValues(j.values || {});
+      setUnitCols(Array.isArray(j.units) ? j.units : []);
+      setCalcMes(mes);
     } catch { setError("Falha de conexão ao calcular o desempenho. Tente novamente."); }
     setLoading(false);
   }
@@ -61,7 +68,7 @@ export default function DesempenhoPage() {
     if (!values) return "";
     const v = values[`${sec}|${label}`];
     if (!v) return "0";
-    if (col === CURRENT_PERIOD) return String(v.total);
+    if (col === TOTAL_COL) return String(v.total);
     return String(v.units[col] ?? "0");
   };
 
@@ -100,8 +107,8 @@ export default function DesempenhoPage() {
                 <tr>
                   <th className="w-10"></th>
                   <th>Indicador</th>
-                  {colChecked.has(CURRENT_PERIOD) && <th>{CURRENT_PERIOD}</th>}
-                  {UNIT_COLS.filter((u) => colChecked.has(u)).map((u) => <th key={u}>{u}</th>)}
+                  {shown(TOTAL_COL) && <th>{periodLabel}</th>}
+                  {unitCols.filter(shown).map((u) => <th key={u}>{u}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -109,9 +116,9 @@ export default function DesempenhoPage() {
                   const visible = kpis.filter((k) => !onlyChecked || checked.has(`${sec}|${k}`));
                   if (visible.length === 0) return null;
                   return (
-                    <>
-                      <tr key={sec} className="bg-blue-50/70">
-                        <td colSpan={7} className="!py-2 font-semibold !text-blue-700">{sec}</td>
+                    <Fragment key={sec}>
+                      <tr className="bg-blue-50/70">
+                        <td colSpan={3 + unitCols.length} className="!py-2 font-semibold !text-blue-700">{sec}</td>
                       </tr>
                       {visible.map((k) => {
                         const key = `${sec}|${k}`;
@@ -119,12 +126,12 @@ export default function DesempenhoPage() {
                           <tr key={key}>
                             <td><input type="checkbox" checked={checked.has(key)} onChange={() => toggle(key)} aria-label={`Marcar indicador ${k}`} /></td>
                             <td>{k}</td>
-                            {colChecked.has(CURRENT_PERIOD) && <td className="text-center">{cell(sec, k, CURRENT_PERIOD)}</td>}
-                            {UNIT_COLS.filter((u) => colChecked.has(u)).map((u) => <td key={u} className="text-center">{cell(sec, k, u)}</td>)}
+                            {shown(TOTAL_COL) && <td className="text-center">{cell(sec, k, TOTAL_COL)}</td>}
+                            {unitCols.filter(shown).map((u) => <td key={u} className="text-center">{cell(sec, k, u)}</td>)}
                           </tr>
                         );
                       })}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -133,9 +140,9 @@ export default function DesempenhoPage() {
         )}
         <div className="flex gap-4 flex-wrap mt-3 text-sm text-slate-600">
           <span className="font-medium">Colunas:</span>
-          {[CURRENT_PERIOD, ...UNIT_COLS].map((c) => (
+          {[TOTAL_COL, ...unitCols].map((c) => (
             <label key={c} className="flex items-center gap-1.5">
-              <input type="checkbox" checked={colChecked.has(c)} onChange={() => toggleCol(c)} /> {c}
+              <input type="checkbox" checked={shown(c)} onChange={() => toggleCol(c)} /> {c === TOTAL_COL ? `Total ${periodLabel}` : c}
             </label>
           ))}
         </div>

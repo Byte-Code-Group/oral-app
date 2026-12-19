@@ -155,10 +155,13 @@ Sem Docker, suba um PostgreSQL 16 local e ajuste `DATABASE_URL` no `.env`.
 | `npm run prisma:migrate` | `prisma migrate dev` |
 | `npm run prisma:push` | `prisma db push` |
 | `npm run prisma:seed` | Seed com `tsx prisma/seed.ts` — **use este comando, não `npx prisma db seed`** |
+| `node scripts/testar-blocos.mjs` | Teste de integração: cria, lista, edita e exclui em cada bloco CRUD (app rodando; `BASE_URL` opcional) |
 
 </details>
 
 ## 🧱 Arquitetura
+
+> Fluxos detalhados, contrato da API e referência das funções: **[docs/FLUXOS.md](docs/FLUXOS.md)**.
 
 ```mermaid
 flowchart LR
