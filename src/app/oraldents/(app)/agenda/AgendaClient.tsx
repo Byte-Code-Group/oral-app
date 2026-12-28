@@ -9,6 +9,7 @@ import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import Drawer from "@/components/Drawer";
+import HScroll from "@/components/HScroll";
 import { STATUS_STYLE } from "@/lib/statusStyles";
 import { toast } from "@/lib/toast";
 import DateInput from "@/components/DateInput";
@@ -290,7 +291,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       )}
 
       <div className="flex flex-col lg:flex-row gap-4 mt-4 items-start">
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 w-full">
           {visibleProfs.length === 0 ? (
             <div className="card empty-state">
               <p className="text-slate-700 font-medium">Nenhum profissional para os filtros selecionados.</p>
@@ -302,9 +303,9 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               <p className="mt-1">Toque em um horário livre na coluna do profissional para agendar.</p>
             </div>
           ) : null}
-          <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-            {visibleProfs.map(renderColumn)}
-          </div>
+          {visibleProfs.length > 0 && (
+            <HScroll count={visibleProfs.length} label="Rolar profissionais">{visibleProfs.map(renderColumn)}</HScroll>
+          )}
         </div>
 
         {showFilters && (

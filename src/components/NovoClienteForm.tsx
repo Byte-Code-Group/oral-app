@@ -1,6 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
-import { ArrowRight, Check, Search, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Check, Search, Trash2 } from "lucide-react";
 import Drawer from "./Drawer";
 import ConfirmDialog from "./ConfirmDialog";
 import { fmtDate } from "@/lib/utils";
@@ -94,6 +94,9 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   }, [initial]);
 
   const [tab, setTab] = useState(0);
+  // Trocar de aba começa do topo, não de onde a anterior estava rolada.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { tabsRef.current?.scrollIntoView({ block: "nearest" }); }, [tab]);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<Form>({
     firstName: nameParts.first, lastName: nameParts.last,
@@ -267,8 +270,18 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       subtitle={editing ? "Altere os dados do cliente." : "Preencha os dados do novo cliente."}
       onClose={onClose}
       size="xwide"
+      footer={
+        <div className="flex justify-end gap-2 flex-wrap">
+          {editing && tab === 2 && <button onClick={() => setConfirmDelete(true)} className="btn-danger"><Trash2 size={16} aria-hidden="true" />Excluir</button>}
+          <button onClick={onClose} className="btn-ghost">Cancelar</button>
+          {tab > 0 && <button onClick={() => setTab(tab - 1)} className="btn-ghost">Voltar</button>}
+          {tab < 2
+            ? <button onClick={next} className="btn-primary">Avançar <ArrowRight size={16} aria-hidden="true" /></button>
+            : <button onClick={save} disabled={saving} className="btn-primary"><Check size={16} aria-hidden="true" />{saving ? "Salvando..." : editing ? "Salvar" : "Cadastrar"}</button>}
+        </div>
+      }
     >
-      <div className="tab-group flex-wrap mb-2">
+      <div ref={tabsRef} className="tab-group flex-wrap mb-2">
         {tabs.map((t, i) => (
           <button key={t} onClick={() => { if (i < tab || validate(tab)) setTab(i); }}
             className={`tab-pill ${tab === i ? "active" : ""}`}>
@@ -366,10 +379,6 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             </div>
             <SectionTitle>Endereço</SectionTitle>
             {addressFields(PATIENT_ADDRESS, true, false)}
-            <div className="flex items-center justify-center gap-4 mt-10">
-              <button onClick={next} className="btn-primary min-w-[140px]">Avançar <ArrowRight size={16} aria-hidden="true" /></button>
-              <button onClick={onClose} className="btn-soft min-w-[140px]"><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
-            </div>
           </div>)}
 
           {tab === 1 && (<div>
@@ -399,11 +408,6 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             ) : (
               <p className="text-sm text-slate-500">Cadastro novo, ainda não salvo. Registrado por {userName} ao salvar.</p>
             )}
-            <div className="flex items-center justify-center gap-4 mt-10 flex-wrap">
-              <button onClick={() => setTab(0)} className="btn-ghost min-w-[140px]">Voltar</button>
-              <button onClick={next} className="btn-primary min-w-[140px]">Avançar <ArrowRight size={16} aria-hidden="true" /></button>
-              <button onClick={onClose} className="btn-soft min-w-[140px]"><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
-            </div>
           </div>)}
 
           {tab === 2 && (<div>
@@ -433,12 +437,6 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             ) : (
               <p className="text-sm text-slate-500">Cadastro novo, ainda não salvo. Registrado por {userName} ao salvar.</p>
             )}
-            <div className="flex items-center justify-center gap-4 mt-10 flex-wrap">
-              <button onClick={() => setTab(1)} className="btn-ghost min-w-[140px]">Voltar</button>
-              <button onClick={save} disabled={saving} className="btn-primary min-w-[140px]"><Check size={16} aria-hidden="true" /> {saving ? "Salvando..." : "Cadastrar"}</button>
-              {editing && <button onClick={() => setConfirmDelete(true)} className="btn-danger min-w-[140px]"><Trash2 size={16} aria-hidden="true" />Excluir</button>}
-              <button onClick={onClose} className="btn-soft min-w-[140px]"><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
-            </div>
           </div>)}
       {confirmDelete && (
         <ConfirmDialog

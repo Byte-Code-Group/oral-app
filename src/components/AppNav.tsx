@@ -8,10 +8,11 @@ import { BlockIcon, ModuleIcon } from "@/components/icons";
 
 /** Barra lateral sempre visível no desktop: logo, filtro do menu,
  *  favoritos e módulos por seção. Seções e módulos são expansíveis
- *  (acordeão suave); o módulo aberto mostra suas subabas, que levam
+ *  (acordeão suave): ao abrir o app, seções abertas e subabas fechadas.
+ *  O módulo expandido mostra suas subabas, que levam
  *  direto ao bloco (?sub=) ou à aba (?aba=) da página. No celular a
  *  nav vira gaveta; no desktop o hamburger recolhe para uma faixa
- *  só de ícones. A abertura das seções/módulos fica salva no navegador. */
+ *  só de ícones. */
 
 const SECTIONS: { label: string; slugs: string[] }[] = [
   { label: "Principal", slugs: ["__dashboard", "agenda", "clientes"] },
@@ -35,15 +36,6 @@ function sectionOf(slug: string): string {
   return SECTIONS.find((s) => s.slugs.includes(slug))?.label ?? "Principal";
 }
 
-function loadStored(key: string, fallback: string[]): string[] {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (raw) return JSON.parse(raw) as string[];
-  } catch { /* ignora */ }
-  return fallback;
-}
-
 export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: { favSlugs: string[]; collapsed: boolean; mobileOpen: boolean; onNavigate: () => void }) {
   const pathname = usePathname();
   const favs = favSlugs.map(bySlug).filter((m) => m.slug !== "__dashboard");
@@ -58,12 +50,9 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
   }, [pathname]);
 
   const [filter, setFilter] = useState("");
-  const [openSections, setOpenSections] = useState<string[]>(() =>
-    loadStored("oral-nav-sections", ["Principal", "Favoritos", sectionOf(activeSlug ?? "__dashboard")]),
-  );
-  const [openModules, setOpenModules] = useState<string[]>(() =>
-    loadStored("oral-nav-modules", activeSlug && activeSlug !== "__dashboard" ? [activeSlug] : []),
-  );
+  // Sempre começa com os grupos abertos e as opções de cada módulo contraídas.
+  const [openSections, setOpenSections] = useState<string[]>(["Favoritos", ...SECTIONS.map((x) => x.label)]);
+  const [openModules, setOpenModules] = useState<string[]>([]);
 
   // Subaba ativa vem da URL (?sub= / ?aba=), inclusive quando a página troca de aba.
   const searchParams = useSearchParams();
@@ -73,17 +62,8 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
     if (!activeSlug) return;
     const section = sectionOf(activeSlug);
     setOpenSections((prev) => (prev.includes(section) ? prev : [...prev, section]));
-    if (activeSlug !== "__dashboard") {
-      setOpenModules((prev) => (prev.includes(activeSlug) ? prev : [...prev, activeSlug]));
-    }
   }, [activeSlug]);
 
-  useEffect(() => {
-    try { window.localStorage.setItem("oral-nav-sections", JSON.stringify(openSections)); } catch { /* ignora */ }
-  }, [openSections]);
-  useEffect(() => {
-    try { window.localStorage.setItem("oral-nav-modules", JSON.stringify(openModules)); } catch { /* ignora */ }
-  }, [openModules]);
 
   const q = filter.trim().toLowerCase();
   const matches = (m: ModuleDef) =>
