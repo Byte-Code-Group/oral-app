@@ -1,5 +1,6 @@
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fmtDate } from "@/lib/utils";
 
@@ -8,11 +9,12 @@ export const dynamic = "force-dynamic";
 /** Relatório de notas: lista as avaliações registradas, com resumo
  *  calculado das notas (detratores 0-6, neutros 7-8, promotores 9-10). */
 export default async function Page() {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   let responses: { date: Date; participantName: string; motive: string | null; score: number; comment: string | null; survey: { unit: { name: string } | null } }[] = [];
   let loadError = false;
   try {
     responses = await prisma.npsResponse.findMany({
+      where: { survey: unitScope(user) },
       orderBy: { date: "desc" },
       take: 200,
       include: { survey: { include: { unit: true } } },

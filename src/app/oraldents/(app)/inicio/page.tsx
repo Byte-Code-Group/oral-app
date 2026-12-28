@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser, getCurrentUnit } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { requireUnit } from "@/lib/requireAuth";
 import DashboardModules from "./DashboardModules";
 import { statusStyle } from "@/lib/statusStyles";
+import { monthStartISO, todayISO } from "@/lib/utils";
 import {
   CalendarDays, CalendarPlus, Receipt, Star, Target, TrendingDown, TrendingUp,
   UserPlus, Users, Wallet,
@@ -12,8 +14,9 @@ export const dynamic = "force-dynamic";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
-function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+/** Agenda e pagamentos guardam só o dia, à meia-noite UTC. */
+function utcDay(iso: string) { return new Date(`${iso}T00:00:00.000Z`); }
+function addDays(d: Date, n: number) { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x; }
 function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1); }
 
 type Upcoming = { id: string; date: string; time: string; status: string; procedureName: string | null; clientName: string; professionalName: string };
@@ -27,15 +30,14 @@ function variation(cur: number, prev: number): { label: string; up: boolean | nu
 
 export default async function InicioPage() {
   const user = await getCurrentUser();
-  const unit = await getCurrentUnit();
+  const unit = await requireUnit();
   const userName = user?.displayName ?? "Gestao";
   const unitId = unit?.id ?? null;
 
   const now = new Date();
-  const todayStart = startOfDay(now);
+  const todayStart = utcDay(todayISO());
   const tomorrowStart = addDays(todayStart, 1);
   const monthStart = startOfMonth(now);
-  const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const prevMonthStart = startOfMonth(new Date(now.getFullYear(), now.getMonth() - 1, 1));
   const weekStart = addDays(todayStart, -6);
   const monthAgo = addDays(todayStart, -29);
@@ -63,8 +65,8 @@ export default async function InicioPage() {
       prisma.appointment.findMany({ where: { ...whereUnit, date: { gte: monthAgo, lt: tomorrowStart } }, select: { status: true } }),
       prisma.appointment.findMany({ where: { ...whereUnit, date: { gte: weekStart, lt: tomorrowStart } }, select: { date: true } }),
       prisma.appointment.findMany({ where: { ...whereUnit, date: { gte: todayStart } }, include: { client: true, professional: true }, orderBy: [{ date: "asc" }, { time: "asc" }], take: 6 }),
-      prisma.financialTransaction.aggregate({ _sum: { amount: true }, where: { ...whereUnit, kind: "Receita", status: "Pago", paidDate: { gte: monthStart, lt: nextMonthStart } } }),
-      prisma.financialTransaction.aggregate({ _sum: { amount: true }, where: { ...whereUnit, kind: "Receita", status: "Pago", paidDate: { gte: prevMonthStart, lt: monthStart } } }),
+      prisma.financialTransaction.aggregate({ _sum: { amount: true }, where: { ...whereUnit, kind: "Receita", status: "Pago", paidDate: { gte: utcDay(monthStartISO()), lt: utcDay(monthStartISO(-1)) } } }),
+      prisma.financialTransaction.aggregate({ _sum: { amount: true }, where: { ...whereUnit, kind: "Receita", status: "Pago", paidDate: { gte: utcDay(monthStartISO(1)), lt: utcDay(monthStartISO()) } } }),
       prisma.client.count({ where: whereUnit }),
       prisma.client.count({ where: { ...whereUnit, createdAt: { gte: monthStart } } }),
       prisma.lead.count({ where: { ...whereUnit, createdAt: { gte: monthStart } } }),
@@ -85,7 +87,7 @@ export default async function InicioPage() {
     for (const a of weekAppts) byDay.set(a.date.toISOString().slice(0, 10), (byDay.get(a.date.toISOString().slice(0, 10)) ?? 0) + 1);
     chart7 = Array.from({ length: 7 }, (_, i) => {
       const d = addDays(weekStart, i);
-      return { label: d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", ""), count: byDay.get(d.toISOString().slice(0, 10)) ?? 0 };
+      return { label: d.toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" }).replace(".", ""), count: byDay.get(d.toISOString().slice(0, 10)) ?? 0 };
     });
 
     const byStatus = new Map<string, number>();

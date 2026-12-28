@@ -79,6 +79,10 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
     : null;
   const nameParts = useMemo(() => {
     const full = String(initial?.name ?? "").trim().split(/\s+/).filter(Boolean);
+    // Sobrenome gravado define o corte: "Ana Maria" + "Souza" não perde o "Maria".
+    const last = String(initial?.lastName ?? "").trim().split(/\s+/).join(" ");
+    const name = full.join(" ");
+    if (last && name.endsWith(` ${last}`)) return { first: name.slice(0, -last.length - 1), last };
     return { first: full[0] ?? "", last: full.slice(1).join(" ") };
   }, [initial]);
 
@@ -86,7 +90,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState<Form>({
-    firstName: nameParts.first, lastName: String(initial?.lastName ?? nameParts.last),
+    firstName: nameParts.first, lastName: nameParts.last,
     nationality: String(initial?.nationality ?? "Brasil"),
     informCpf: initial?.informCpf !== undefined ? Boolean(initial.informCpf) : true,
     cpf: String(initial?.cpfCnpj ?? ""), docCountry: String(initial?.docCountry ?? "Brasil"),

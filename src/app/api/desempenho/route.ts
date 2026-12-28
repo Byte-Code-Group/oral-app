@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, listUserUnits, unitScope } from "@/lib/auth";
 import { brl } from "@/lib/utils";
 import { apiError } from "@/lib/apiError";
 
@@ -16,21 +16,23 @@ export async function GET(req: NextRequest) {
   const now = new Date();
   const periodYear = m ? Number(m[1]) : now.getFullYear();
   const periodMonth = m ? Number(m[2]) - 1 : now.getMonth();
-  if (!(await getCurrentUser())) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const where = unitScope(user);
   try {
     const [units, chairs, clients, appointments, leads, users, stockProducts, stockMovements, packages, signatures, txs, installments] = await Promise.all([
-      prisma.unit.findMany({ orderBy: { name: "asc" } }),
-      prisma.chair.findMany(),
-      prisma.client.findMany(),
-      prisma.appointment.findMany(),
-      prisma.lead.findMany(),
+      listUserUnits(user),
+      prisma.chair.findMany({ where }),
+      prisma.client.findMany({ where }),
+      prisma.appointment.findMany({ where }),
+      prisma.lead.findMany({ where }),
       prisma.user.findMany(),
-      prisma.stockProduct.findMany(),
-      prisma.stockMovement.findMany(),
+      prisma.stockProduct.findMany({ where }),
+      prisma.stockMovement.findMany({ where }),
       prisma.package.findMany(),
       prisma.digitalSignature.findMany(),
-      prisma.financialTransaction.findMany(),
-      prisma.installment.findMany(),
+      prisma.financialTransaction.findMany({ where }),
+      prisma.installment.findMany({ where }),
     ]);
 
     // Colunas = todas as unidades cadastradas (unidade nova aparece sozinha).
@@ -51,6 +53,8 @@ export async function GET(req: NextRequest) {
     const movU = byUnit(stockMovements);
 
     const dec = (d: Date) => d.getMonth() === periodMonth && d.getFullYear() === periodYear;
+    // Data da agenda é só o dia, à meia-noite UTC.
+    const decDay = (d: Date) => d.getUTCMonth() === periodMonth && d.getUTCFullYear() === periodYear;
     const apptClientIds = new Set(appointments.map((a) => a.clientId).filter(Boolean));
 
     type V = { total: string | number; units: Record<string, string | number> };
@@ -84,7 +88,7 @@ export async function GET(req: NextRequest) {
     put("Captação IND|Cadastro Panfletagem Mês", ({ leads }) => leads.filter((l) => l.origin === "Panfletagem").length);
     put("Captação IND|Pac Únicos", ({ appts }) => new Set(appts.map((a) => a.clientId).filter(Boolean)).size);
     put("Clínica Geral|Tratamentos", ({ appts }) => apptsSpec(appts, "Clínica Geral").length);
-    put("Clínica Geral|Trat. do Mês", ({ appts }) => apptsSpec(appts, "Clínica Geral").filter((a) => dec(a.date)).length);
+    put("Clínica Geral|Trat. do Mês", ({ appts }) => apptsSpec(appts, "Clínica Geral").filter((a) => decDay(a.date)).length);
     put("Clínica Geral|Efetivados n. de C.G.", ({ appts }) => apptsSpec(appts, "Clínica Geral").filter((a) => a.status === "Atendido").length);
     put("Clínica Geral|% Efet. C.G. sobre Orç.", ({ appts }) => pct(apptsSpec(appts, "Clínica Geral").filter((a) => a.status === "Atendido").length, apptsSpec(appts, "Clínica Geral").length));
     put("Clínica Geral|Media Parcelamento C.G.", ({ inst }) => {
@@ -93,7 +97,7 @@ export async function GET(req: NextRequest) {
     });
     for (const s of ["Prótese", "Implante", "Ortodontia"]) {
       put(`${s}|Tratamentos`, ({ appts }) => apptsSpec(appts, s).length);
-      put(`${s}|Trat. do Mês`, ({ appts }) => apptsSpec(appts, s).filter((a) => dec(a.date)).length);
+      put(`${s}|Trat. do Mês`, ({ appts }) => apptsSpec(appts, s).filter((a) => decDay(a.date)).length);
       put(`${s}|Efetivados`, ({ appts }) => apptsSpec(appts, s).filter((a) => a.status === "Atendido").length);
     }
     put("Ortodontia|Assinaturas", () => packages.length);

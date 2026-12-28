@@ -1,5 +1,6 @@
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fmtDate } from "@/lib/utils";
 
@@ -8,17 +9,17 @@ export const dynamic = "force-dynamic";
 /** Responder pesquisa (CRC): campanhas cadastradas e busca de
  *  participantes que já avaliaram. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   let campaigns: { campaign: string; opinions: number; unit: { name: string } | null; createdAt: Date }[] = [];
   let participants: { participantName: string; score: number; date: Date; survey: { unit: { name: string } | null } }[] = [];
   let loadError = false;
   try {
-    campaigns = await prisma.npsSurvey.findMany({ include: { unit: true }, orderBy: { createdAt: "desc" } });
+    campaigns = await prisma.npsSurvey.findMany({ where: unitScope(user), include: { unit: true }, orderBy: { createdAt: "desc" } });
     if (q) {
       participants = await prisma.npsResponse.findMany({
-        where: { participantName: { contains: q, mode: "insensitive" } },
+        where: { participantName: { contains: q, mode: "insensitive" }, survey: unitScope(user) },
         include: { survey: { include: { unit: true } } },
         orderBy: { date: "desc" },
         take: 50,

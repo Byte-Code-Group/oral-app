@@ -1,5 +1,6 @@
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -7,11 +8,11 @@ export const dynamic = "force-dynamic";
 /** Ranking por tipo de tratamento, a partir das avaliações registradas.
  *  As avaliações não guardam o prestador, então o recorte é o tratamento. */
 export default async function Page() {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   let responses: { score: number; treatment: string | null }[] = [];
   let loadError = false;
   try {
-    responses = await prisma.npsResponse.findMany({ select: { score: true, treatment: true } });
+    responses = await prisma.npsResponse.findMany({ where: { survey: unitScope(user) }, select: { score: true, treatment: true } });
   } catch (e) {
     console.error("nps ranking prestadores: falha ao carregar", e);
     loadError = true;

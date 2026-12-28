@@ -1,5 +1,6 @@
 import BiShell from "@/components/BiShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { currentMonth, currentPeriodBR, currentYear } from "@/lib/utils";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** Mapa estratégico: resumo dos indicadores cadastrados e dos valores
  *  lançados no mês atual. */
 export default async function Legado() {
-  await requireAuth("/bi/pages/login");
+  const user = await requireAuth("/bi/pages/login");
   const month = currentMonth();
   const year = currentYear();
   let totalIndicators = 0;
@@ -17,7 +18,7 @@ export default async function Legado() {
   let loadError = false;
   try {
     totalIndicators = await prisma.biIndicator.count();
-    launched = await prisma.biIndicatorValue.count({ where: { month, year } });
+    launched = await prisma.biIndicatorValue.count({ where: { month, year, ...unitScope(user) } });
     groups = (await prisma.biIndicator.groupBy({ by: ["groupName"], _count: { _all: true } })).map((g) => ({ groupName: g.groupName, _count: g._count._all })).sort((a, b) => a.groupName.localeCompare(b.groupName));
   } catch (e) {
     console.error("bi mapa estratégico: falha ao carregar", e);

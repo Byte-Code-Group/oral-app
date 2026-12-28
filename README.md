@@ -174,7 +174,7 @@ flowchart LR
     class U,APP,API,DB,PG n;
 ```
 
-- **Fluxo de autenticação:** o login valida usuário e senha (bcrypt), gera sessão em cookie assinado (HMAC) e redireciona para a seleção de unidade. "Lembrar de mim" prolonga a sessão. Todo registro pertence a uma unidade (`unitId`); as consultas filtram pela unidade da sessão.
+- **Fluxo de autenticação:** o login valida usuário e senha (bcrypt), gera sessão em cookie assinado (HMAC) e redireciona para a seleção de unidade. "Lembrar de mim" prolonga a sessão. Todo registro pertence a uma unidade (`unitId`); as consultas filtram pela unidade da sessão. Usuário comum só acessa as unidades marcadas no cadastro dele (Configurações › Clínica › Permissões); administrador acessa todas.
 - **Rotas de API:** ficam em `src/app/api/**/route.ts` — login, logout, seleção de unidade, CRUD genérico (`/api/crud/[model]`), favoritos e status do PdV.
 - **Banco:** Prisma em `prisma/schema.prisma`, sempre com queries pelo ORM. O seed está em `prisma/seed.ts`.
 

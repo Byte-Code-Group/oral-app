@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, LayoutDashboard, Search } from "lucide-react";
 import { MODULES, MODULE_SUBS, type ModuleDef } from "@/lib/modules";
 import { BlockIcon, ModuleIcon } from "@/components/icons";
@@ -64,19 +64,9 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
   const [openModules, setOpenModules] = useState<string[]>(() =>
     loadStored("oral-nav-modules", activeSlug && activeSlug !== "__dashboard" ? [activeSlug] : []),
   );
-  const [activeSub, setActiveSub] = useState<string | null>(null);
 
-  // Subaba ativa vem da URL (?sub= / ?aba=), lida a cada navegação
-  // (troca de rota ou voltar/avançar do navegador).
-  useEffect(() => {
-    const sync = () => {
-      const p = new URLSearchParams(window.location.search);
-      setActiveSub(p.get("sub") ?? p.get("aba"));
-    };
-    sync();
-    window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
-  }, [pathname]);
+  // Subaba ativa vem da URL (?sub= / ?aba=), inclusive quando a página troca de aba.
+  const searchParams = useSearchParams();
 
   // Garante a seção do módulo atual sempre aberta.
   useEffect(() => {
@@ -165,12 +155,12 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
                 {subs
                   .filter((s) => q === "" || s.label.toLowerCase().includes(q))
                   .map((s) => {
-                    const subActive = activeSub === s.label && m.slug === activeSlug;
+                    const subActive = searchParams.get(s.kind) === s.label && m.slug === activeSlug;
                     return (
                       <li key={s.label}>
                         <Link
                           href={`${hrefOf(m)}?${s.kind}=${encodeURIComponent(s.label)}`}
-                          onClick={() => { setActiveSub(s.label); onNavigate(); }}
+                          onClick={onNavigate}
                           aria-current={subActive ? "true" : undefined}
                           className={`flex items-center gap-2 px-2.5 h-9 rounded-small text-small transition-colors ${
                             subActive ? "bg-blue-600 text-white font-medium" : "text-blue-100/60 hover:bg-white/[0.05] hover:text-white"

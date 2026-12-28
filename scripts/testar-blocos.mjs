@@ -95,6 +95,7 @@ async function call(method, path, body) {
 
 function sample(f, tag) {
   if (f.type === "number") return 12.5;
+  if (f.type === "units") return [];
   if (f.type === "date") return "2026-12-18";
   if (f.type === "password") return "Senha@123";
   return `teste-${f.key}-${tag}`;

@@ -1,16 +1,17 @@
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 /** Ranking das unidades pelo NPS das campanhas cadastradas. */
 export default async function Page() {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   let surveys: { detractors: number; neutrals: number; promoters: number; unit: { name: string } | null }[] = [];
   let loadError = false;
   try {
-    surveys = await prisma.npsSurvey.findMany({ include: { unit: true } });
+    surveys = await prisma.npsSurvey.findMany({ where: unitScope(user), include: { unit: true } });
   } catch (e) {
     console.error("nps ranking: falha ao carregar", e);
     loadError = true;

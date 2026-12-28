@@ -83,7 +83,8 @@ export default function ReportView({ block, model }: { block: string; model: str
       const filtered = ((j.rows || []) as Record<string, unknown>[]).filter((row) => {
         const raw = row[dateField];
         if ((from !== null || to !== null) && raw) {
-          const t = new Date(String(raw)).getTime();
+          // "date" é só o dia (gravado à meia-noite UTC): meio-dia local evita trocar de dia pelo fuso.
+          const t = new Date(dateField === "date" ? `${String(raw).slice(0, 10)}T12:00:00` : String(raw)).getTime();
           if (!Number.isNaN(t)) {
             if (from !== null && t < from) return false;
             if (to !== null && t > to) return false;

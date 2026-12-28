@@ -1,6 +1,7 @@
 import Link from "next/link";
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { currentMonthName, currentYear } from "@/lib/utils";
 
@@ -8,11 +9,11 @@ export const dynamic = "force-dynamic";
 
 /** Dashboard NPS de todas as unidades: soma as campanhas cadastradas. */
 export default async function Page() {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   let surveys: { opinions: number; detractors: number; neutrals: number; promoters: number; unit: { name: string } | null }[] = [];
   let loadError = false;
   try {
-    surveys = await prisma.npsSurvey.findMany({ include: { unit: true }, orderBy: { createdAt: "desc" } });
+    surveys = await prisma.npsSurvey.findMany({ where: unitScope(user), include: { unit: true }, orderBy: { createdAt: "desc" } });
   } catch (e) {
     console.error("nps todas unidades: falha ao carregar", e);
     loadError = true;

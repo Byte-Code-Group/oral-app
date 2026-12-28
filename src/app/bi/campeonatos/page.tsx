@@ -1,5 +1,6 @@
 import BiShell from "@/components/BiShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { currentMonth, currentPeriodBR, currentYear } from "@/lib/utils";
 
@@ -9,14 +10,14 @@ export const dynamic = "force-dynamic";
  *  lançados no mês. Sem lançamentos, a tabela fica vazia — nenhum
  *  ponto é inventado. */
 export default async function Campeonatos() {
-  await requireAuth("/bi/pages/login");
+  const user = await requireAuth("/bi/pages/login");
   const month = currentMonth();
   const year = currentYear();
   let rows: { name: string; indicators: number; total: number }[] = [];
   let loadError = false;
   try {
     const values = await prisma.biIndicatorValue.findMany({
-      where: { month, year },
+      where: { month, year, ...unitScope(user) },
       include: { unit: true },
     });
     const byUnit = new Map<string, { indicators: number; total: number }>();

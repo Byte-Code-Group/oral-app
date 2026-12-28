@@ -1,6 +1,7 @@
 import Link from "next/link";
 import BiShell from "@/components/BiShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { brl } from "@/lib/utils";
 
@@ -10,7 +11,7 @@ const MONTHS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "
 
 /** Detalhe do indicador: meta, percentis e histórico de valores lançados. */
 export default async function BiIndicador({ params }: { params: Promise<{ slug: string }> }) {
-  await requireAuth("/bi/pages/login");
+  const user = await requireAuth("/bi/pages/login");
   const { slug } = await params;
   let ind: {
     name: string; groupName: string; unitMeasure: string; goal: unknown; maxGoal: unknown;
@@ -21,7 +22,7 @@ export default async function BiIndicador({ params }: { params: Promise<{ slug: 
   try {
     ind = await prisma.biIndicator.findUnique({
       where: { slug },
-      include: { values: { include: { unit: true }, orderBy: [{ year: "desc" }, { month: "desc" }], take: 36 } },
+      include: { values: { where: unitScope(user), include: { unit: true }, orderBy: [{ year: "desc" }, { month: "desc" }], take: 36 } },
     });
   } catch (e) {
     console.error("bi indicador: falha ao carregar", e);

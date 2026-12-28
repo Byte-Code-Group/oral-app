@@ -19,7 +19,7 @@ export default function BiLoginForm({ units }: { units: { id: string; name: stri
       const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: p }) });
       if (r.ok) {
         const s = await fetch("/api/auth/select-unit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unitId: unit }) });
-        if (!s.ok) { setErr("Não foi possível selecionar a unidade. Tente novamente."); setLoading(false); return; }
+        if (!s.ok) { setErr((await s.json().catch(() => ({}))).error || "Não foi possível selecionar a unidade. Tente novamente."); setLoading(false); return; }
         router.push(`/bi/dashboard?mes=${month}&ano=${year}`); return;
       }
       setErr("Usuário ou senha inválidos.");

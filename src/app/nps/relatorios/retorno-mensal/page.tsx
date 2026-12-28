@@ -1,5 +1,6 @@
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -8,11 +9,11 @@ const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Jul
 
 /** Taxa de retorno mensal: opiniões sobre disparos, por mês/ano da campanha. */
 export default async function Page() {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   let surveys: { month: number; year: number; opinions: number; emailShots: number; smsShots: number; whatsappShots: number; crcCalls: number }[] = [];
   let loadError = false;
   try {
-    surveys = await prisma.npsSurvey.findMany({ orderBy: [{ year: "desc" }, { month: "desc" }] });
+    surveys = await prisma.npsSurvey.findMany({ where: unitScope(user), orderBy: [{ year: "desc" }, { month: "desc" }] });
   } catch (e) {
     console.error("nps retorno mensal: falha ao carregar", e);
     loadError = true;

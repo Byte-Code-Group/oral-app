@@ -1,6 +1,7 @@
 import Link from "next/link";
 import BiShell from "@/components/BiShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fmtDate, todayBR } from "@/lib/utils";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Painel supervisora: pacientes cadastrados hoje (ou todos, pelo filtro). */
 export default async function Supervisora({ searchParams }: { searchParams: Promise<{ todos?: string }> }) {
-  await requireAuth("/bi/pages/login");
+  const user = await requireAuth("/bi/pages/login");
   const sp = await searchParams;
   const showAll = sp.todos === "1";
   const start = new Date();
@@ -17,7 +18,7 @@ export default async function Supervisora({ searchParams }: { searchParams: Prom
   let loadError = false;
   try {
     clients = await prisma.client.findMany({
-      where: showAll ? {} : { createdAt: { gte: start } },
+      where: { ...unitScope(user), ...(showAll ? {} : { createdAt: { gte: start } }) },
       orderBy: { createdAt: "desc" },
       take: 50,
       select: { name: true, phone: true, createdAt: true },
@@ -45,7 +46,7 @@ export default async function Supervisora({ searchParams }: { searchParams: Prom
                 <tr key={i}>
                   <td>{c.name}</td>
                   <td>{c.phone ?? "—"}</td>
-                  <td>{fmtDate(c.createdAt.toISOString())}</td>
+                  <td>{fmtDate(c.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

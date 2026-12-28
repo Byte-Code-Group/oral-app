@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUnit, getCurrentUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { requireUnit } from "@/lib/requireAuth";
 import AgendaClient from "./AgendaClient";
 export const dynamic = "force-dynamic";
 export default async function AgendaPage() {
-  const unit = await getCurrentUnit();
+  const unit = await requireUnit();
   const user = await getCurrentUser();
   let professionals: { id: string; name: string; cro: string | null; chair: string | null; specialty: string | null }[] = [];
-  let appointments: { id: string; date: string; time: string; durationMin: number; status: string; procedureName: string | null; notes: string | null; createdAt: string; client: { name: string; phone: string | null } | null; professional: { name: string } | null }[] = [];
+  let appointments: { id: string; date: string; time: string; durationMin: number; status: string; procedureName: string | null; notes: string | null; createdAt: string; clientId: string | null; client: { name: string; phone: string | null } | null; professional: { name: string } | null }[] = [];
   let clients: { id: string; name: string }[] = [];
   let specialties: string[] = [];
   try {
@@ -20,6 +21,7 @@ export default async function AgendaPage() {
     appointments = appts.map((a) => ({
       id: a.id, date: a.date.toISOString().slice(0, 10), time: a.time, durationMin: a.durationMin, status: a.status,
       procedureName: a.procedureName, notes: a.notes, createdAt: a.createdAt.toISOString(),
+      clientId: a.clientId,
       client: a.client ? { name: a.client.name, phone: a.client.phone } : null,
       professional: a.professional ? { name: a.professional.name } : null,
     }));

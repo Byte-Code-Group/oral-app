@@ -1,9 +1,8 @@
 "use client";
 import { Suspense } from "react";
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { ModuleIcon } from "@/components/icons";
 import { RELATORIOS_TABS as TABS } from "@/lib/modules";
+import { useTabBlock } from "@/lib/useTabBlock";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
@@ -22,27 +21,14 @@ const MODEL_BY_TAB: Record<string, string> = {
 };
 
 function RelatoriosPage() {
-  const [tab, setTab] = useState("Captação");
-  const [block, setBlock] = useState<string | null>(null);
-
-  const sp = useSearchParams();
-  // Subaba da sidebar (?aba=Aba ou ?sub=Bloco) abre direto no lugar certo.
-  useEffect(() => {
-    const aba = sp.get("aba");
-    const sub = sp.get("sub");
-    if (aba && TABS[aba]) { setTab(aba); setBlock(null); return; }
-    if (sub) {
-      const found = Object.entries(TABS).find(([, blocks]) => blocks.includes(sub));
-      if (found) { setTab(found[0]); setBlock(sub); }
-    }
-  }, [sp]);
+  const [tab, block, open] = useTabBlock(TABS);
 
   return (
     <div>
       <SectionHeader title="Relatórios" icon={<ModuleIcon slug="relatorios" size={20} />} />
       <div className="tab-group flex-wrap">
         {Object.keys(TABS).map((k) => (
-          <button key={k} onClick={() => { setTab(k); setBlock(null); }}
+          <button key={k} onClick={() => { open(k); }}
             className={`tab-pill ${tab === k ? "active" : ""}`}>
             {k}
           </button>
@@ -50,14 +36,14 @@ function RelatoriosPage() {
       </div>
       {block ? (
         <div className="mt-6">
-          <InlineBlock title={block} onBack={() => setBlock(null)}>
+          <InlineBlock title={block} onBack={() => open(tab)}>
             <ReportView block={block} model={MODEL_BY_TAB[tab]} />
           </InlineBlock>
           <VoltarButton />
         </div>
       ) : (
         <div className="mt-6">
-          <BlockHub blocks={TABS[tab]} onSelect={setBlock} />
+          <BlockHub blocks={TABS[tab]} onSelect={(b) => open(tab, b)} />
           <VoltarButton />
         </div>
       )}

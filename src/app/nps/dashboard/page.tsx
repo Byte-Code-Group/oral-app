@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Star } from "lucide-react";
 import NpsShell from "@/components/NpsShell";
-import { requireAuth } from "@/lib/requireAuth";
-import { getCurrentUnitId } from "@/lib/auth";
+import { requireAuth, requireUnit } from "@/lib/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { currentMonth, currentYear, fmtDate } from "@/lib/utils";
 
@@ -18,7 +17,7 @@ export default async function NpsDashboard({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const mes = Number(sp.mes) >= 1 && Number(sp.mes) <= 12 ? Number(sp.mes) : currentMonth();
   const ano = Number(sp.ano) > 2000 ? Number(sp.ano) : currentYear();
-  const unitId = await getCurrentUnitId();
+  const unitId = (await requireUnit())?.id;
   let unitLabel: string | null = null;
   let survey = null;
   let responses: { participantName: string; score: number; comment: string | null; origin: string | null; treatment: string | null; date: Date }[] = [];

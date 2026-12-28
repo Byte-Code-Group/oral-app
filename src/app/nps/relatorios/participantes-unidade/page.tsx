@@ -1,16 +1,17 @@
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 /** Participantes por unidade: opiniões registradas por unidade. */
 export default async function Page() {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   let units: { name: string; npsSurveys: { opinions: number }[] }[] = [];
   let loadError = false;
   try {
-    units = await prisma.unit.findMany({ include: { npsSurveys: true }, orderBy: { name: "asc" } });
+    units = await prisma.unit.findMany({ where: { id: unitScope(user).unitId }, include: { npsSurveys: true }, orderBy: { name: "asc" } });
   } catch (e) {
     console.error("nps participantes: falha ao carregar", e);
     loadError = true;

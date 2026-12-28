@@ -148,7 +148,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
 
 function CaptacaoPage() {
   const [open, setOpen] = useState(false);
-  const [sub] = usePageParam("sub", CAPTACAO_BLOCKS);
+  const [sub, setSub] = usePageParam("sub", CAPTACAO_BLOCKS);
   const searchParams = useSearchParams();
   // Subaba da sidebar ou ação rápida (?novo=1) abre o formulário direto.
   useEffect(() => { if (sub || searchParams.get("novo") === "1") setOpen(true); }, [sub, searchParams]);
@@ -157,7 +157,7 @@ function CaptacaoPage() {
       <SectionHeader title="Captação" icon={<ModuleIcon slug="captacao" size={20} />} />
       <BlockHub blocks={BLOCKS} onSelect={() => setOpen(true)} />
       <VoltarButton />
-      {open && <LeadForm onClose={() => setOpen(false)} />}
+      {open && <LeadForm onClose={() => { setOpen(false); if (sub) setSub(null); }} />}
     </div>
   );
 }

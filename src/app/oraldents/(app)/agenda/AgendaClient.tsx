@@ -15,7 +15,7 @@ type Prof = { id: string; name: string; cro: string | null; chair: string | null
 type Appt = {
   id: string; date: string; time: string; durationMin: number; status: string;
   procedureName: string | null; notes: string | null; createdAt: string;
-  client: { name: string; phone: string | null } | null; professional: { name: string } | null;
+  clientId: string | null; client: { name: string; phone: string | null } | null; professional: { name: string } | null;
 };
 
 const DAY_START = 8 * 60;
@@ -54,7 +54,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   const [showFilters, setShowFilters] = useState(true);
   const [showLegend, setShowLegend] = useState(false);
   const [selected, setSelected] = useState<Appt | null>(null);
-  const [slot, setSlot] = useState<{ profId: string; time: string; editing?: Appt } | null>(null);
+  const [slot, setSlot] = useState<{ profId: string; date: string; time: string; editing?: Appt } | null>(null);
   const [formClient, setFormClient] = useState("");
   const [formStatus, setFormStatus] = useState("Agendado");
   const [formNotes, setFormNotes] = useState("");
@@ -73,7 +73,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   // Ação rápida do dashboard: /oraldents/agenda?novo=1 já abre o novo agendamento.
   useEffect(() => {
     if (searchParams.get("novo") === "1" && professionals.length > 0) {
-      setSlot({ profId: professionals[0].id, time: "08:00" });
+      openCreate(professionals[0].id, "08:00");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -114,37 +114,47 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   }
 
   function openCreate(profId: string, time: string) {
+    setError(null);
     setFormClient(clients[0]?.id ?? "");
     setFormStatus("Agendado");
     setFormNotes("");
     setFormProcedure(PROCEDURES[0]);
-    setSlot({ profId, time });
+    setSlot({ profId, date, time });
   }
   function openEdit(a: Appt) {
-    const prof = professionals.find((p) => p.name === a.professional?.name);
-    setFormClient(clients.find((c) => c.name === a.client?.name)?.id ?? clients[0]?.id ?? "");
+    setError(null);
+    setFormClient(a.clientId ?? "");
     setFormStatus(a.status);
     setFormNotes(a.notes ?? "");
-    setFormProcedure(a.procedureName ?? PROCEDURES[0]);
-    setSlot({ profId: prof?.id ?? "", time: a.time, editing: a });
+    setFormProcedure(a.procedureName ?? "");
+    setSlot({ profId: "", date: a.date, time: a.time, editing: a });
   }
 
   async function saveSlot() {
     if (!slot || saving) return;
+    const min = toMin(slot.time);
+    // Fora da grade o agendamento salvaria mas não apareceria na tela.
+    if (!slot.date || !(min >= DAY_START && min < DAY_END)) {
+      setError(`Informe a data e um horário entre ${toTime(DAY_START)} e ${toTime(DAY_END - 1)}.`);
+      return;
+    }
     setSaving(true);
+    const changes = { time: slot.time, clientId: formClient, procedureName: formProcedure, status: formStatus, notes: formNotes };
+    // Na edição vai só o que o formulário mostra: duração, especialidade e
+    // profissional do agendamento ficam como estão.
     const body = {
-      date: `${date}T00:00:00.000Z`, time: slot.time,
-      clientId: formClient, professionalId: slot.profId || undefined,
-      specialty: specFilter === "Todas" ? "Clínica Geral" : specFilter,
-      procedureName: formProcedure, durationMin: 30, status: formStatus, notes: formNotes,
+      ...changes, date: `${slot.date}T00:00:00.000Z`,
+      ...(slot.editing ? {} : {
+        professionalId: slot.profId || undefined, durationMin: 30,
+        specialty: specFilter === "Todas" ? "Clínica Geral" : specFilter,
+      }),
     };
     setError(null);
     try {
       if (slot.editing) {
         const r = await fetch(`/api/crud/appointments?id=${slot.editing.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error("edit");
-        setAppts((xs) => xs.map((a) => (a.id === slot.editing!.id ? { ...a, time: slot.time, status: formStatus, notes: formNotes, procedureName: formProcedure } : a)));
-        setSelected((cur) => (cur && cur.id === slot.editing!.id ? { ...cur, time: slot.time, status: formStatus, notes: formNotes, procedureName: formProcedure } : cur));
+        setAppts((xs) => xs.map((a) => (a.id === slot.editing!.id ? { ...a, ...changes, date: slot.date } : a)));
       } else {
         const r = await fetch("/api/crud/appointments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error("create");
@@ -160,6 +170,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     }
     setSaving(false);
     flash(slot.editing ? "Agendamento atualizado." : "Agendamento criado.");
+    setDate(slot.date);
     setSlot(null);
     router.refresh();
   }
@@ -215,7 +226,12 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               );
             })}
             {ranges.map((r, i) => (
-              <button key={`e-${i}`} onClick={() => openCreate(p.id, toTime(r.start))} title={`Horário livre às ${toTime(r.start)} — clicar para agendar`}
+              <button key={`e-${i}`} title={`Horário livre a partir das ${toTime(r.start)} — clicar para agendar`}
+                onClick={(e) => {
+                  // Horário do ponto clicado; pelo teclado (detail 0), o início do intervalo livre.
+                  const y = e.detail === 0 ? 0 : e.clientY - e.currentTarget.getBoundingClientRect().top;
+                  openCreate(p.id, toTime(Math.min(r.start + Math.max(0, Math.floor(y / ROW_H)) * interval, r.end - 1)));
+                }}
                 className="absolute left-[64px] right-2 rounded-control border border-dashed border-slate-200 hover:border-blue-300 hover:bg-blue-50/70 text-left px-3 flex items-center gap-1.5 text-slate-400 hover:text-blue-600 transition-colors"
                 style={{ top: pos(r.start) + 2, height: Math.max(pos(r.end) - pos(r.start) - 4, 26) }}>
                 <Plus size={14} aria-hidden="true" />
@@ -392,29 +408,41 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       {slot && (
         <Drawer
           title={slot.editing ? "Editar agendamento" : "Novo agendamento"}
-          subtitle={`${fmtDateLong(date)} às ${slot.time}`}
+          subtitle={slot.date ? `${fmtDateLong(slot.date)} às ${slot.time}` : undefined}
           onClose={() => setSlot(null)}
           footer={
             <div className="flex gap-2">
-              <button onClick={saveSlot} disabled={saving || !formClient} className="btn-primary flex-1">{saving ? "Salvando..." : "Salvar"}</button>
+              <button onClick={saveSlot} disabled={saving || (!formClient && !slot.editing)} className="btn-primary flex-1">{saving ? "Salvando..." : "Salvar"}</button>
               <button onClick={() => setSlot(null)} className="btn-ghost">Cancelar</button>
             </div>
           }
         >
           <div className="space-y-4">
             {error && <p role="alert" className="alert alert-error">{error}</p>}
+            <div className="grid grid-cols-2 gap-3">
+              <label className="field-label">Data
+                <input type="date" className="input-box mt-1.5" value={slot.date} onChange={(e) => setSlot({ ...slot, date: e.target.value })} />
+              </label>
+              <label className="field-label">Hora
+                <input type="time" className="input-box mt-1.5" value={slot.time} onChange={(e) => setSlot({ ...slot, time: e.target.value })} />
+              </label>
+            </div>
             <label className="field-label">Cliente
               <select className="input-box mt-1.5" value={formClient} onChange={(e) => setFormClient(e.target.value)}>
+                {(slot.editing || clients.length === 0) && <option value="">Sem cliente</option>}
+                {slot.editing?.clientId && !clients.some((c) => c.id === slot.editing?.clientId) && <option value={slot.editing.clientId}>{slot.editing.client?.name}</option>}
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
             <label className="field-label">Procedimento
               <select className="input-box mt-1.5" value={formProcedure} onChange={(e) => setFormProcedure(e.target.value)}>
+                {!PROCEDURES.includes(formProcedure) && <option value={formProcedure}>{formProcedure || "—"}</option>}
                 {PROCEDURES.map((p) => <option key={p}>{p}</option>)}
               </select>
             </label>
             <label className="field-label">Status
               <select className="input-box mt-1.5" value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
+                {!STATUSES.includes(formStatus) && <option>{formStatus}</option>}
                 {STATUSES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </label>

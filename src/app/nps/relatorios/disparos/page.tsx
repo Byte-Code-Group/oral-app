@@ -1,5 +1,6 @@
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -7,13 +8,13 @@ export const dynamic = "force-dynamic";
 /** Relatório de disparos: soma os disparos por canal das campanhas
  *  cadastradas e as respostas por origem. */
 export default async function Page() {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   let surveys: { emailShots: number; smsShots: number; whatsappShots: number; crcCalls: number }[] = [];
   let byOrigin: { origin: string | null; _count: number }[] = [];
   let loadError = false;
   try {
-    surveys = await prisma.npsSurvey.findMany();
-    byOrigin = (await prisma.npsResponse.groupBy({ by: ["origin"], _count: { _all: true } })).map((g) => ({ origin: g.origin, _count: g._count._all }));
+    surveys = await prisma.npsSurvey.findMany({ where: unitScope(user) });
+    byOrigin = (await prisma.npsResponse.groupBy({ by: ["origin"], where: { survey: unitScope(user) }, _count: { _all: true } })).map((g) => ({ origin: g.origin, _count: g._count._all }));
   } catch (e) {
     console.error("nps disparos: falha ao carregar", e);
     loadError = true;

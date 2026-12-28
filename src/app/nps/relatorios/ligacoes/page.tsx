@@ -1,16 +1,17 @@
 import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
+import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 /** Relatório de ligações: total de ligações CRC das campanhas. */
 export default async function Page() {
-  await requireAuth("/nps/login");
+  const user = await requireAuth("/nps/login");
   let surveys: { campaign: string; crcCalls: number; unit: { name: string } | null }[] = [];
   let loadError = false;
   try {
-    surveys = await prisma.npsSurvey.findMany({ include: { unit: true }, orderBy: { createdAt: "desc" } });
+    surveys = await prisma.npsSurvey.findMany({ where: unitScope(user), include: { unit: true }, orderBy: { createdAt: "desc" } });
   } catch (e) {
     console.error("nps ligações: falha ao carregar", e);
     loadError = true;

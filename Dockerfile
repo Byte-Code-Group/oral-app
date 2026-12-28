@@ -15,7 +15,8 @@ RUN npm run build
 FROM node:24-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+# TZ: "hoje" e "este mês" seguem o horário de Brasília, não UTC.
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 TZ=America/Sao_Paulo
 # Prisma CLI instalado direto em /app (e não num prefixo isolado): o
 # prisma.config.ts importa "dotenv/config" e "prisma/config", e o Prisma
 # resolve esses imports a partir do diretório do config — ou seja, a

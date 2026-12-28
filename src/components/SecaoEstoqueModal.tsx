@@ -50,6 +50,11 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const onUnit = () => { setPage(1); setForm(null); setConfirmDelete(null); load(); };
+    window.addEventListener("oral:unit-changed", onUnit);
+    return () => window.removeEventListener("oral:unit-changed", onUnit);
+  }, [load]);
 
   const unitName = (id: string | null) => units.find((u) => u.id === id)?.name ?? "—";
   const filtered = rows.filter((r) =>

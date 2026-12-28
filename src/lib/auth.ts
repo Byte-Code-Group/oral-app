@@ -36,13 +36,29 @@ export async function getCurrentUser() {
   const jar = await cookies();
   const userId = await verifySession(jar.get(SESSION_COOKIE)?.value);
   if (!userId) return null;
-  try { return await prisma.user.findUnique({ where: { id: userId }, include: { profile: true } }); } catch { return null; }
+  try { return await prisma.user.findUnique({ where: { id: userId }, include: { profile: true, units: { select: { unitId: true } } } }); } catch { return null; }
 }
 
 /** Administrador: perfil "Administrador" ou permissão "todos". */
 export function isAdmin(user: { profile?: { name: string; permissions: string } | null } | null): boolean {
   if (!user?.profile) return false;
   return user.profile.name === "Administrador" || user.profile.permissions.split(",").map((x) => x.trim()).includes("todos");
+}
+
+type UnitUser = Parameters<typeof isAdmin>[0] & { units: { unitId: string }[] };
+/** Unidades que o usuário acessa: null = todas (administrador); senão, só as vinculadas. */
+export function allowedUnitIds(user: UnitUser): string[] | null {
+  return isAdmin(user) ? null : user.units.map((u) => u.unitId);
+}
+/** Filtro Prisma para tabelas com `unitId`, limitado às unidades do usuário. */
+export function unitScope(user: UnitUser): { unitId?: { in: string[] } } {
+  const ids = allowedUnitIds(user);
+  return ids ? { unitId: { in: ids } } : {};
+}
+/** Unidades do usuário, em ordem alfabética, para os seletores. */
+export function listUserUnits(user: UnitUser) {
+  const ids = allowedUnitIds(user);
+  return prisma.unit.findMany({ where: ids ? { id: { in: ids } } : {}, orderBy: { name: "asc" }, select: { id: true, name: true } });
 }
 
 /** Opções padrão dos cookies de sessão/unidade. */
@@ -78,31 +94,33 @@ export function verifyUnitCookie(token: string | undefined): string | null {
     return unitId;
   } catch { return null; }
 }
+/** Unidade da sessão. Null = administrador sem unidade cadastrada ou
+ *  usuário sem vínculo: quem chama não pode ler isso como "todas". */
 export async function getCurrentUnitId(): Promise<string | null> {
-  const jar = await cookies();
-  const cookieId = verifyUnitCookie(jar.get(UNIT_COOKIE)?.value);
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const allowed = allowedUnitIds(user);
+  const cookieId = verifyUnitCookie((await cookies()).get(UNIT_COOKIE)?.value);
   try {
-    if (cookieId) {
+    if (cookieId && (!allowed || allowed.includes(cookieId))) {
       const unit = await prisma.unit.findUnique({ where: { id: cookieId }, select: { id: true } });
       if (unit) return unit.id;
     }
     // Sem unidade selecionada (ou cookie inválido): usa a primeira unidade
     // vinculada ao usuário (ex.: a conta da empresa de teste cai direto
-    // nela); sem vínculo, a primeira unidade do sistema. Sem isto,
-    // registros criados ficavam sem unidade e sumiam das listas depois
+    // nela); administrador sem vínculo, a primeira unidade do sistema. Sem
+    // isto, registros criados ficavam sem unidade e sumiam das listas depois
     // que o usuário selecionava uma unidade.
-    const userId = await verifySession(jar.get(SESSION_COOKIE)?.value);
-    if (userId) {
-      const link = await prisma.userUnit.findFirst({
-        where: { userId },
-        orderBy: { unit: { createdAt: "asc" } },
-        select: { unitId: true },
-      });
-      if (link) return link.unitId;
-    }
+    const link = await prisma.userUnit.findFirst({
+      where: { userId: user.id },
+      orderBy: { unit: { createdAt: "asc" } },
+      select: { unitId: true },
+    });
+    if (link) return link.unitId;
+    if (allowed) return null;
     const first = await prisma.unit.findFirst({ orderBy: { createdAt: "asc" }, select: { id: true } });
     return first?.id ?? null;
-  } catch { return cookieId ?? null; }
+  } catch { return null; }
 }
 export async function getCurrentUnit() {
   const id = await getCurrentUnitId();

@@ -1,6 +1,5 @@
 import BiShell from "@/components/BiShell";
-import { requireAuth } from "@/lib/requireAuth";
-import { getCurrentUnit } from "@/lib/auth";
+import { requireAuth, requireUnit } from "@/lib/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { BI_GROUPS } from "@/lib/modules";
 import Link from "next/link";
@@ -19,7 +18,7 @@ export default async function BiDashboard({ searchParams }: { searchParams: Prom
   const month = Number(sp.mes) >= 1 && Number(sp.mes) <= 12 ? Number(sp.mes) : currentMonth();
   const year = Number(sp.ano) > 2000 ? Number(sp.ano) : currentYear();
   const period = `mes=${month}&ano=${year}`;
-  const unit = await getCurrentUnit();
+  const unit = await requireUnit();
   let indicators: { id: string; name: string; slug: string; unitMeasure: string; goal: unknown; maxGoal: unknown; p25: unknown; p50: unknown; p75: unknown; lowerIsBetter: boolean; values: { value: unknown }[] }[] = [];
   let loadError = false;
   try {

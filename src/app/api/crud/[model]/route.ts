@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUnitId, getCurrentUser, isAdmin } from "@/lib/auth";
+import { allowedUnitIds, getCurrentUnitId, getCurrentUser, isAdmin } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { apiError } from "@/lib/apiError";
 import { SOURCE_BLOCKS, isScopedModel, isValidSourceBlock } from "@/lib/sourceBlocks";
@@ -65,6 +65,8 @@ function clean(body: Record<string, unknown>, allowNull = false): Record<string,
   for (const [k, v] of Object.entries(body)) {
     if (k === "passwordHash" || k === "id" || k === "createdAt" || k === "updatedAt") continue;
     if (v === undefined) continue;
+    // Só colunas: objeto viraria escrita aninhada do Prisma (ex.: unit.connect) e furaria a regra de unidade.
+    if (typeof v === "object" && v !== null) continue;
     // No PUT, null limpa o campo de verdade; "" também vira null.
     if (v === null || v === "") { if (allowNull) out[k] = null; continue; }
     out[k] = normalizeDate(v);
@@ -85,6 +87,18 @@ function sourceBlockError(model: string, body: Record<string, unknown>): string 
   if (body.sourceBlock === null) return null;
   if (!isValidSourceBlock(model, body.sourceBlock)) return "Bloco de origem inválido para este registro.";
   return null;
+}
+type SessionUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
+const NO_UNIT = "Sua conta não tem unidade vinculada. Fale com o administrador.";
+/** Usuário comum só mexe em registro da unidade da sessão; administrador, também nos sem unidade. */
+function isForeignUnit(user: SessionUser, rowUnitId: string | null, unitId: string | null): boolean {
+  if (!isAdmin(user)) return !unitId || rowUnitId !== unitId;
+  return Boolean(rowUnitId && unitId && rowUnitId !== unitId);
+}
+/** Unidades marcadas no cadastro do usuário; undefined = não enviado, mantém como está. */
+function readUnitIds(model: string, raw: Record<string, unknown>): string[] | undefined {
+  if (model !== "users" || !Array.isArray(raw.unitIds)) return undefined;
+  return [...new Set(raw.unitIds.map(String))];
 }
 /** Usuários e unidades: só administrador grava (e lista usuários). */
 const ADMIN_MODELS = new Set(["users", "units"]);
@@ -108,7 +122,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   const take = Math.min(500, Math.max(1, Number(req.nextUrl.searchParams.get("take") || "10") || 10));
   try {
     const unitId = cfg.unitScoped ? await getCurrentUnitId() : null;
+    if (cfg.unitScoped && !unitId && !isAdmin(user)) return NextResponse.json({ error: NO_UNIT }, { status: 403 });
     const where: Record<string, unknown> = {};
+    const allowed = allowedUnitIds(user);
+    if (model === "units" && allowed) where.id = { in: allowed };
     if (unitId) where.unitId = unitId;
     if (q) where.OR = cfg.search.map((f) => ({ [f]: { contains: q, mode: "insensitive" } }));
     // Filtro exato por tipo (ex.: kind=Atestado na lista de atestados).
@@ -124,9 +141,19 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
       ];
     }
     const [rows, total] = await Promise.all([
-      d.findMany({ where, take, skip: (page - 1) * take, orderBy: { createdAt: "desc" } }),
+      d.findMany({ where, take, skip: (page - 1) * take, orderBy: { createdAt: "desc" }, ...(model === "users" ? { include: { profile: true, units: { include: { unit: true } } } } : {}) }),
       d.count({ where }),
     ]);
+    if (model === "users") {
+      return NextResponse.json({
+        rows: rows.map(({ profile, units, ...r }: Record<string, unknown> & { profile: SessionUser["profile"]; units: { unitId: string; unit: { name: string } }[] }) => ({
+          ...stripSecrets(r),
+          unitIds: units.map((u) => u.unitId),
+          unitNames: isAdmin({ profile }) ? "Todas (administrador)" : units.map((u) => u.unit.name).sort().join(", ") || "Nenhuma",
+        })),
+        total,
+      });
+    }
     return NextResponse.json({ rows: rows.map((r: Record<string, unknown>) => stripSecrets(r)), total });
   } catch (e) { return apiError(e, `crud GET ${model}`); }
 }
@@ -149,10 +176,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ model: str
       // senão vale a unidade selecionada na sessão.
       const explicit = typeof body.unitId === "string" ? body.unitId : null;
       const valid = explicit ? await prisma.unit.findUnique({ where: { id: explicit }, select: { id: true } }).catch(() => null) : null;
+      const allowed = allowedUnitIds(user);
+      if (valid && allowed && !allowed.includes(valid.id)) return NextResponse.json({ error: "Você não tem acesso a esta unidade." }, { status: 403 });
       body.unitId = valid?.id ?? (await getCurrentUnitId());
+      if (!body.unitId && allowed) return NextResponse.json({ error: NO_UNIT }, { status: 403 });
       if (!body.unitId) delete body.unitId;
     }
     await prepareUserPassword(model, body);
+    const unitIds = readUnitIds(model, raw);
+    if (unitIds) body.units = { create: unitIds.map((unitId) => ({ unitId })) };
     const row = await d.create({ data: body });
     return NextResponse.json({ row: stripSecrets(row) });
   } catch (e) { return apiError(e, `crud ${model}`); }
@@ -177,8 +209,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
     if (cfg.unitScoped || isScopedModel(model)) {
       const existing = await d.findUnique({ where: { id } });
       if (!existing) return NextResponse.json({ error: "Registro não encontrado. Ele pode já ter sido excluído." }, { status: 404 });
-      const unitId = cfg.unitScoped ? await getCurrentUnitId() : null;
-      if (existing.unitId && unitId && existing.unitId !== unitId) {
+      if (cfg.unitScoped && isForeignUnit(user, existing.unitId, await getCurrentUnitId())) {
         return NextResponse.json({ error: "Este registro pertence a outra unidade." }, { status: 403 });
       }
       if (isScopedModel(model) && "sourceBlock" in body) {
@@ -192,6 +223,8 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
       }
     }
     await prepareUserPassword(model, body);
+    const unitIds = readUnitIds(model, raw);
+    if (unitIds) body.units = { deleteMany: {}, create: unitIds.map((unitId) => ({ unitId })) };
     const row = await d.update({ where: { id }, data: body });
     return NextResponse.json({ row: stripSecrets(row) });
   } catch (e) { return apiError(e, `crud ${model}`); }
@@ -210,8 +243,7 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: s
     if (found.cfg.unitScoped) {
       const existing = await found.d.findUnique({ where: { id } });
       if (!existing) return NextResponse.json({ error: "Registro não encontrado. Ele pode já ter sido excluído." }, { status: 404 });
-      const unitId = await getCurrentUnitId();
-      if (existing.unitId && unitId && existing.unitId !== unitId) {
+      if (isForeignUnit(user, existing.unitId, await getCurrentUnitId())) {
         return NextResponse.json({ error: "Este registro pertence a outra unidade." }, { status: 403 });
       }
     }

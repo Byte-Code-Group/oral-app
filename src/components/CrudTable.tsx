@@ -20,6 +20,33 @@ const REQUIRED: Record<string, string[]> = {
   documents: ["title", "kind"], documentTemplates: ["name", "kind"], digitalSignatures: ["documentTitle"],
   messageTemplates: ["name", "content"], smsCampaigns: ["name"], invoices: ["number", "clientName"],
 };
+/** Campo tipo "units": caixas de seleção; o valor é a lista de ids separada por vírgula. */
+function UnitChecks({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    fetch("/api/crud/units?take=500")
+      .then(async (r) => { if (!r.ok) throw new Error("units"); setUnits((await r.json()).rows); })
+      .catch(() => setFailed(true));
+  }, []);
+  const ids = value.split(",").filter(Boolean);
+  return (
+    <fieldset>
+      <legend className="field-label">{label}</legend>
+      {failed && <p role="alert" className="alert alert-error mt-1.5">Não foi possível carregar as unidades. Feche e abra de novo para alterar.</p>}
+      {units.map((u) => (
+        <label key={u.id} className="flex items-center gap-2 py-1.5 text-sm text-slate-700">
+          <input type="checkbox" checked={ids.includes(u.id)} onChange={(e) => onChange((e.target.checked ? [...ids, u.id] : ids.filter((x) => x !== u.id)).join(","))} />
+          {u.name}
+        </label>
+      ))}
+      <p className="text-xs text-slate-500 mt-1">Sem nenhuma marcada, o usuário não acessa dados de unidade. Administradores acessam todas.</p>
+    </fieldset>
+  );
+}
+/** Colunas com valor padrão que não aceitam vazio: ao criar, em branco vira
+ *  o padrão; ao editar, limpar daria erro, então o campo é obrigatório. */
+const REQUIRED_ON_EDIT = ["kind", "status", "value", "price", "quantity", "total"];
 export default function CrudTable({ model, columns, createLabel, fields = [], title, onCreate, onEditRow, refreshKey, kindFilter, scopeFilter }: {
   model: string; columns: Col[]; createLabel: string; fields?: { key: string; label: string; type?: string }[]; title?: string;
   /** Filtro exato por tipo (ex.: "Atestado" lista só atestados). */
@@ -85,7 +112,7 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     e.preventDefault();
     setSaving(true); setError(null);
     const body: Record<string, unknown> = {};
-    for (const f of fields) { const v = form[f.key] ?? ""; body[f.key] = f.type === "number" ? (v.trim() === "" ? null : Number(v)) : v; }
+    for (const f of fields) { const v = form[f.key] ?? ""; body[f.key] = f.type === "units" ? v.split(",").filter(Boolean) : f.type === "number" ? (v.trim() === "" ? null : Number(v)) : v; }
     // Bloco filtrado por tipo grava o tipo junto: o registro não some da lista.
     if (kindFilter) body.kind = kindFilter;
     // Bloco separado grava a origem junto: o registro fica só neste bloco.
@@ -158,8 +185,9 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
           <form id="crud-form" onSubmit={save} className="space-y-4">
             {error && <p role="alert" className="alert alert-error">{error}</p>}
             {fields.map((f) => {
+              if (f.type === "units") return <UnitChecks key={f.key} label={f.label} value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} />;
               // kind vem do bloco quando há kindFilter: não precisa ser digitado.
-              const req = ((REQUIRED[model] ?? []).includes(f.key) && !(f.key === "kind" && kindFilter)) || (f.key === "password" && !editing);
+              const req = (((REQUIRED[model] ?? []).includes(f.key) || (editing !== null && REQUIRED_ON_EDIT.includes(f.key))) && !(f.key === "kind" && kindFilter)) || (f.key === "password" && !editing);
               return (
               <label key={f.key} className="field-label">{f.label}{req && <span className="text-red-600"> *</span>}
                 <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "password" ? "password" : "text"} step={f.type === "number" ? "any" : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={req} autoComplete={f.type === "password" ? "new-password" : undefined} placeholder={f.key === "password" && editing ? "Deixe em branco para manter" : undefined} />

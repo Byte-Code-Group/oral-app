@@ -1,9 +1,10 @@
 import { Suspense } from "react";
-import { prisma } from "@/lib/prisma";
+import { getCurrentUser, listUserUnits } from "@/lib/auth";
 import EstoqueClient from "./EstoqueClient";
 export const dynamic = "force-dynamic";
 export default async function EstoquePage() {
+  const user = await getCurrentUser();
   let units: { id: string; name: string }[] = [];
-  try { units = (await prisma.unit.findMany({ orderBy: { name: "asc" } })).map((u) => ({ id: u.id, name: u.name })); } catch { units = []; }
+  try { if (user) units = await listUserUnits(user); } catch { units = []; }
   return (<Suspense><EstoqueClient units={units} /></Suspense>);
 }
