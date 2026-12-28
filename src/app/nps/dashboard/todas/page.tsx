@@ -4,6 +4,8 @@ import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { currentMonthName, currentYear } from "@/lib/utils";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +26,7 @@ export default async function Page() {
 
   return (
     <NpsShell title={`Dashboard: Todas unidades · ${currentMonthName()}/${currentYear()}`}>
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar os dados do NPS. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar os dados do NPS. Recarregue a página para tentar novamente.</LoadError>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {([["Opiniões", sum("opinions")], ["Detratores", sum("detractors")], ["Neutros", sum("neutrals")], ["Promotores", sum("promoters")]] as [string, number][]).map(([l, v]) => (
           <div key={l} className="card p-5 text-center">
@@ -40,20 +42,11 @@ export default async function Page() {
       </div>
       {surveys.length > 0 && (
         <div className="table-wrap mt-4">
-          <table className="data-table min-w-[520px]">
-            <thead><tr><th>Unidade</th><th>Opiniões</th><th>Detratores</th><th>Neutros</th><th>Promotores</th></tr></thead>
-            <tbody>
-              {surveys.map((s, i) => (
-                <tr key={i}>
-                  <td>{s.unit?.name ?? "—"}</td>
-                  <td>{s.opinions}</td>
-                  <td>{s.detractors}</td>
-                  <td>{s.neutrals}</td>
-                  <td>{s.promoters}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <SortTable
+            className="min-w-[520px]"
+            cols={["Unidade", "Opiniões", "Detratores", "Neutros", "Promotores"]}
+            rows={surveys.map((s) => [s.unit?.name, s.opinions, s.detractors, s.neutrals, s.promoters])}
+          />
         </div>
       )}
       <Link href="/nps/dashboard" className="text-blue-600 text-sm hover:underline inline-block mt-4">Ver unidade selecionada</Link>

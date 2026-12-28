@@ -2,7 +2,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { allowedUnitIds, getCurrentUnitId, getCurrentUser, isAdmin } from "@/lib/auth";
+import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { sortBy } from "@/lib/sort";
 import { apiError } from "@/lib/apiError";
 import { SOURCE_BLOCKS, isScopedModel, isValidSourceBlock } from "@/lib/sourceBlocks";
 // Whitelist: model slug -> prisma delegate name + searchable fields
@@ -39,6 +41,11 @@ function delegateFor(model: string) {
   const cfg = MODELS[model];
   if (!cfg) return null;
   return { cfg, d: (prisma as unknown as Record<string, { findMany: Function; findUnique: Function; create: Function; update: Function; delete: Function; count: Function }>)[cfg.delegate] };
+}
+function sortableColumn(delegate: string, name: string) {
+  return Prisma.dmmf.datamodel.models
+    .find((m) => m.name.toLowerCase() === delegate.toLowerCase())
+    ?.fields.find((f) => f.name === name && f.kind === "scalar" && name !== "passwordHash");
 }
 function normalizeDate(v: unknown): unknown {
   // O Prisma só aceita DateTime em ISO completo com fuso. As telas mandam
@@ -118,6 +125,13 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   if (scope && !isValidSourceBlock(model, scope)) {
     return NextResponse.json({ error: "Bloco inválido para esta lista." }, { status: 400 });
   }
+  // Ordenação: só coluna da própria tabela. "unitNames" é montada depois da busca.
+  const sort = req.nextUrl.searchParams.get("sort") || "";
+  const dir = req.nextUrl.searchParams.get("dir") === "desc" ? "desc" : "asc";
+  const column = sortableColumn(cfg.delegate, sort);
+  const byUnits = model === "users" && sort === "unitNames";
+  if (sort && !column && !byUnits) return NextResponse.json({ error: "Coluna inválida para ordenar." }, { status: 400 });
+  const orderBy = column ? [{ [sort]: column.isRequired ? dir : { sort: dir, nulls: "last" } }, { id: "asc" }] : { createdAt: "desc" };
   const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1") || 1);
   const take = Math.min(500, Math.max(1, Number(req.nextUrl.searchParams.get("take") || "10") || 10));
   try {
@@ -141,18 +155,16 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
       ];
     }
     const [rows, total] = await Promise.all([
-      d.findMany({ where, take, skip: (page - 1) * take, orderBy: { createdAt: "desc" }, ...(model === "users" ? { include: { profile: true, units: { include: { unit: true } } } } : {}) }),
+      d.findMany({ where, ...(byUnits ? {} : { take, skip: (page - 1) * take }), orderBy, ...(model === "users" ? { include: { profile: true, units: { include: { unit: true } } } } : {}) }),
       d.count({ where }),
     ]);
     if (model === "users") {
-      return NextResponse.json({
-        rows: rows.map(({ profile, units, ...r }: Record<string, unknown> & { profile: SessionUser["profile"]; units: { unitId: string; unit: { name: string } }[] }) => ({
-          ...stripSecrets(r),
-          unitIds: units.map((u) => u.unitId),
-          unitNames: isAdmin({ profile }) ? "Todas (administrador)" : units.map((u) => u.unit.name).sort().join(", ") || "Nenhuma",
-        })),
-        total,
-      });
+      const users = rows.map(({ profile, units, ...r }: Record<string, unknown> & { profile: SessionUser["profile"]; units: { unitId: string; unit: { name: string } }[] }) => ({
+        ...stripSecrets(r),
+        unitIds: units.map((u) => u.unitId),
+        unitNames: isAdmin({ profile }) ? "Todas (administrador)" : units.map((u) => u.unit.name).sort().join(", ") || "Nenhuma",
+      }));
+      return NextResponse.json({ rows: byUnits ? sortBy(users, (u: { unitNames: string }) => u.unitNames, dir).slice((page - 1) * take, page * take) : users, total });
     }
     return NextResponse.json({ rows: rows.map((r: Record<string, unknown>) => stripSecrets(r)), total });
   } catch (e) { return apiError(e, `crud GET ${model}`); }

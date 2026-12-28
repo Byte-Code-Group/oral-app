@@ -3,6 +3,8 @@ import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { currentMonth, currentPeriodBR, currentYear } from "@/lib/utils";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -38,23 +40,14 @@ export default async function Campeonatos() {
 
   return (
     <BiShell title={`Campeonatos · ${currentPeriodBR()}`}>
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar o campeonato. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar o campeonato. Recarregue a página para tentar novamente.</LoadError>}
       <div className="table-wrap">
-        <table className="data-table min-w-[480px]">
-          <thead><tr><th>Posição</th><th>Unidade</th><th>Indicadores lançados</th><th>Soma dos valores</th></tr></thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr><td colSpan={4} className="empty-cell">Nenhum valor de indicador lançado neste mês. O ranking aparece quando os valores forem registrados.</td></tr>
-            ) : rows.map((r, i) => (
-              <tr key={r.name}>
-                <td>{i + 1}</td>
-                <td>{r.name}</td>
-                <td>{r.indicators}</td>
-                <td>{r.total.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortTable
+          className="min-w-[480px]"
+          cols={["Posição", "Unidade", "Indicadores lançados", "Soma dos valores"]}
+          rows={rows.map((r, i) => [i + 1, r.name, r.indicators, { v: r.total, show: r.total.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) }])}
+          empty="Nenhum valor de indicador lançado neste mês. O ranking aparece quando os valores forem registrados."
+        />
       </div>
     </BiShell>
   );

@@ -7,6 +7,10 @@ import FilterBar from "./FilterBar";
 import Drawer from "./Drawer";
 import Pagination from "./Pagination";
 import ConfirmDialog from "./ConfirmDialog";
+import { toast } from "@/lib/toast";
+import LoadError from "@/components/LoadError";
+import DateInput from "./DateInput";
+import { useSort } from "./useSort";
 export type Col = { key: string; label: string };
 /** Campos obrigatórios no banco (prisma/schema.prisma) por modelo: a tela
  *  marca com * e o navegador barra antes de chegar no servidor. */
@@ -33,7 +37,7 @@ function UnitChecks({ label, value, onChange }: { label: string; value: string; 
   return (
     <fieldset>
       <legend className="field-label">{label}</legend>
-      {failed && <p role="alert" className="alert alert-error mt-1.5">Não foi possível carregar as unidades. Feche e abra de novo para alterar.</p>}
+      {failed && <LoadError>Não foi possível carregar as unidades. Feche e abra de novo para alterar.</LoadError>}
       {units.map((u) => (
         <label key={u.id} className="flex items-center gap-2 py-1.5 text-sm text-slate-700">
           <input type="checkbox" checked={ids.includes(u.id)} onChange={(e) => onChange((e.target.checked ? [...ids, u.id] : ids.filter((x) => x !== u.id)).join(","))} />
@@ -70,20 +74,15 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  function flash(msg: string) {
-    setNotice(msg);
-    window.setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500);
-  }
+  const { sort, th } = useSort(() => setPage(1));
   async function load() {
     setLoading(true);
     try {
       const kind = kindFilter ? `&kind=${encodeURIComponent(kindFilter)}` : "";
       const scope = scopeFilter ? `&scope=${encodeURIComponent(scopeFilter)}` : "";
-      const r = await fetch(`/api/crud/${model}?q=${encodeURIComponent(q)}&page=${page}${kind}${scope}`);
+      const r = await fetch(`/api/crud/${model}?q=${encodeURIComponent(q)}&page=${page}${kind}${scope}${sort ? `&sort=${sort.key}&dir=${sort.dir}` : ""}`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         // Erro de carga não é lista vazia: avisa e oferece tentar de novo.
@@ -100,17 +99,17 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
     }
     setLoading(false);
   }
-  useEffect(() => { load(); }, [q, page, refreshKey, kindFilter, scopeFilter]);
+  useEffect(() => { load(); }, [q, page, refreshKey, kindFilter, scopeFilter, sort]);
   useEffect(() => {
     const onUnit = () => { setPage(1); load(); };
     window.addEventListener("oral:unit-changed", onUnit);
     return () => window.removeEventListener("oral:unit-changed", onUnit);
-  }, [q, kindFilter, scopeFilter]);
+  }, [q, kindFilter, scopeFilter, sort]);
   const totalPages = total != null ? Math.max(1, Math.ceil(total / 10)) : (rows.length < 10 ? page : page + 1);
   useEffect(() => { if (total != null && page > totalPages) setPage(totalPages); }, [total]);
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true); setError(null);
+    setSaving(true);
     const body: Record<string, unknown> = {};
     for (const f of fields) { const v = form[f.key] ?? ""; body[f.key] = f.type === "units" ? v.split(",").filter(Boolean) : f.type === "number" ? (v.trim() === "" ? null : Number(v)) : v; }
     // Bloco filtrado por tipo grava o tipo junto: o registro não some da lista.
@@ -122,43 +121,42 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
       if (!r.ok) {
         // Não fecha o painel fingindo que salvou: mostra o erro e mantém os dados.
         const j = await r.json().catch(() => ({}));
-        setError(j.error || "Não foi possível salvar. Confira os campos obrigatórios (*) e tente novamente.");
+        toast(j.error || "Não foi possível salvar. Confira os campos obrigatórios (*) e tente novamente.", "err");
         setSaving(false);
         return;
       }
     } catch {
-      setError("Falha de conexão ao salvar. Tente novamente.");
+      toast("Falha de conexão ao salvar. Tente novamente.", "err");
       setSaving(false);
       return;
     }
     setSaving(false);
     setShowForm(false); setEditing(null); setForm({});
-    flash(editing ? "Registro atualizado." : "Registro criado.");
+    toast(editing ? "Registro atualizado." : "Registro criado.");
     load();
   }
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   async function remove(id: string) {
     setDeleting(true);
-    setError(null);
     try {
       const r = await fetch(`/api/crud/${model}?id=${id}`, { method: "DELETE" });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        setError(j.error || "Não foi possível excluir este registro.");
+        toast(j.error || "Não foi possível excluir este registro.", "err");
         setDeleting(false);
         setConfirmDelete(null);
         return;
       }
     } catch {
-      setError("Falha de conexão ao excluir. Tente novamente.");
+      toast("Falha de conexão ao excluir. Tente novamente.", "err");
       setDeleting(false);
       setConfirmDelete(null);
       return;
     }
     setDeleting(false);
     setConfirmDelete(null);
-    flash("Registro excluído.");
+    toast("Registro excluído.");
     load();
   }
   function fmt(v: unknown, key?: string, label?: string): string {
@@ -166,10 +164,8 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
   }
   return (
     <div>
-      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">{title ? <h2 className="section-title">{title}</h2> : <span /> }<button className="btn-primary" onClick={() => { if (onCreate) { onCreate(); return; } setError(null); setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
+      <div className="flex justify-between items-center gap-3 mb-4 flex-wrap">{title ? <h2 className="section-title">{title}</h2> : <span /> }<button className="btn-primary" onClick={() => { if (onCreate) { onCreate(); return; } setShowForm(true); setEditing(null); setForm({}); }} title={createLabel}><Plus size={16} />{createLabel}</button></div>
       <FilterBar onSearch={(v) => { setQ(v); setPage(1); }} />
-      {error && !showForm && <p role="alert" className="alert alert-error mb-3">{error}</p>}
-      {notice && <p role="status" className="alert alert-success mb-3">{notice}</p>}
       {showForm && (
         <Drawer
           title={editing && title ? `Editar — ${title}` : createLabel}
@@ -183,14 +179,15 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
           }
         >
           <form id="crud-form" onSubmit={save} className="space-y-4">
-            {error && <p role="alert" className="alert alert-error">{error}</p>}
             {fields.map((f) => {
               if (f.type === "units") return <UnitChecks key={f.key} label={f.label} value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} />;
               // kind vem do bloco quando há kindFilter: não precisa ser digitado.
               const req = (((REQUIRED[model] ?? []).includes(f.key) || (editing !== null && REQUIRED_ON_EDIT.includes(f.key))) && !(f.key === "kind" && kindFilter)) || (f.key === "password" && !editing);
               return (
               <label key={f.key} className="field-label">{f.label}{req && <span className="text-red-600"> *</span>}
-                <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "password" ? "password" : "text"} step={f.type === "number" ? "any" : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={req} autoComplete={f.type === "password" ? "new-password" : undefined} placeholder={f.key === "password" && editing ? "Deixe em branco para manter" : undefined} />
+                {f.type === "date"
+                  ? <DateInput wrapClassName="mt-1.5" value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} required={req} />
+                  : <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "password" ? "password" : "text"} step={f.type === "number" ? "any" : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={req} autoComplete={f.type === "password" ? "new-password" : undefined} placeholder={f.key === "password" && editing ? "Deixe em branco para manter" : undefined} />}
               </label>
               );
             })}
@@ -203,12 +200,12 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
         </div>
       ) : loadError ? (
         <div className="empty-state">
-          <p role="alert" className="text-red-700">{loadError}</p>
+          <LoadError>{loadError}</LoadError>
           <button className="btn-ghost mt-3" onClick={load}>Tentar novamente</button>
         </div>
       ) : rows.length === 0 ? <p className="empty-state">Nenhum registro encontrado.</p> : (
-        <div className="table-wrap"><table className="data-table min-w-[560px]"><thead><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Ações</th></tr></thead>
-        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={onEditRow ? "cursor-pointer" : undefined}>{columns.map((c) => <td key={c.key}>{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-sm" onClick={() => { if (onEditRow) { onEditRow(r); return; } setError(null); setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
+        <div className="table-wrap"><table className="data-table min-w-[560px]"><thead><tr>{columns.map((c) => th(c.key, c.label))}<th>Ações</th></tr></thead>
+        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onEditRow ? () => onEditRow(r) : undefined} className={onEditRow ? "cursor-pointer" : undefined}>{columns.map((c) => <td key={c.key}>{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-sm" onClick={() => { if (onEditRow) { onEditRow(r); return; } setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
                   const f = fields.find((x) => x.key === k);
                   if (f?.type === "date" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return [k, v.slice(0, 10)];
                   return [k, typeof v === "string" ? v : v == null ? "" : String(v)];

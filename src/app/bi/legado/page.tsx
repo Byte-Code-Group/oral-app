@@ -3,6 +3,8 @@ import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { currentMonth, currentPeriodBR, currentYear } from "@/lib/utils";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,7 @@ export default async function Legado() {
 
   return (
     <BiShell title={`Mapa estratégico · ${currentPeriodBR()}`}>
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar o mapa estratégico. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar o mapa estratégico. Recarregue a página para tentar novamente.</LoadError>}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <div className="card p-5 text-center">
           <div className="kpi-label">Indicadores cadastrados</div>
@@ -47,17 +49,11 @@ export default async function Legado() {
         <div className="card empty-state">Nenhum indicador cadastrado.</div>
       ) : (
         <div className="table-wrap">
-          <table className="data-table min-w-[400px]">
-            <thead><tr><th>Grupo</th><th>Indicadores</th></tr></thead>
-            <tbody>
-              {groups.map((g) => (
-                <tr key={g.groupName}>
-                  <td>{g.groupName}</td>
-                  <td>{g._count}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <SortTable
+            className="min-w-[400px]"
+            cols={["Grupo", "Indicadores"]}
+            rows={groups.map((g) => [g.groupName, g._count])}
+          />
         </div>
       )}
     </BiShell>

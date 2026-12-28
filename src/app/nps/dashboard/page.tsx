@@ -4,6 +4,7 @@ import NpsShell from "@/components/NpsShell";
 import { requireAuth, requireUnit } from "@/lib/requireAuth";
 import { prisma } from "@/lib/prisma";
 import { currentMonth, currentYear, fmtDate } from "@/lib/utils";
+import LoadError from "@/components/LoadError";
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -52,7 +53,7 @@ export default async function NpsDashboard({ searchParams }: { searchParams: Pro
 
   return (
     <NpsShell title={`Dashboard: ${unitName} · ${MONTHS[mes - 1]}/${ano}`}>
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar os dados do NPS. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar os dados do NPS. Recarregue a página para tentar novamente.</LoadError>}
       {!survey && !loadError && <p role="status" className="alert alert-info mb-4">Nenhuma campanha de NPS desta unidade em {MONTHS[mes - 1]}/{ano}. Troque a unidade ou o período em “Trocar Unidade”.</p>}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {cards.map(([label, v, href]) => (

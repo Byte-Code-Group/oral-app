@@ -4,6 +4,8 @@ import { Home, Coins, Search, Printer } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
+import { toast } from "@/lib/toast";
+import { useSort } from "@/components/useSort";
 
 const SECTIONS: Record<string, string[]> = {
   "Cadeira": ["Cadeiras"],
@@ -33,7 +35,6 @@ export default function DesempenhoPage() {
   const [tab, setTab] = useState("Geral");
   const [values, setValues] = useState<KpiValues | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set(["Cadeira|Cadeiras", "Captação|n. Cadastrados 30D", "Agendas|Agendamentos"]));
   // Unidades vêm da API (todas as cadastradas); desmarcadas ficam em hiddenCols.
   const [unitCols, setUnitCols] = useState<string[]>([]);
@@ -52,18 +53,19 @@ export default function DesempenhoPage() {
   }
 
   async function filtrar() {
-    setLoading(true); setError(null);
+    setLoading(true);
     try {
       const r = await fetch(`/api/desempenho?mes=${mes}`);
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { setError(j.error || "Não foi possível calcular o desempenho. Tente novamente."); setLoading(false); return; }
+      if (!r.ok) { toast(j.error || "Não foi possível calcular o desempenho. Tente novamente.", "err"); setLoading(false); return; }
       setValues(j.values || {});
       setUnitCols(Array.isArray(j.units) ? j.units : []);
       setCalcMes(mes);
-    } catch { setError("Falha de conexão ao calcular o desempenho. Tente novamente."); }
+    } catch { toast("Falha de conexão ao calcular o desempenho. Tente novamente.", "err"); }
     setLoading(false);
   }
 
+  const { th, apply } = useSort();
   const cell = (sec: string, label: string, col: string) => {
     if (!values) return "";
     const v = values[`${sec}|${label}`];
@@ -97,7 +99,6 @@ export default function DesempenhoPage() {
           <span className="text-sm text-slate-500">Legenda: <span className="pill pill-info">Calculado agora</span></span>
         </div>
 
-        {error && <p role="alert" className="alert alert-error mt-4">{error}</p>}
         {!values ? (
           <p className="empty-state">Selecione o mês e clique em Filtrar para calcular os indicadores{tab === "Financeiro" ? " financeiros" : ""}.</p>
         ) : (
@@ -106,14 +107,15 @@ export default function DesempenhoPage() {
               <thead>
                 <tr>
                   <th className="w-10"></th>
-                  <th>Indicador</th>
-                  {shown(TOTAL_COL) && <th>{periodLabel}</th>}
-                  {unitCols.filter(shown).map((u) => <th key={u}>{u}</th>)}
+                  {th("indicador", "Indicador")}
+                  {shown(TOTAL_COL) && th(TOTAL_COL, periodLabel)}
+                  {unitCols.filter(shown).map((u) => th(u, u))}
                 </tr>
               </thead>
               <tbody>
                 {Object.entries(tab === "Financeiro" ? FINANCEIRO_SECTIONS : SECTIONS).map(([sec, kpis]) => {
-                  const visible = kpis.filter((k) => !onlyChecked || checked.has(`${sec}|${k}`));
+                  // Ordena dentro de cada grupo; os valores vêm formatados ("12,5%", "R$ 1.204,11").
+                  const visible = apply(kpis.filter((k) => !onlyChecked || checked.has(`${sec}|${k}`)), (k, col) => (col === "indicador" ? k : cell(sec, k, col).replace(/[R$%.\s]/g, "").replace(",", ".")));
                   if (visible.length === 0) return null;
                   return (
                     <Fragment key={sec}>

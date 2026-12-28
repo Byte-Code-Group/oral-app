@@ -2,6 +2,8 @@ import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -30,21 +32,13 @@ export default async function Page() {
 
   return (
     <NpsShell title="Relatório de disparos">
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar os disparos. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar os disparos. Recarregue a página para tentar novamente.</LoadError>}
       <div className="table-wrap">
-        <table className="data-table min-w-[480px]">
-          <thead><tr><th>Canal</th><th>Disparos</th><th>Respostas</th><th>Taxa de retorno</th></tr></thead>
-          <tbody>
-            {rows.map(([canal, disparos, respostas]) => (
-              <tr key={canal}>
-                <td>{canal}</td>
-                <td>{disparos}</td>
-                <td>{respostas}</td>
-                <td>{disparos > 0 ? `${((respostas / disparos) * 100).toFixed(1).replace(".", ",")}%` : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortTable
+          className="min-w-[480px]"
+          cols={["Canal", "Disparos", "Respostas", "Taxa de retorno"]}
+          rows={rows.map(([canal, disparos, respostas]) => [canal, disparos, respostas, disparos > 0 ? { v: respostas / disparos, show: `${((respostas / disparos) * 100).toFixed(1).replace(".", ",")}%` } : null])}
+        />
       </div>
       <p className="text-xs text-slate-500 mt-2">Disparos somados de {surveys.length} {surveys.length === 1 ? "campanha cadastrada" : "campanhas cadastradas"}.</p>
     </NpsShell>

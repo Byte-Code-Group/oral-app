@@ -4,6 +4,8 @@ import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { brl } from "@/lib/utils";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +35,7 @@ export default async function BiIndicador({ params }: { params: Promise<{ slug: 
     return (
       <BiShell title="Indicador">
         {loadError ? (
-          <p role="alert" className="alert alert-error">Não foi possível carregar o indicador. Recarregue a página para tentar novamente.</p>
+          <LoadError>Não foi possível carregar o indicador. Recarregue a página para tentar novamente.</LoadError>
         ) : (
           <p className="text-slate-500">Indicador não encontrado. <Link href="/bi/dashboard" className="text-blue-600 hover:underline">Voltar aos indicadores</Link></p>
         )}
@@ -77,18 +79,11 @@ export default async function BiIndicador({ params }: { params: Promise<{ slug: 
             </div>
           </div>
           <div className="table-wrap mt-4">
-            <table className="data-table min-w-[440px]">
-              <thead><tr><th>Mês</th><th>Unidade</th><th>Valor</th></tr></thead>
-              <tbody>
-                {ind.values.map((v, i) => (
-                  <tr key={i}>
-                    <td>{MONTHS[v.month - 1]}/{v.year}</td>
-                    <td>{v.unit?.name ?? "—"}</td>
-                    <td className="font-semibold">{fmt(v.value)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <SortTable
+              className="min-w-[440px]"
+              cols={["Mês", "Unidade", "Valor"]}
+              rows={ind.values.map((v) => [{ v: v.year * 100 + v.month, show: `${MONTHS[v.month - 1]}/${v.year}` }, v.unit?.name, { v: Number(v.value), show: <b className="font-semibold">{fmt(v.value)}</b> }])}
+            />
           </div>
         </>
       )}

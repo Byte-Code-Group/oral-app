@@ -4,6 +4,9 @@ import { Check, ChevronDown, Filter, Pencil, Trash2, Plus, X } from "lucide-reac
 import Drawer from "./Drawer";
 import ConfirmDialog from "./ConfirmDialog";
 import Pagination from "./Pagination";
+import { toast } from "@/lib/toast";
+import LoadError from "@/components/LoadError";
+import { useSort } from "./useSort";
 
 type Section = { id: string; code: string; name: string; unitId: string | null };
 type Product = { id: string; unitId: string | null };
@@ -19,8 +22,6 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
   const [fName, setFName] = useState("");
   const [showFilters, setShowFilters] = useState(true);
   const [page, setPage] = useState(1);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState<{ id?: string; code: string; name: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Section | null>(null);
@@ -63,17 +64,14 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
     (!fName || r.name.toLowerCase().includes(fName.toLowerCase()))
   );
   const perPage = 10;
-  const pageRows = filtered.slice((page - 1) * perPage, page * perPage);
-
-  function flash(msg: string) {
-    setNotice(msg);
-    window.setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500);
-  }
+  const productCount = (r: Section) => products.filter((p) => p.unitId === r.unitId).length;
+  const { th, apply } = useSort(() => setPage(1));
+  const pageRows = apply(filtered, (r, k) => (k === "unit" ? unitName(r.unitId) : k === "products" ? productCount(r) : k === "code" ? r.code : r.name)).slice((page - 1) * perPage, page * perPage);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!form || saving) return;
-    setSaving(true); setError(null);
+    setSaving(true);
     try {
       const r = await fetch(`/api/crud/stockSections${form.id ? `?id=${form.id}` : ""}`, {
         method: form.id ? "PUT" : "POST",
@@ -82,14 +80,14 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        setError(j.error || "Não foi possível salvar a seção. Confira os campos e tente novamente.");
+        toast(j.error || "Não foi possível salvar a seção. Confira os campos e tente novamente.", "err");
         return;
       }
-      flash(form.id ? "Seção atualizada." : "Seção criada.");
+      toast(form.id ? "Seção atualizada." : "Seção criada.");
       setForm(null);
       load();
     } catch {
-      setError("Falha de conexão ao salvar a seção. Ela não foi salva — tente novamente.");
+      toast("Falha de conexão ao salvar a seção. Ela não foi salva — tente novamente.", "err");
     } finally {
       setSaving(false);
     }
@@ -97,18 +95,17 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
 
   async function remove(section: Section) {
     setDeleting(true);
-    setError(null);
     try {
       const r = await fetch(`/api/crud/stockSections?id=${section.id}`, { method: "DELETE" });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        setError(j.error || "Não foi possível excluir esta seção. Ela continua na lista — tente novamente.");
+        toast(j.error || "Não foi possível excluir esta seção. Ela continua na lista — tente novamente.", "err");
         return;
       }
       setRows((rs) => rs.filter((r) => r.id !== section.id));
-      flash("Seção excluída.");
+      toast("Seção excluída.");
     } catch {
-      setError("Falha de conexão ao excluir esta seção. Ela continua na lista — tente novamente.");
+      toast("Falha de conexão ao excluir esta seção. Ela continua na lista — tente novamente.", "err");
     } finally {
       setDeleting(false);
       setConfirmDelete(null);
@@ -122,14 +119,12 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
       <div className="flex items-start justify-between gap-3 mb-5 flex-wrap">
         <h2 className="section-title">Seção de estoque</h2>
         <div className="flex gap-2">
-          <button onClick={() => { setError(null); setForm({ code: "", name: "" }); }} className="btn-primary">
+          <button onClick={() => { setForm({ code: "", name: "" }); }} className="btn-primary">
             <Plus size={16} />Nova seção
           </button>
           <button onClick={onClose} aria-label="Voltar aos blocos" title="Voltar" className="btn-icon btn-icon-box shrink-0"><X size={18} aria-hidden="true" /></button>
         </div>
       </div>
-      {error && !form && <p role="alert" className="alert alert-error mb-3">{error}</p>}
-      {notice && <p role="status" className="alert alert-success mb-3">{notice}</p>}
       <div>
         <div className="filter-panel">
           <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-2 w-full text-left" aria-expanded={showFilters}>
@@ -138,11 +133,11 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
             <ChevronDown size={18} className={`ml-auto text-slate-500 transition-transform duration-300 ${showFilters ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
           {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto] gap-3 mt-3 items-end">
               <label className="field-label">Cód<input className="input-box mt-1.5" value={fCode} onChange={(e) => { setFCode(e.target.value); setPage(1); }} /></label>
               <label className="field-label">Unidade<input className="input-box mt-1.5" value={fUnit} onChange={(e) => { setFUnit(e.target.value); setPage(1); }} /></label>
               <label className="field-label">Nome da seção<input className="input-box mt-1.5" value={fName} onChange={(e) => { setFName(e.target.value); setPage(1); }} /></label>
-              <button onClick={limpar} className="btn-ghost w-full"><X size={15} />Limpar filtro</button>
+              <button onClick={limpar} className="btn-ghost justify-self-start"><X size={15} />Limpar</button>
             </div>
           )}
         </div>
@@ -153,13 +148,13 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
           </div>
         ) : loadError ? (
           <div className="py-8 text-center">
-            <p role="alert" className="text-red-700 text-sm">{loadError}</p>
+            <LoadError>{loadError}</LoadError>
             <button className="btn-ghost mt-3" onClick={load}>Tentar novamente</button>
           </div>
         ) : (
           <div className="table-wrap mt-4 ">
             <table className="data-table min-w-[560px]">
-              <thead><tr><th>Cód</th><th>Unidade</th><th>Nome da seção</th><th>Produtos na unidade</th><th>Ações</th></tr></thead>
+              <thead><tr>{th("code", "Cód")}{th("unit", "Unidade")}{th("name", "Nome da seção")}{th("products", "Produtos na unidade")}<th>Ações</th></tr></thead>
               <tbody>
                 {pageRows.length === 0 ? (
                   <tr><td colSpan={5} className="empty-cell">Nenhuma seção encontrada.</td></tr>
@@ -168,10 +163,10 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
                     <td>{r.code}</td>
                     <td>{unitName(r.unitId)}</td>
                     <td>{r.name}</td>
-                    <td>{products.filter((p) => p.unitId === r.unitId).length}</td>
+                    <td>{productCount(r)}</td>
                     <td>
                       <span className="flex gap-1">
-                        <button onClick={() => { setError(null); setForm({ id: r.id, code: r.code, name: r.name }); }} title="Editar" aria-label={`Editar seção ${r.name}`} className="btn-icon btn-icon-sm"><Pencil size={15} /></button>
+                        <button onClick={() => { setForm({ id: r.id, code: r.code, name: r.name }); }} title="Editar" aria-label={`Editar seção ${r.name}`} className="btn-icon btn-icon-sm"><Pencil size={15} /></button>
                         <button onClick={() => setConfirmDelete(r)} title="Excluir" aria-label={`Excluir seção ${r.name}`} className="btn-icon btn-icon-danger btn-icon-sm"><Trash2 size={15} /></button>
                       </span>
                     </td>
@@ -203,7 +198,6 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
           }
         >
           <form id="secao-form" onSubmit={save} className="space-y-4">
-            {error && <p role="alert" className="alert alert-error">{error}</p>}
             <label className="field-label">Código<span className="text-red-600"> *</span>
               <input className="input-box mt-1.5" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} required />
             </label>

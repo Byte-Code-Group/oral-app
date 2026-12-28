@@ -10,6 +10,8 @@ import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import Drawer from "@/components/Drawer";
 import { STATUS_STYLE } from "@/lib/statusStyles";
+import { toast } from "@/lib/toast";
+import DateInput from "@/components/DateInput";
 
 type Prof = { id: string; name: string; cro: string | null; chair: string | null; specialty: string | null };
 type Appt = {
@@ -60,13 +62,6 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   const [formNotes, setFormNotes] = useState("");
   const [formProcedure, setFormProcedure] = useState(PROCEDURES[0]);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  function flash(msg: string) {
-    setNotice(msg);
-    window.setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500);
-  }
-
   // Quando o servidor devolve dados novos (router.refresh), sincroniza a lista local.
   useEffect(() => { setAppts(appointments); }, [appointments]);
 
@@ -94,7 +89,6 @@ export default function AgendaClient({ professionals, appointments, clients, spe
 
   async function changeStatus(id: string, s: string) {
     const prev = appts.find((a) => a.id === id)?.status;
-    setError(null);
     setAppts((xs) => xs.map((a) => (a.id === id ? { ...a, status: s } : a)));
     setSelected((cur) => (cur && cur.id === id ? { ...cur, status: s } : cur));
     try {
@@ -106,15 +100,14 @@ export default function AgendaClient({ professionals, appointments, clients, spe
         setAppts((xs) => xs.map((a) => (a.id === id ? { ...a, status: prev } : a)));
         setSelected((cur) => (cur && cur.id === id ? { ...cur, status: prev } : cur));
       }
-      setError("Não foi possível mudar o status do agendamento. Tente novamente.");
+      toast("Não foi possível mudar o status do agendamento. Tente novamente.", "err");
       return;
     }
-    flash(`Status alterado para ${s}.`);
+    toast(`Status alterado para ${s}.`);
     router.refresh();
   }
 
   function openCreate(profId: string, time: string) {
-    setError(null);
     setFormClient(clients[0]?.id ?? "");
     setFormStatus("Agendado");
     setFormNotes("");
@@ -122,7 +115,6 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     setSlot({ profId, date, time });
   }
   function openEdit(a: Appt) {
-    setError(null);
     setFormClient(a.clientId ?? "");
     setFormStatus(a.status);
     setFormNotes(a.notes ?? "");
@@ -135,7 +127,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     const min = toMin(slot.time);
     // Fora da grade o agendamento salvaria mas não apareceria na tela.
     if (!slot.date || !(min >= DAY_START && min < DAY_END)) {
-      setError(`Informe a data e um horário entre ${toTime(DAY_START)} e ${toTime(DAY_END - 1)}.`);
+      toast(`Informe a data e um horário entre ${toTime(DAY_START)} e ${toTime(DAY_END - 1)}.`, "err");
       return;
     }
     setSaving(true);
@@ -149,7 +141,6 @@ export default function AgendaClient({ professionals, appointments, clients, spe
         specialty: specFilter === "Todas" ? "Clínica Geral" : specFilter,
       }),
     };
-    setError(null);
     try {
       if (slot.editing) {
         const r = await fetch(`/api/crud/appointments?id=${slot.editing.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -164,12 +155,12 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       }
     } catch {
       // Mantém o painel aberto com os dados: nada foi salvo.
-      setError("Não foi possível salvar o agendamento. Confira os dados e tente novamente.");
+      toast("Não foi possível salvar o agendamento. Confira os dados e tente novamente.", "err");
       setSaving(false);
       return;
     }
     setSaving(false);
-    flash(slot.editing ? "Agendamento atualizado." : "Agendamento criado.");
+    toast(slot.editing ? "Agendamento atualizado." : "Agendamento criado.");
     setDate(slot.date);
     setSlot(null);
     router.refresh();
@@ -268,8 +259,6 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     <div>
       <SectionHeader title="Agenda" icon={<ModuleIcon slug="agenda" size={20} />} subtitle={`${fmtDateLong(date)} · ${dayTotal} atendimento${dayTotal === 1 ? "" : "s"} · ${dayDone} concluído${dayDone === 1 ? "" : "s"}${dayMissing > 0 ? ` · ${dayMissing} falta${dayMissing === 1 ? "" : "s"}` : ""}`} />
 
-      {error && !slot && <p role="alert" className="alert alert-error mb-3">{error}</p>}
-      {notice && <p role="status" className="alert alert-success mb-3">{notice}</p>}
 
       {/* Barra do dia */}
       <div className="card px-3 sm:px-4 py-3 flex items-center gap-2 flex-wrap">
@@ -278,7 +267,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
           <button className={`h-10 px-4 rounded-full text-small font-semibold transition-colors ${isToday ? "bg-blue-600 text-white shadow-brand" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`} onClick={() => setDate(todayIso())}>Hoje</button>
           <button className="btn-icon" onClick={() => setDate(shiftDay(date, 1))} aria-label="Próximo dia" title="Próximo dia"><ChevronRight size={20} /></button>
         </div>
-        <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Escolher data" className="input-box !w-auto !min-h-10 h-10 !py-0 text-sm font-medium" />
+        <DateInput value={date} onChange={(v) => { if (v) setDate(v); }} label="Escolher data" wrapClassName="w-40" className="input-box !min-h-10 h-10 !py-0 text-sm font-medium" />
         <span className="text-sm font-semibold text-slate-800 hidden sm:block">{fmtDateLong(date)}</span>
         <span className="flex-1" />
         <button className="btn-ghost !min-h-10 text-small" onClick={() => setShowLegend((v) => !v)} aria-expanded={showLegend}>
@@ -418,10 +407,9 @@ export default function AgendaClient({ professionals, appointments, clients, spe
           }
         >
           <div className="space-y-4">
-            {error && <p role="alert" className="alert alert-error">{error}</p>}
             <div className="grid grid-cols-2 gap-3">
               <label className="field-label">Data
-                <input type="date" className="input-box mt-1.5" value={slot.date} onChange={(e) => setSlot({ ...slot, date: e.target.value })} />
+                <DateInput wrapClassName="mt-1.5" value={slot.date} onChange={(v) => setSlot({ ...slot, date: v })} />
               </label>
               <label className="field-label">Hora
                 <input type="time" className="input-box mt-1.5" value={slot.time} onChange={(e) => setSlot({ ...slot, time: e.target.value })} />

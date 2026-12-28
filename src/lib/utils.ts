@@ -20,6 +20,22 @@ export function fmtDate(d: Date | string | null | undefined): string {
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("pt-BR");
 }
+/** "08/12/2026" -> "2026-12-08"; vazio, incompleta ou inexistente (31/02) -> "". */
+export function brToISO(text: string): string {
+  const m = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m || Number(m[3]) < 1900) return "";
+  const iso = `${m[3]}-${m[2]}-${m[1]}`;
+  const d = new Date(`${iso}T00:00:00.000Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : "";
+}
+/** Põe as barras enquanto digita; aceita "1/2/2026" e data ISO colada. */
+export function maskDateBR(text: string): string {
+  if (ISO_DATE.test(text)) return fmtDate(text);
+  const [d = "", m, ...y] = text.split("/");
+  const padded = m === undefined ? d : `${d.padStart(2, "0")}${y.length ? m.padStart(2, "0") : m}${y.join("")}`;
+  const n = padded.replace(/\D/g, "").slice(0, 8);
+  return [n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join("/");
+}
 
 const MONEY_KEY = /(valor|value|total|preco|price|saldo|debito|credito|vl|amount|custo|desconto|receita|lucro|parcela|mensalidade|taxa|juros|multa|fatura|pagamento|recebimento|orcamento|comissao|repasse|honorario|entrada|saida)/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;

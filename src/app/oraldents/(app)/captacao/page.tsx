@@ -1,7 +1,7 @@
 "use client";
 import { Suspense } from "react";
 import { useEffect, useState } from "react";
-import { Check, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { ModuleIcon } from "@/components/icons";
 import { CAPTACAO_BLOCKS } from "@/lib/modules";
@@ -10,6 +10,7 @@ import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
 import Drawer from "@/components/Drawer";
+import { toast } from "@/lib/toast";
 
 const BLOCKS = ["Cadastrar Leads Redes Sociais", "Cadastrar Leads Comércio"];
 const ORIGENS = ["3S", "Facebook", "Google", "Indicação (Cap. Interna)", "Instagram", "Panfletagem", "Parceria (Urna)", "Projeto empresa (Convênio)", "Projeto Escola", "Site", "W3V"];
@@ -32,7 +33,6 @@ function LeadForm({ onClose }: { onClose: () => void }) {
   }, []);
   const [patients, setPatients] = useState([{ name: "", phone: "", phone2: "" }]);
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   function setQtdN(n: number) {
     setQtd(n);
@@ -49,9 +49,8 @@ function LeadForm({ onClose }: { onClose: () => void }) {
 
   async function enviar() {
     const valid = patients.filter((p) => p.name.trim());
-    if (valid.length === 0) { setMsg({ kind: "error", text: "Informe ao menos o nome de um paciente." }); return; }
+    if (valid.length === 0) { toast("Informe ao menos o nome de um paciente.", "err"); return; }
     setSaving(true);
-    setMsg(null);
     let saved = 0;
     const filialUnitId = filial || undefined;
     const filialName = filiais.find((f) => f.id === filial)?.name ?? "";
@@ -67,11 +66,11 @@ function LeadForm({ onClose }: { onClose: () => void }) {
         }
         saved++;
       }
-      setMsg({ kind: "ok", text: `${saved} ${saved === 1 ? "lead cadastrado" : "leads cadastrados"} com sucesso.` });
-      setTimeout(onClose, 1200);
+      toast(`${saved} ${saved === 1 ? "lead cadastrado" : "leads cadastrados"} com sucesso.`);
+      onClose();
     } catch (e) {
       const detail = e instanceof Error && e.message ? e.message : "Não foi possível salvar. Tente novamente.";
-      setMsg({ kind: "error", text: saved > 0 ? `${saved} ${saved === 1 ? "lead foi salvo" : "leads foram salvos"}, mas o restante falhou: ${detail}` : detail });
+      toast(saved > 0 ? `${saved} ${saved === 1 ? "lead foi salvo" : "leads foram salvos"}, mas o restante falhou: ${detail}` : detail, "err");
     }
     setSaving(false);
   }
@@ -137,11 +136,6 @@ function LeadForm({ onClose }: { onClose: () => void }) {
             </select>
           </label>
         </div>
-        {msg && (
-          <p role={msg.kind === "error" ? "alert" : "status"} className={`alert mt-4 inline-flex items-center gap-2 ${msg.kind === "error" ? "alert-error" : "alert-success"}`}>
-            {msg.kind === "ok" && <Check size={15} />}{msg.text}
-          </p>
-        )}
     </Drawer>
   );
 }

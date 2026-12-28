@@ -6,6 +6,7 @@ import SectionHeader from "./SectionHeader";
 import VoltarButton from "./VoltarButton";
 import CrudTable from "./CrudTable";
 import NovoClienteForm, { type ClientRow } from "./NovoClienteForm";
+import { toast } from "@/lib/toast";
 
 const CLIENT_COLS = [
   { key: "name", label: "Nome" },
@@ -27,7 +28,6 @@ export default function ClientesHub({ userName }: { userName: string }) {
   }, [searchParams]);
   const [editClient, setEditClient] = useState<ClientRow | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [notice, setNotice] = useState<string | null>(null);
 
   function closeForm() {
     setFormOpen(false);
@@ -37,7 +37,6 @@ export default function ClientesHub({ userName }: { userName: string }) {
   return (
     <div>
       <SectionHeader title="Clientes" icon={<ModuleIcon slug="clientes" size={20} />} subtitle="Busque, cadastre, edite ou exclua um cliente." />
-      {notice && <p role="status" className="alert alert-success mb-3">{notice}</p>}
       <div className="card p-5 sm:p-6 animate-fade-up">
         <CrudTable
           model="clients"
@@ -57,9 +56,7 @@ export default function ClientesHub({ userName }: { userName: string }) {
           onClose={closeForm}
           onSaved={() => {
             setRefreshKey((k) => k + 1);
-            const msg = editClient ? "Cliente atualizado." : "Cliente cadastrado.";
-            setNotice(msg);
-            window.setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500);
+            toast(editClient ? "Cliente atualizado." : "Cliente cadastrado.");
             closeForm();
           }}
         />

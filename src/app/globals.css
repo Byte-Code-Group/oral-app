@@ -169,13 +169,36 @@ select.input-float {
   background-repeat: no-repeat; background-position: right 12px center;
 }
 
+/* Data incompleta ou inexistente: marca só depois de sair do campo */
+input[aria-invalid="true"]:not(:focus) { border-color: var(--danger); }
+
 /* Interruptor (switch) único: login "lembrar de mim", ficha do cliente */
 .switch { width: 44px; height: 24px; border-radius: 999px; position: relative; background: #cbd5e1; transition: background 0.2s; flex-shrink: 0; }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); transition: left 0.2s var(--ease-soft); }
 .switch[aria-checked="true"] { background: var(--brand); }
 .switch[aria-checked="true"]::after { left: 22px; }
 
-/* ---- Avisos: um desenho para erro, sucesso e informação ---- */
+/* ---- Toasts (src/lib/toast.ts) ---- */
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 32px)); }
+/* Painel lateral aberto: sobe para não cobrir Salvar/Cancelar */
+body:has([role="dialog"]) .toasts { bottom: 92px; }
+.toast { --tone: #3fd68c; --time: 4.5s; position: relative; display: flex; align-items: center; gap: 12px; overflow: hidden; padding: 12px 14px 14px; border: 1px solid #2b332f; border-left: 3px solid var(--tone); border-radius: 12px; background: #141a17; color: #e6efe9; font-size: 14px; box-shadow: 0 12px 32px -12px rgb(0 0 0 / .7); animation: toast-in .25s ease-out; transition: opacity .2s, transform .2s; }
+/* Erro fica mais tempo na tela que sucesso */
+.toast--err { --tone: #ff6b6b; --time: 9s; }
+.toast--out { opacity: 0; transform: translateY(6px); }
+.toast__msg { flex: 1; overflow-wrap: anywhere; }
+.toast__x { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8d9b94; font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.toast__x:hover { background: #1c2420; color: #e6efe9; }
+.toast__x:focus-visible { outline: 2px solid #3fd68c; outline-offset: 2px; }
+/* A barra é o próprio cronômetro: o aviso fecha quando a animação termina */
+.toast__bar { position: absolute; inset: auto 0 0; height: 3px; background: var(--tone); transform-origin: left; animation: toast-time var(--time) linear forwards; }
+.toast:focus-within .toast__bar { animation-play-state: paused; }
+@media (hover: hover) { .toast:hover .toast__bar { animation-play-state: paused; } }
+@media print { .toasts { display: none; } }
+@keyframes toast-time { to { transform: scaleX(0); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* ---- Avisos fixos na tela (estado da página, não resposta a uma ação) ---- */
 .alert { border-radius: var(--radius-control); border: 1px solid; font-size: 14px; padding: 8px 12px; }
 .alert-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
 .alert-success { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
@@ -193,6 +216,8 @@ select.input-float {
 .table-wrap { overflow-x: auto; border-radius: var(--radius-card); border: 1px solid var(--line); background: #fff; }
 .data-table { width: 100%; font-size: 14px; border-collapse: collapse; }
 .data-table th { background: #f7f9fc; color: var(--muted); padding: 10px 12px; text-align: left; font-weight: 600; font-size: 12.5px; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.th-sort { display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; border-radius: 4px; }
+.th-sort:hover, [aria-sort] .th-sort { color: var(--ink); }
 .data-table td { padding: 10px 12px; color: var(--text); vertical-align: middle; }
 .data-table tbody tr { border-bottom: 1px solid var(--line-soft); transition: background 0.15s; }
 .data-table tbody tr:last-child { border-bottom: 0; }
@@ -242,4 +267,6 @@ select.input-float {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* A barra do toast é cronômetro: zerada, o aviso sumiria na hora. */
+  .toast__bar { animation-duration: var(--time) !important; }
 }

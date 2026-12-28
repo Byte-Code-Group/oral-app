@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import { currentMonth, currentYear } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -11,25 +12,24 @@ const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Jul
 export default function BiLoginForm({ units }: { units: { id: string; name: string }[] }) {
   const [u, setU] = useState(""); const [p, setP] = useState(""); const [unit, setUnit] = useState("");
   const [month, setMonth] = useState(currentMonth()); const [year, setYear] = useState(currentYear());
-  const [err, setErr] = useState(""); const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
   const ready = u && p && unit;
-  async function submit(e: React.FormEvent) { e.preventDefault(); setErr(""); setLoading(true);
+  async function submit(e: React.FormEvent) { e.preventDefault(); setLoading(true);
     try {
       const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: p }) });
       if (r.ok) {
         const s = await fetch("/api/auth/select-unit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unitId: unit }) });
-        if (!s.ok) { setErr((await s.json().catch(() => ({}))).error || "Não foi possível selecionar a unidade. Tente novamente."); setLoading(false); return; }
+        if (!s.ok) { toast((await s.json().catch(() => ({}))).error || "Não foi possível selecionar a unidade. Tente novamente.", "err"); setLoading(false); return; }
         router.push(`/bi/dashboard?mes=${month}&ano=${year}`); return;
       }
-      setErr("Usuário ou senha inválidos.");
-    } catch { setErr("Falha de conexão. Verifique sua internet e tente novamente."); }
+      toast("Usuário ou senha inválidos.", "err");
+    } catch { toast("Falha de conexão. Verifique sua internet e tente novamente.", "err"); }
     setLoading(false);
   }
   return (
     <AuthShell title="Oraldents · B.I" subtitle="Entre para iniciar sua sessão.">
       <form onSubmit={submit} className="mt-8 space-y-5">
-        {err && <p role="alert" className="alert alert-error">{err}</p>}
         <label className="field-label">Usuário
           <input className="input-box auth-input mt-1.5" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" />
         </label>

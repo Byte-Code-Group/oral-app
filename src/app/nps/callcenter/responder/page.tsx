@@ -3,6 +3,8 @@ import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fmtDate } from "@/lib/utils";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -32,23 +34,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
 
   return (
     <NpsShell title="Responder pesquisa">
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar as campanhas. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar as campanhas. Recarregue a página para tentar novamente.</LoadError>}
       <div className="table-wrap">
-        <table className="data-table min-w-[520px]">
-          <thead><tr><th>Campanha</th><th>Unidade</th><th>Criada em</th><th>Participantes</th></tr></thead>
-          <tbody>
-            {campaigns.length === 0 ? (
-              <tr><td colSpan={4} className="empty-cell">Nenhuma campanha cadastrada.</td></tr>
-            ) : campaigns.map((c, i) => (
-              <tr key={i}>
-                <td>{c.campaign}</td>
-                <td>{c.unit?.name ?? "—"}</td>
-                <td>{fmtDate(c.createdAt.toISOString())}</td>
-                <td>{c.opinions}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortTable
+          className="min-w-[520px]"
+          cols={["Campanha", "Unidade", "Criada em", "Participantes"]}
+          rows={campaigns.map((c) => [c.campaign, c.unit?.name, { v: c.createdAt.toISOString(), show: fmtDate(c.createdAt.toISOString()) }, c.opinions])}
+          empty="Nenhuma campanha cadastrada."
+        />
       </div>
 
       <div className="card p-5 mt-4">
@@ -62,19 +55,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
             <p className="empty-state">Nenhum participante encontrado para "{q}".</p>
           ) : (
             <div className="table-wrap mt-4">
-              <table className="data-table min-w-[480px]">
-                <thead><tr><th>Participante</th><th>Unidade</th><th>Nota</th><th>Data</th></tr></thead>
-                <tbody>
-                  {participants.map((p, i) => (
-                    <tr key={i}>
-                      <td>{p.participantName}</td>
-                      <td>{p.survey.unit?.name ?? "—"}</td>
-                      <td className="font-semibold">{p.score}</td>
-                      <td>{fmtDate(p.date.toISOString())}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <SortTable
+                className="min-w-[480px]"
+                cols={["Participante", "Unidade", "Nota", "Data"]}
+                rows={participants.map((p) => [p.participantName, p.survey.unit?.name, { v: p.score, show: <b className="font-semibold">{p.score}</b> }, { v: p.date.toISOString(), show: fmtDate(p.date.toISOString()) }])}
+              />
             </div>
           )
         )}

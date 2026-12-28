@@ -2,6 +2,8 @@ import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -20,22 +22,14 @@ export default async function Page() {
 
   return (
     <NpsShell title="Relatório de ligações">
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar as ligações. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar as ligações. Recarregue a página para tentar novamente.</LoadError>}
       <div className="table-wrap">
-        <table className="data-table min-w-[480px]">
-          <thead><tr><th>Campanha</th><th>Unidade</th><th>Ligações CRC</th></tr></thead>
-          <tbody>
-            {surveys.length === 0 ? (
-              <tr><td colSpan={3} className="empty-cell">Nenhuma campanha cadastrada.</td></tr>
-            ) : surveys.map((s, i) => (
-              <tr key={i}>
-                <td>{s.campaign}</td>
-                <td>{s.unit?.name ?? "—"}</td>
-                <td>{s.crcCalls}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortTable
+          className="min-w-[480px]"
+          cols={["Campanha", "Unidade", "Ligações CRC"]}
+          rows={surveys.map((s) => [s.campaign, s.unit?.name, s.crcCalls])}
+          empty="Nenhuma campanha cadastrada."
+        />
       </div>
       <p className="text-sm text-slate-600 mt-3">Total de ligações: <b className="text-slate-900">{total}</b></p>
     </NpsShell>

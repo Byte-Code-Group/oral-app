@@ -2,6 +2,8 @@ import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -19,21 +21,14 @@ export default async function Page() {
 
   return (
     <NpsShell title="Participantes por unidade">
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar os participantes. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar os participantes. Recarregue a página para tentar novamente.</LoadError>}
       <div className="table-wrap">
-        <table className="data-table min-w-[400px]">
-          <thead><tr><th>Unidade</th><th>Participantes (opiniões)</th></tr></thead>
-          <tbody>
-            {units.length === 0 ? (
-              <tr><td colSpan={2} className="empty-cell">Nenhuma unidade cadastrada.</td></tr>
-            ) : units.map((u) => (
-              <tr key={u.name}>
-                <td>{u.name}</td>
-                <td>{u.npsSurveys.reduce((a, s) => a + s.opinions, 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortTable
+          className="min-w-[400px]"
+          cols={["Unidade", "Participantes (opiniões)"]}
+          rows={units.map((u) => [u.name, u.npsSurveys.reduce((a, s) => a + s.opinions, 0)])}
+          empty="Nenhuma unidade cadastrada."
+        />
       </div>
     </NpsShell>
   );

@@ -1,9 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, Search, Trash2, X } from "lucide-react";
 import Drawer from "./Drawer";
 import ConfirmDialog from "./ConfirmDialog";
 import { fmtDate } from "@/lib/utils";
+import { toast } from "@/lib/toast";
+import DateInput from "./DateInput";
 
 export type ClientRow = Record<string, unknown>;
 
@@ -61,6 +63,11 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
   );
 }
 
+/** Os dois endereços da ficha (paciente e responsável) usam o mesmo desenho. */
+type AddressKeys = Record<"cep" | "uf" | "city" | "street" | "district" | "number" | "complement", string>;
+const PATIENT_ADDRESS: AddressKeys = { cep: "cep", uf: "uf", city: "city", street: "address", district: "district", number: "number", complement: "complement" };
+const GUARDIAN_ADDRESS: AddressKeys = { cep: "guardianCep", uf: "guardianState", city: "guardianCity", street: "guardianStreet", district: "guardianDistrict", number: "guardianNumber", complement: "guardianComplement" };
+
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="section-title mt-8 mb-4">{children}</h3>;
 }
@@ -88,7 +95,6 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
 
   const [tab, setTab] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [form, setForm] = useState<Form>({
     firstName: nameParts.first, lastName: nameParts.last,
     nationality: String(initial?.nationality ?? "Brasil"),
@@ -125,27 +131,26 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
 
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [cepMsg, setCepMsg] = useState<string | null>(null);
   const [cepLoading, setCepLoading] = useState(false);
 
-  async function buscarCep() {
-    const cep = String(form.cep).replace(/\D/g, "");
-    if (cep.length !== 8) { setCepMsg("Informe um CEP válido com 8 dígitos."); return; }
-    setCepLoading(true); setCepMsg(null);
+  async function buscarCep(k: AddressKeys) {
+    const cep = String(form[k.cep]).replace(/\D/g, "");
+    if (cep.length !== 8) { toast("Informe um CEP válido com 8 dígitos.", "err"); return; }
+    setCepLoading(true);
     try {
       const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || j.erro) { setCepMsg("CEP não encontrado. Confira e tente de novo."); return; }
+      if (!r.ok || j.erro) { toast("CEP não encontrado. Confira e tente de novo.", "err"); return; }
       setForm((f) => ({
         ...f,
-        address: j.logradouro || f.address,
-        district: j.bairro || f.district,
-        city: j.localidade || f.city,
-        uf: j.uf || f.uf,
+        [k.street]: j.logradouro || f[k.street],
+        [k.district]: j.bairro || f[k.district],
+        [k.city]: j.localidade || f[k.city],
+        [k.uf]: j.uf || f[k.uf],
       }));
-      setCepMsg("Endereço preenchido pelo CEP.");
+      toast("Endereço preenchido pelo CEP.");
     } catch {
-      setCepMsg("Falha de conexão ao buscar o CEP. Preencha o endereço manualmente.");
+      toast("Falha de conexão ao buscar o CEP. Preencha o endereço manualmente.", "err");
     } finally {
       setCepLoading(false);
     }
@@ -161,14 +166,13 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
     // Dados do responsável só são obrigatórios quando o botão
     // "Responsável" está ligado; sem ele, um cliente adulto cadastra
     // sem preencher nada do responsável.
-    if (tabIdx === 2) return form.guardianActive ? [["guardianName", "Nome Completo do responsável"], ["guardianBirthDate", "Data de Nascimento do responsável"], ["guardianRelation", "Relação com o Paciente"], ["guardianCpf", "CPF do responsável"], ["guardianPhone", "Telefone do responsável"], ["guardianEmail", "E-mail do responsável"], ["guardianCep", "CEP do responsável"], ["guardianState", "UF do responsável"], ["guardianCity", "Cidade do responsável"], ["guardianDistrict", "Bairro do responsável"], ["guardianStreet", "Logradouro do responsável"], ["guardianNumber", "Número do responsável"]] : [];
+    if (tabIdx === 2) return form.guardianActive ? [["guardianName", "Nome Completo do responsável"], ["guardianBirthDate", "Data de Nascimento do responsável"], ["guardianRelation", "Relação com o Paciente"], ["guardianCpf", "CPF do responsável"], ["guardianPhone", "Telefone do responsável"], ["guardianEmail", "E-mail do responsável"], ["guardianCep", "CEP do responsável"], ["guardianState", "UF do responsável"], ["guardianCity", "Cidade do responsável"], ["guardianDistrict", "Bairro do responsável"], ["guardianStreet", "Endereço do responsável"], ["guardianNumber", "Número do responsável"]] : [];
     return [];
   }
 
   function validate(tabIdx: number): boolean {
     const missing = required(tabIdx).filter(([k]) => String(form[k] ?? "").trim() === "");
-    if (missing.length) { setError(`Preencha os campos obrigatórios: ${missing.map(([, l]) => l).join(", ")}.`); return false; }
-    setError("");
+    if (missing.length) { toast(`Preencha os campos obrigatórios: ${missing.map(([, l]) => l).join(", ")}.`, "err"); return false; }
     return true;
   }
 
@@ -204,10 +208,10 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       const r = await fetch(url, { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (r.ok) { onSaved(); return; }
       const j = await r.json().catch(() => ({}));
-      setError(j.error || "Não foi possível salvar o cliente. Verifique os dados e tente novamente.");
+      toast(j.error || "Não foi possível salvar o cliente. Verifique os dados e tente novamente.", "err");
     } catch {
       // Sem isto, uma falha de conexão deixava o botão travado em "Salvando...".
-      setError("Falha de conexão ao salvar o cliente. Ele não foi salvo — tente novamente.");
+      toast("Falha de conexão ao salvar o cliente. Ele não foi salvo — tente novamente.", "err");
     } finally {
       setSaving(false);
     }
@@ -220,16 +224,39 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
         setConfirmDelete(false);
-        setError(j.error || "Não foi possível excluir o cliente. Ele continua cadastrado — tente novamente.");
+        toast(j.error || "Não foi possível excluir o cliente. Ele continua cadastrado — tente novamente.", "err");
         return;
       }
     } catch {
       setConfirmDelete(false);
-      setError("Falha de conexão ao excluir o cliente. Ele continua cadastrado — tente novamente.");
+      toast("Falha de conexão ao excluir o cliente. Ele continua cadastrado — tente novamente.", "err");
       return;
     }
     setConfirmDelete(false);
     onSaved();
+  }
+
+  /** Oito células iguais em duas colunas: nenhuma linha sobra pela metade. */
+  function addressFields(k: AddressKeys, req: boolean, cepRequired: boolean) {
+    const text = (key: string, label: string, required: boolean, props?: React.InputHTMLAttributes<HTMLInputElement>) => (
+      <Field label={label} required={required}><input className={INPUT} value={String(form[key])} onChange={(e) => set(key, e.target.value)} {...props} /></Field>
+    );
+    return (
+      <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
+        {text(k.cep, "CEP", cepRequired, { placeholder: "00000-000", inputMode: "numeric" })}
+        <button type="button" disabled={cepLoading} className="btn-soft !min-h-[52px]" onClick={() => buscarCep(k)}><Search size={16} aria-hidden="true" />{cepLoading ? "Buscando..." : "Preencher pelo CEP"}</button>
+        <Field label="UF" required={req}>
+          <select className={SELECT} value={String(form[k.uf])} onChange={(e) => set(k.uf, e.target.value)}>
+            {UFS.map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </Field>
+        {text(k.city, "Cidade", req)}
+        {text(k.street, "Endereço", req)}
+        {text(k.district, "Bairro", req)}
+        {text(k.number, "Número", req, { type: "number" })}
+        {text(k.complement, "Complemento", false)}
+      </div>
+    );
   }
 
   const tabs = ["Dados Pessoais", "Dados Complementares", "Dados Responsável"];
@@ -250,7 +277,6 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
         ))}
       </div>
 
-          {error && <p role="alert" className="alert alert-error mt-4">{error}</p>}
 
           {tab === 0 && (<div>
             <SectionTitle>Identificação</SectionTitle>
@@ -286,7 +312,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             </div>
             <SectionTitle>Informações pessoais</SectionTitle>
             <div className="grid md:grid-cols-3 gap-x-6 gap-y-6">
-              <Field label="Data de Nascimento" required><input type="date" className={INPUT} value={String(form.birthDate)} onChange={(e) => set("birthDate", e.target.value)} /></Field>
+              <Field label="Data de Nascimento" required><DateInput className={INPUT} value={String(form.birthDate)} onChange={(v) => set("birthDate", v)} /></Field>
               <Field label="Sexo" required>
                 <select className={SELECT} value={String(form.gender)} onChange={(e) => set("gender", e.target.value)}>
                   <option value="">Selecione</option>{["Feminino", "Masculino", "Outro"].map((o) => <option key={o}>{o}</option>)}
@@ -339,26 +365,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               </div>
             </div>
             <SectionTitle>Endereço</SectionTitle>
-            <div className="grid md:grid-cols-3 gap-x-6 gap-y-6">
-              <Field label="Preencher Endereço">
-                <div className="flex gap-2">
-                  <input className={INPUT} value={String(form.cep)} onChange={(e) => set("cep", e.target.value)} placeholder="CEP" />
-                  <button type="button" disabled={cepLoading} className="shrink-0 text-sm font-medium text-blue-600 hover:underline self-center" onClick={buscarCep}>{cepLoading ? "Buscando..." : "Buscar CEP"}</button>
-                </div>
-                {cepMsg && <p role="status" className="text-xs text-slate-500 mt-1.5">{cepMsg}</p>}
-              </Field>
-              <Field label="CEP"><input className={INPUT} value={String(form.cep)} onChange={(e) => set("cep", e.target.value)} placeholder="00000-000" /></Field>
-              <Field label="UF" required>
-                <select className={SELECT} value={String(form.uf)} onChange={(e) => set("uf", e.target.value)}>
-                  {UFS.map((o) => <option key={o}>{o}</option>)}
-                </select>
-              </Field>
-              <Field label="Cidade" required><input className={INPUT} value={String(form.city)} onChange={(e) => set("city", e.target.value)} /></Field>
-              <Field label="Endereço" required><input className={INPUT} value={String(form.address)} onChange={(e) => set("address", e.target.value)} /></Field>
-              <Field label="Bairro" required><input className={INPUT} value={String(form.district)} onChange={(e) => set("district", e.target.value)} /></Field>
-              <Field label="Número" required><input type="number" className={INPUT} value={String(form.number)} onChange={(e) => set("number", e.target.value)} /></Field>
-              <Field label="Complemento"><input className={INPUT} value={String(form.complement)} onChange={(e) => set("complement", e.target.value)} /></Field>
-            </div>
+            {addressFields(PATIENT_ADDRESS, true, false)}
             <div className="flex items-center justify-center gap-4 mt-10">
               <button onClick={next} className="btn-primary min-w-[140px]">Avançar <ArrowRight size={16} aria-hidden="true" /></button>
               <button onClick={onClose} className="btn-soft min-w-[140px]"><X size={16} className="text-blue-600" aria-hidden="true" /> Cancelar</button>
@@ -405,7 +412,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             <SectionTitle>Dados Responsável</SectionTitle>
             <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
               <Field label="Nome Completo" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianName)} onChange={(e) => set("guardianName", e.target.value)} /></Field>
-              <Field label="Data de Nascimento" required={Boolean(form.guardianActive)}><input type="date" className={INPUT} value={String(form.guardianBirthDate)} onChange={(e) => set("guardianBirthDate", e.target.value)} /></Field>
+              <Field label="Data de Nascimento" required={Boolean(form.guardianActive)}><DateInput className={INPUT} value={String(form.guardianBirthDate)} onChange={(v) => set("guardianBirthDate", v)} /></Field>
               <Field label="Relação com o Paciente" required={Boolean(form.guardianActive)}>
                 <select className={SELECT} value={String(form.guardianRelation)} onChange={(e) => set("guardianRelation", e.target.value)}>
                   <option value="">Selecione</option>{["Pai", "Mãe", "Responsável Legal", "Cônjuge", "Outro"].map((o) => <option key={o}>{o}</option>)}
@@ -416,19 +423,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="E-mail" required={Boolean(form.guardianActive)}><input type="email" className={INPUT} value={String(form.guardianEmail)} onChange={(e) => set("guardianEmail", e.target.value)} /></Field>
             </div>
             <SectionTitle>Endereço do Responsável</SectionTitle>
-            <div className="grid md:grid-cols-3 gap-x-6 gap-y-6">
-              <Field label="CEP" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianCep)} onChange={(e) => set("guardianCep", e.target.value)} /></Field>
-              <Field label="UF" required={Boolean(form.guardianActive)}>
-                <select className={SELECT} value={String(form.guardianState)} onChange={(e) => set("guardianState", e.target.value)}>
-                  {UFS.map((o) => <option key={o}>{o}</option>)}
-                </select>
-              </Field>
-              <Field label="Cidade" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianCity)} onChange={(e) => set("guardianCity", e.target.value)} /></Field>
-              <Field label="Bairro" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianDistrict)} onChange={(e) => set("guardianDistrict", e.target.value)} /></Field>
-              <Field label="Logradouro" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianStreet)} onChange={(e) => set("guardianStreet", e.target.value)} /></Field>
-              <Field label="Número" required={Boolean(form.guardianActive)}><input type="number" className={INPUT} value={String(form.guardianNumber)} onChange={(e) => set("guardianNumber", e.target.value)} /></Field>
-              <Field label="Complemento"><input className={INPUT} value={String(form.guardianComplement)} onChange={(e) => set("guardianComplement", e.target.value)} /></Field>
-            </div>
+            {addressFields(GUARDIAN_ADDRESS, Boolean(form.guardianActive), Boolean(form.guardianActive))}
             <SectionTitle>Outras Informações de Cadastro</SectionTitle>
             {editing ? (
               <>

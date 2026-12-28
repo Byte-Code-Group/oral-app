@@ -1,20 +1,19 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "@/lib/toast";
 
 export default function SelectUnitForm({ units, currentUnitId }: { units: { id: string; name: string }[]; currentUnitId?: string | null }) {
   const initial = currentUnitId && units.some((u) => u.id === currentUnitId) ? currentUnitId : units[0]?.id ?? "";
   const [unitId, setUnitId] = useState(initial);
-  const [error, setError] = useState("");
   const router = useRouter();
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
     try {
       const r = await fetch("/api/auth/select-unit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unitId }) });
       if (!r.ok) throw new Error("unit");
     } catch {
-      setError("Não foi possível selecionar a unidade. Tente novamente.");
+      toast("Não foi possível selecionar a unidade. Tente novamente.", "err");
       return;
     }
     router.push("/oraldents/inicio");
@@ -30,7 +29,6 @@ export default function SelectUnitForm({ units, currentUnitId }: { units: { id: 
           {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>
       </label>
-      {error && <p role="alert" className="alert alert-error">{error}</p>}
       <button className="btn-primary auth-submit">Entrar</button>
     </form>
   );

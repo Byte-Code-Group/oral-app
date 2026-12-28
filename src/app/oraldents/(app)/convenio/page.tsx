@@ -12,6 +12,8 @@ import { brl } from "@/lib/utils";
 import CrudTable from "@/components/CrudTable";
 import Pagination from "@/components/Pagination";
 import { X } from "lucide-react";
+import LoadError from "@/components/LoadError";
+import { useSort } from "@/components/useSort";
 
 const AGR_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor" }];
 const AGR_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor", type: "number" }];
@@ -77,12 +79,13 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
     (fStatus === "Todos" || r.status === fStatus)
   );
   const perPage = 10;
-  const pageRows = filtered.slice((page - 1) * perPage, page * perPage);
+  const { th, apply } = useSort(() => setPage(1));
+  const pageRows = apply(filtered, (r, k) => r[k as keyof AgrRow]).slice((page - 1) * perPage, page * perPage);
   const total = filtered.reduce((acc, r) => acc + Number(r.value ?? 0), 0);
 
   return (
     <InlineBlock title="Convênios Receber" onBack={onClose}>
-      <div className="filter-panel grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
+      <div className="filter-panel grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
         <label className="field-label">Convênio
           <input className="input-box mt-1.5" value={fName} onChange={(e) => { setFName(e.target.value); setPage(1); }} placeholder="Buscar pelo nome..." />
         </label>
@@ -98,8 +101,8 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
             {statuses.map((st) => <option key={st}>{st}</option>)}
           </select>
         </label>
-        <button className="btn-ghost w-full" onClick={() => { setFName(""); setFKind("Todos"); setFStatus("Todos"); setPage(1); }}>
-          <X size={15} />Limpar filtro
+        <button className="btn-ghost justify-self-start" onClick={() => { setFName(""); setFKind("Todos"); setFStatus("Todos"); setPage(1); }}>
+          <X size={15} />Limpar
         </button>
       </div>
 
@@ -109,7 +112,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
         </div>
       ) : loadError ? (
         <div className="empty-state">
-          <p role="alert" className="text-red-700">{loadError}</p>
+          <LoadError>{loadError}</LoadError>
           <button className="btn-ghost mt-3" onClick={load}>Tentar novamente</button>
         </div>
       ) : (
@@ -117,7 +120,7 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
           <div className="table-wrap mt-4 ">
             <table className="data-table min-w-[560px]">
               <thead><tr>
-                <th>Convênio</th><th>Tipo</th><th>Status</th><th>Valor</th>
+                {th("name", "Convênio")}{th("kind", "Tipo")}{th("status", "Status")}{th("value", "Valor")}
               </tr></thead>
               <tbody>
                 {pageRows.length === 0 ? (

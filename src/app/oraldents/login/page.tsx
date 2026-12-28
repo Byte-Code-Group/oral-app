@@ -3,31 +3,29 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
+import { toast } from "@/lib/toast";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(false);
-  const [error, setError] = useState("");
-  const [forgot, setForgot] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setError(""); setLoading(true);
+    e.preventDefault(); setLoading(true);
     try {
       const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password, remember }) });
       if (r.ok) { router.push("/oraldents/selecionar-unidade"); return; }
-      const j = await r.json().catch(() => ({})); setError(j.error || "Usuário ou senha inválidos.");
+      const j = await r.json().catch(() => ({})); toast(j.error || "Usuário ou senha inválidos.", "err");
     } catch {
-      setError("Falha de conexão. Verifique sua internet e tente novamente.");
+      toast("Falha de conexão. Verifique sua internet e tente novamente.", "err");
     }
     setLoading(false);
   }
   return (
     <AuthShell title="Bem-vindo de volta!" subtitle="Entre com seu usuário e senha.">
       <form onSubmit={submit} className="mt-8 space-y-5">
-        {error && <p role="alert" className="alert alert-error">{error}</p>}
         <label className="field-label">Usuário <span className="text-red-600">*</span>
           <input className="input-box auth-input mt-1.5" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" />
         </label>
@@ -44,9 +42,8 @@ export default function LoginPage() {
             <button type="button" role="switch" aria-checked={remember} aria-label="Lembrar de mim" onClick={() => setRemember(!remember)} className="switch" />
             Lembrar de mim
           </label>
-          <button type="button" onClick={() => setForgot((v) => !v)} className="text-slate-500 hover:text-blue-600 font-medium">Esqueci minha senha</button>
+          <button type="button" onClick={() => toast("Fale com o administrador da clínica para redefinir sua senha.")} className="text-slate-500 hover:text-blue-600 font-medium">Esqueci minha senha</button>
         </div>
-        {forgot && <p role="status" className="alert alert-info">Fale com o administrador da clínica para redefinir sua senha.</p>}
         <button type="submit" disabled={loading} className="btn-primary auth-submit">{loading ? "Entrando..." : "Entrar"}</button>
       </form>
     </AuthShell>

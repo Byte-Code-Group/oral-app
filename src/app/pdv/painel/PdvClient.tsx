@@ -7,12 +7,15 @@ import Drawer from "@/components/Drawer";
 import ModuleShell from "@/components/ModuleShell";
 import Pagination from "@/components/Pagination";
 import { brl, todayBR } from "@/lib/utils";
+import { toast } from "@/lib/toast";
+import { useSort } from "@/components/useSort";
 
 type Row = { id: string; time: string; patientName: string; professionalName: string; origin: string; specialty: string; clinicStatus: string; anamnesisStatus: string; indicationsDone: number; indicationsTotal: number; q1Status: string; indicatedFriend: string; installmentStatus: string; approvalStatus: string; q2Status: string; rescheduled: string; unit: { name: string } | null };
 
 const DOT: Record<string, string> = { "Pendente": "#94A3B8", "Concluido": "#059669", "Faltou": "#DC2626", "Cancelado": "#0F172A", "Atraso superior ao tempo limite": "#CA8A04", "Indicação sem agendamento": "#D97706" };
 const LABEL: Record<string, string> = { "Concluido": "Concluído" };
 const NEXT: Record<string, string> = { "Pendente": "Concluido", "Concluido": "Pendente", "Faltou": "Pendente", "Cancelado": "Pendente" };
+const COLS = [["time", "Hora"], ["patientName", "Paciente"], ["clinicStatus", "Clínica"], ["anamnesisStatus", "Anamnese"], ["indications", "Indicações"], ["q1Status", "Q1"], ["indicatedFriend", "Indicou amigo"], ["installmentStatus", "Parcelamento"], ["approvalStatus", "Aprovação"], ["q2Status", "Q2"], ["rescheduled", "Reagendado"]];
 const label = (s: string) => LABEL[s] ?? s;
 
 /** Painel de Atendimento (PdV) no padrão visual do ERP: azul com branco,
@@ -20,28 +23,25 @@ const label = (s: string) => LABEL[s] ?? s;
 export default function PdvClient({ rows, units, periodo, title, selectedUnit }: { rows: Row[]; units: { id: string; name: string }[]; periodo: string; title: string; selectedUnit: string }) {
   const router = useRouter();
   const [detail, setDetail] = useState<Row | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const perPage = 10;
-  const pageRows = rows.slice((page - 1) * perPage, page * perPage);
+  const { th, apply } = useSort(() => setPage(1));
+  const pageRows = apply(rows, (r, k) => (k === "indications" ? r.indicationsDone : r[k as keyof Row])).slice((page - 1) * perPage, page * perPage);
 
   async function toggle(id: string, field: string, current: string) {
     const value = NEXT[current] ?? "Concluido";
-    setError(null);
     try {
       const r = await fetch("/api/pdv/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, field, value }) });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        setError(j.error || "Não foi possível salvar a alteração. O status continua como estava — tente novamente.");
+        toast(j.error || "Não foi possível salvar a alteração. O status continua como estava — tente novamente.", "err");
         return;
       }
     } catch {
-      setError("Falha de conexão ao salvar a alteração. O status continua como estava — tente novamente.");
+      toast("Falha de conexão ao salvar a alteração. O status continua como estava — tente novamente.", "err");
       return;
     }
-    setNotice(`Status atualizado para ${label(value)}.`);
-    window.setTimeout(() => setNotice(null), 3500);
+    toast(`Status atualizado para ${label(value)}.`);
     router.refresh();
   }
 
@@ -96,8 +96,6 @@ export default function PdvClient({ rows, units, periodo, title, selectedUnit }:
         )}
         footer="Oraldents · Painel de Atendimento · Versão 0.0.1"
       >
-        {error && <p role="alert" className="alert alert-error mb-4">{error}</p>}
-        {notice && <p role="status" className="alert alert-success mb-4">{notice}</p>}
         <div className="tab-group" role="tablist" aria-label="Período">
           {["Manhã", "Tarde"].map((p) => (
             <Link key={p} href={periodHref(p)} role="tab" aria-selected={periodo === p} className={`tab-pill ${periodo === p ? "active" : ""}`}>{p}</Link>
@@ -116,7 +114,7 @@ export default function PdvClient({ rows, units, periodo, title, selectedUnit }:
               <div className="table-wrap mt-4">
                 <table className="data-table min-w-[900px]">
                   <thead>
-                    <tr><th>Hora</th><th>Paciente</th><th>Clínica</th><th>Anamnese</th><th>Indicações</th><th>Q1</th><th>Indicou amigo</th><th>Parcelamento</th><th>Aprovação</th><th>Q2</th><th>Reagendado</th></tr>
+                    <tr>{COLS.map(([k, l]) => th(k, l))}</tr>
                   </thead>
                   <tbody>
                     {pageRows.map((r) => (

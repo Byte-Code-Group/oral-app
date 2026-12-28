@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { BI_GROUPS } from "@/lib/modules";
 import Link from "next/link";
 import { brl, currentMonth, currentYear } from "@/lib/utils";
+import LoadError from "@/components/LoadError";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export default async function BiDashboard({ searchParams }: { searchParams: Prom
 
   return (
     <BiShell title="Indicadores principais" activeCategory={sp.categoria} scopeLabel={`${unit?.name ?? "Unidade"} · ${String(month).padStart(2, "0")}/${year}`}>
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar os indicadores. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar os indicadores. Recarregue a página para tentar novamente.</LoadError>}
       <form method="get" className="flex gap-2 flex-wrap items-center">
         <input name="q" defaultValue={sp.q ?? ""} placeholder="Buscar indicador pelo nome..." className="input-box !w-80 max-w-full" aria-label="Buscar indicador" />
         <input type="hidden" name="mes" value={month} />

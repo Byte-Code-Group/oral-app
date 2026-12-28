@@ -2,6 +2,8 @@ import NpsShell from "@/components/NpsShell";
 import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -34,26 +36,14 @@ export default async function Page() {
 
   return (
     <NpsShell title="Ranking das unidades">
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar o ranking. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar o ranking. Recarregue a página para tentar novamente.</LoadError>}
       <div className="table-wrap">
-        <table className="data-table min-w-[640px]">
-          <thead><tr><th>#</th><th>Unidade</th><th>Detratores</th><th>Neutros</th><th>Promotores</th><th>Total de respostas</th><th>NPS</th></tr></thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr><td colSpan={7} className="empty-cell">Nenhuma campanha cadastrada.</td></tr>
-            ) : rows.map((r, i) => (
-              <tr key={r.name}>
-                <td>{i + 1}</td>
-                <td>{r.name}</td>
-                <td>{r.detractors}</td>
-                <td>{r.neutrals}</td>
-                <td>{r.promoters}</td>
-                <td>{r.total}</td>
-                <td className="font-semibold">{r.nps ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortTable
+          className="min-w-[640px]"
+          cols={["#", "Unidade", "Detratores", "Neutros", "Promotores", "Total de respostas", "NPS"]}
+          rows={rows.map((r, i) => [i + 1, r.name, r.detractors, r.neutrals, r.promoters, r.total, { v: r.nps, show: <b className="font-semibold">{r.nps ?? "—"}</b> }])}
+          empty="Nenhuma campanha cadastrada."
+        />
       </div>
     </NpsShell>
   );

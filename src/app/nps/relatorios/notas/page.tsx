@@ -3,6 +3,8 @@ import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fmtDate } from "@/lib/utils";
+import LoadError from "@/components/LoadError";
+import SortTable from "@/components/SortTable";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +33,7 @@ export default async function Page() {
 
   return (
     <NpsShell title="Relatório de Notas">
-      {loadError && <p role="alert" className="alert alert-error mb-4">Não foi possível carregar as notas. Recarregue a página para tentar novamente.</p>}
+      {loadError && <LoadError>Não foi possível carregar as notas. Recarregue a página para tentar novamente.</LoadError>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {([["Detratores", detractors], ["Neutros", neutrals], ["Promotores", promoters], ["NPS", nps ?? "—"]] as [string, number | string][]).map(([l, v]) => (
           <div key={l} className="card p-5 text-center">
@@ -41,23 +43,12 @@ export default async function Page() {
         ))}
       </div>
       <div className="table-wrap mt-4">
-        <table className="data-table min-w-[640px]">
-          <thead><tr><th>Data</th><th>Nome</th><th>Unidade</th><th>Motivo</th><th>Nota</th><th>Comentário</th></tr></thead>
-          <tbody>
-            {responses.length === 0 ? (
-              <tr><td colSpan={6} className="empty-cell">Nenhuma nota registrada.</td></tr>
-            ) : responses.map((r, i) => (
-              <tr key={i}>
-                <td>{fmtDate(r.date.toISOString())}</td>
-                <td>{r.participantName}</td>
-                <td>{r.survey.unit?.name ?? "—"}</td>
-                <td>{r.motive ?? "—"}</td>
-                <td className="font-semibold">{r.score}</td>
-                <td>{r.comment ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortTable
+          className="min-w-[640px]"
+          cols={["Data", "Nome", "Unidade", "Motivo", "Nota", "Comentário"]}
+          rows={responses.map((r) => [{ v: r.date.toISOString(), show: fmtDate(r.date.toISOString()) }, r.participantName, r.survey.unit?.name, r.motive, { v: r.score, show: <b className="font-semibold">{r.score}</b> }, r.comment])}
+          empty="Nenhuma nota registrada."
+        />
       </div>
       <p className="text-xs text-slate-500 mt-2">{total} {total === 1 ? "avaliação" : "avaliações"} listadas (até 200 mais recentes).</p>
     </NpsShell>

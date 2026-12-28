@@ -5,6 +5,7 @@ import { brl, fmtDate, daysAgoISO, todayISO } from "@/lib/utils";
 import { Eye, RefreshCw } from "lucide-react";
 import Pagination from "@/components/Pagination";
 import Drawer from "@/components/Drawer";
+import { useSort } from "@/components/useSort";
 
 type Invoice = {
   id: string; number: string; clientName: string; total: number; status: string;
@@ -87,7 +88,8 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
 
   const total = filtered.reduce((s, r) => s + r.total, 0);
   const perPage = 10;
-  const pageRows = filtered.slice((page - 1) * perPage, page * perPage);
+  const { th, apply } = useSort(() => setPage(1));
+  const pageRows = apply(filtered, (i, k) => i[k as keyof Invoice]).slice((page - 1) * perPage, page * perPage);
 
   return (
     <div>
@@ -123,7 +125,7 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
       <div className="table-wrap mt-6">
         <table className="data-table min-w-[720px]">
           <thead><tr>
-            <th>Cliente</th><th>Parcela</th><th>Vencimento</th><th>Pagamento</th><th>Valor</th><th>Cobrança</th><th>Situação</th><th>Ações</th>
+            {th("clientName", "Cliente")}{th("installment", "Parcela")}{th("dueDate", "Vencimento")}{th("paidDate", "Pagamento")}{th("total", "Valor")}{th("billing", "Cobrança")}{th("status", "Situação")}<th>Ações</th>
           </tr></thead>
           <tbody>
             {pageRows.length === 0 ? (

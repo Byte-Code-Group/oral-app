@@ -2,6 +2,9 @@
 import { useState } from "react";
 import { fmtCell, fmtDate, monthStartISO, monthEndISO } from "@/lib/utils";
 import { Printer, FileDown, RefreshCw } from "lucide-react";
+import { toast } from "@/lib/toast";
+import DateInput from "./DateInput";
+import { useSort } from "./useSort";
 
 export const REPORT_COLUMNS: Record<string, { key: string; label: string }[]> = {
   leads: [
@@ -58,8 +61,9 @@ export default function ReportView({ block, model }: { block: string; model: str
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [applied, setApplied] = useState<{ de: string; ate: string; busca: string } | null>(null);
+  const { th, apply } = useSort();
+  const sorted = apply(rows, (r, k) => r[k]);
   const nowStr = new Date().toLocaleString("pt-BR");
 
   function toggleCol(k: string) {
@@ -68,12 +72,11 @@ export default function ReportView({ block, model }: { block: string; model: str
 
   async function gerar() {
     setLoading(true);
-    setError(null);
     try {
       const r = await fetch(`/api/crud/${model}?take=500`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setError(j.error || "Não foi possível gerar o relatório. Tente novamente.");
+        toast(j.error || "Não foi possível gerar o relatório. Tente novamente.", "err");
         return;
       }
       const dateField = DATE_FIELD[model] ?? "createdAt";
@@ -100,7 +103,7 @@ export default function ReportView({ block, model }: { block: string; model: str
       setApplied({ de, ate, busca: busca.trim() });
       setDone(true);
     } catch {
-      setError("Falha de conexão ao gerar o relatório. Tente novamente.");
+      toast("Falha de conexão ao gerar o relatório. Tente novamente.", "err");
     } finally {
       setLoading(false);
     }
@@ -109,7 +112,7 @@ export default function ReportView({ block, model }: { block: string; model: str
   function downloadXls() {
     const cols = columns.filter((c) => checked.includes(c.key));
     const header = cols.map((c) => c.label).join(";");
-    const body = rows.map((r) => cols.map((c) => fmt(r[c.key], c.key, c.label).replace(/;/g, ",")).join(";")).join("\n");
+    const body = sorted.map((r) => cols.map((c) => fmt(r[c.key], c.key, c.label).replace(/;/g, ",")).join(";")).join("\n");
     const blob = new Blob([`﻿${header}\n${body}`], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -128,9 +131,9 @@ export default function ReportView({ block, model }: { block: string; model: str
       <div className="flex flex-col lg:flex-row gap-5 items-start">
         {/* painel de filtros */}
         <div className="w-full lg:w-[270px] shrink-0 card p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            <label className="field-label">De <input type="date" className="input-box mt-1.5" value={de} onChange={(e) => setDe(e.target.value)} /></label>
-            <label className="field-label">Até <input type="date" className="input-box mt-1.5" value={ate} onChange={(e) => setAte(e.target.value)} /></label>
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+            <label className="field-label">De <DateInput wrapClassName="mt-1.5" value={de} onChange={setDe} /></label>
+            <label className="field-label">Até <DateInput wrapClassName="mt-1.5" value={ate} onChange={setAte} /></label>
           </div>
           <label className="field-label">Buscar
             <input className="input-box mt-1.5" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Texto em qualquer coluna..." />
@@ -138,7 +141,6 @@ export default function ReportView({ block, model }: { block: string; model: str
           <button onClick={gerar} disabled={loading} className="btn-primary w-full">
             <RefreshCw size={16} aria-hidden="true" />{loading ? "Gerando..." : "Gerar"}
           </button>
-          {error && <p role="alert" className="alert alert-error">{error}</p>}
         </div>
 
         {/* checklist de colunas */}
@@ -175,9 +177,9 @@ export default function ReportView({ block, model }: { block: string; model: str
           ) : (
             <div className="table-wrap mt-4 ">
               <table className="data-table min-w-[560px]">
-                <thead><tr>{shownCols.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
+                <thead><tr>{shownCols.map((c) => th(c.key, c.label))}</tr></thead>
                 <tbody>
-                  {rows.map((r, i) => (
+                  {sorted.map((r, i) => (
                     <tr key={i} className={i % 2 === 1 ? "bg-slate-50/60" : undefined}>
                       {shownCols.map((c) => <td key={c.key}>{fmt(r[c.key], c.key, c.label)}</td>)}
                     </tr>

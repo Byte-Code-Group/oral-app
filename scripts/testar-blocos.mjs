@@ -4,7 +4,8 @@
  *
  * Lê as configurações de bloco direto do código das telas (MODEL_BY_BLOCK,
  * *_FIELDS etc.) e, para cada bloco, faz o mesmo que a tela faz:
- * cria (POST), lista no bloco (GET com scope/kind), edita (PUT) e
+ * cria (POST), lista no bloco (GET com scope/kind), ordena por cada
+ * coluna da tabela (GET com sort), edita (PUT) e
  * exclui (DELETE) via /api/crud/[model]. Assim, campo da tela que não
  * existe no banco, bloco com scope errado ou permissão quebrada aparece
  * aqui antes de aparecer para o usuário.
@@ -53,27 +54,27 @@ for (const [rel, where] of [
   for (const [block, cfg] of Object.entries(MODEL_BY_BLOCK)) add(where, block, cfg);
 }
 {
-  const { AGR_FIELDS, SCOPE_BY_BLOCK } = loadConsts("app/oraldents/(app)/convenio/page.tsx");
-  for (const [block, scope] of Object.entries(SCOPE_BY_BLOCK)) add("Convênio", block, { model: "agreements", fields: AGR_FIELDS, scope });
+  const { AGR_COLS, AGR_FIELDS, SCOPE_BY_BLOCK } = loadConsts("app/oraldents/(app)/convenio/page.tsx");
+  for (const [block, scope] of Object.entries(SCOPE_BY_BLOCK)) add("Convênio", block, { model: "agreements", cols: AGR_COLS, fields: AGR_FIELDS, scope });
 }
 {
-  const { DOC_FIELDS, KIND_BY_BLOCK } = loadConsts("app/oraldents/(app)/documentos/page.tsx");
-  for (const [block, kind] of Object.entries(KIND_BY_BLOCK)) add("Documentos", block, { model: "documents", fields: DOC_FIELDS, kind });
-  add("Documentos", "Imprime Documentos", { model: "documents", fields: DOC_FIELDS });
+  const { DOC_COLS, DOC_FIELDS, KIND_BY_BLOCK } = loadConsts("app/oraldents/(app)/documentos/page.tsx");
+  for (const [block, kind] of Object.entries(KIND_BY_BLOCK)) add("Documentos", block, { model: "documents", cols: DOC_COLS, fields: DOC_FIELDS, kind });
+  add("Documentos", "Imprime Documentos", { model: "documents", cols: DOC_COLS, fields: DOC_FIELDS });
 }
 {
-  const { INV_FIELDS, PRICE_FIELDS } = loadConsts("app/oraldents/(app)/nfe/page.tsx");
-  add("NF-e", "Notas", { model: "invoices", fields: INV_FIELDS });
-  add("NF-e", "Planos N F Disponíveis", { model: "priceTables", fields: PRICE_FIELDS, scope: "planos-nf-disponiveis" });
+  const { INV_COLS, INV_FIELDS, PRICE_COLS, PRICE_FIELDS } = loadConsts("app/oraldents/(app)/nfe/page.tsx");
+  add("NF-e", "Notas", { model: "invoices", cols: INV_COLS, fields: INV_FIELDS });
+  add("NF-e", "Planos N F Disponíveis", { model: "priceTables", cols: PRICE_COLS, fields: PRICE_FIELDS, scope: "planos-nf-disponiveis" });
 }
 {
-  const { SIG_FIELDS, TPL_FIELDS } = loadConsts("app/oraldents/(app)/assinaturas/page.tsx");
-  add("Assinaturas", "Gestão de Documentos", { model: "digitalSignatures", fields: SIG_FIELDS, scope: "gestao-documentos" });
-  add("Assinaturas", "Configurações", { model: "documentTemplates", fields: TPL_FIELDS, scope: "assinaturas-configuracoes" });
+  const { SIG_COLS, SIG_FIELDS, TPL_COLS, TPL_FIELDS } = loadConsts("app/oraldents/(app)/assinaturas/page.tsx");
+  add("Assinaturas", "Gestão de Documentos", { model: "digitalSignatures", cols: SIG_COLS, fields: SIG_FIELDS, scope: "gestao-documentos" });
+  add("Assinaturas", "Configurações", { model: "documentTemplates", cols: TPL_COLS, fields: TPL_FIELDS, scope: "assinaturas-configuracoes" });
 }
 {
-  const { LEAD_FIELDS } = loadConsts("app/oraldents/(app)/crm/page.tsx");
-  add("CRM", "Cadastro Leads", { model: "leads", fields: LEAD_FIELDS });
+  const { LEAD_COLS, LEAD_FIELDS } = loadConsts("app/oraldents/(app)/crm/page.tsx");
+  add("CRM", "Cadastro Leads", { model: "leads", cols: LEAD_COLS, fields: LEAD_FIELDS });
 }
 
 let cookie = "";
@@ -119,6 +120,10 @@ for (const [i, c] of cases.entries()) {
     const qs = `take=500${c.scope ? `&scope=${c.scope}` : ""}${c.kind ? `&kind=${encodeURIComponent(c.kind)}` : ""}`;
     const list = await call("GET", `/api/crud/${c.model}?${qs}`);
     if (list.status !== 200 || !list.json.rows?.some((r) => r.id === id)) errs.push(`GET ${list.status} registro não aparece no bloco`);
+    for (const { key } of c.cols ?? []) {
+      const sorted = await call("GET", `/api/crud/${c.model}?${qs}&sort=${key}&dir=desc`);
+      if (sorted.status !== 200 || sorted.json.total !== list.json.total) errs.push(`ordenar por ${key} ${sorted.status}`);
+    }
     const edit = await call("PUT", `/api/crud/${c.model}?id=${id}`, { ...body, ...(c.fields[0] ? { [c.fields[0].key]: sample(c.fields[0], `${tag}e`) } : {}) });
     if (edit.status !== 200) errs.push(`PUT ${edit.status} ${edit.json.error ?? ""}`);
     const del = await call("DELETE", `/api/crud/${c.model}?id=${id}`);
