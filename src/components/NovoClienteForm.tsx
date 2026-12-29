@@ -6,6 +6,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { fmtDate } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import DateInput from "./DateInput";
+import { SelectBusca } from "@/components/SelectBusca";
 
 export type ClientRow = Record<string, unknown>;
 
@@ -249,9 +250,9 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
         {text(k.cep, "CEP", cepRequired, { placeholder: "00000-000", inputMode: "numeric" })}
         <button type="button" disabled={cepLoading} className="btn-soft !min-h-[52px]" onClick={() => buscarCep(k)}><Search size={16} aria-hidden="true" />{cepLoading ? "Buscando..." : "Preencher pelo CEP"}</button>
         <Field label="UF" required={req}>
-          <select className={SELECT} value={String(form[k.uf])} onChange={(e) => set(k.uf, e.target.value)}>
+          <SelectBusca className={SELECT} value={String(form[k.uf])} onChange={(e) => set(k.uf, e.target.value)}>
             {UFS.map((o) => <option key={o}>{o}</option>)}
-          </select>
+          </SelectBusca>
         </Field>
         {text(k.city, "Cidade", req)}
         {text(k.street, "Endereço", req)}
@@ -301,24 +302,24 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             <p className="text-sm text-slate-500 -mt-2 mb-5">Informe a nacionalidade do paciente. Em seguida, o documento principal (CPF/HUC) ou outro documento. O país emissor do documento pode ser diferente da nacionalidade.</p>
             <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
               <Field label="Nacionalidade" required>
-                <select className={SELECT} value={String(form.nationality)} onChange={(e) => set("nationality", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.nationality)} onChange={(e) => set("nationality", e.target.value)}>
                   {["Brasil", "Portugal", "Argentina", "Paraguai", "Uruguai", "Bolívia", "Chile", "Colômbia", "Venezuela", "Outros"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <div className="grid grid-cols-2 gap-x-6 gap-y-6">
                 <Toggle label="Informar CPF?" value={Boolean(form.informCpf)} onChange={(v) => set("informCpf", v)} />
                 <Field label="CPF" required={Boolean(form.informCpf)}><input className={INPUT} value={String(form.cpf)} onChange={(e) => set("cpf", e.target.value)} placeholder="000.000.000-00" /></Field>
               </div>
               <Field label="País do documento">
-                <select className={SELECT} value={String(form.docCountry)} onChange={(e) => set("docCountry", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.docCountry)} onChange={(e) => set("docCountry", e.target.value)}>
                   {["Brasil", "Portugal", "Argentina", "Paraguai", "Uruguai", "Bolívia", "Chile", "Colômbia", "Venezuela", "Outros"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <div className="grid grid-cols-2 gap-x-6 gap-y-6">
                 <Field label="Tipo de documento">
-                  <select className={SELECT} value={String(form.docType)} onChange={(e) => set("docType", e.target.value)}>
+                  <SelectBusca className={SELECT} value={String(form.docType)} onChange={(e) => set("docType", e.target.value)}>
                     {["CPF", "RG", "CNH", "Passaporte", "RNE", "Outro"].map((o) => <option key={o}>{o}</option>)}
-                  </select>
+                  </SelectBusca>
                 </Field>
                 <Field label="Documento"><input className={INPUT} value={String(form.document)} onChange={(e) => set("document", e.target.value)} /></Field>
               </div>
@@ -327,14 +328,14 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             <div className="grid md:grid-cols-3 gap-x-6 gap-y-6">
               <Field label="Data de Nascimento" required><DateInput className={INPUT} value={String(form.birthDate)} onChange={(v) => set("birthDate", v)} /></Field>
               <Field label="Sexo" required>
-                <select className={SELECT} value={String(form.gender)} onChange={(e) => set("gender", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.gender)} onChange={(e) => set("gender", e.target.value)}>
                   <option value="">Selecione</option>{["Feminino", "Masculino", "Outro"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <Field label="Filhos">
-                <select className={SELECT} value={String(form.children)} onChange={(e) => set("children", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.children)} onChange={(e) => set("children", e.target.value)}>
                   <option value="">Selecione</option>{["Não", "Sim", "Não informado"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
             </div>
             <SectionTitle>Referência familiar</SectionTitle>
@@ -342,34 +343,34 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Nome da Mãe"><input className={INPUT} value={String(form.motherName)} onChange={(e) => set("motherName", e.target.value)} /></Field>
               <Field label="Nome do Pai"><input className={INPUT} value={String(form.fatherName)} onChange={(e) => set("fatherName", e.target.value)} /></Field>
               <Field label="Tipo de Indicação">
-                <select className={SELECT} value={String(form.referralType)} onChange={(e) => set("referralType", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.referralType)} onChange={(e) => set("referralType", e.target.value)}>
                   {["Normal", "Indicação", "Google", "Instagram", "Facebook", "Panfletagem", "Parceria", "Projeto Escola", "Site", "Outros"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <Field label="Quem Indicou"><input className={INPUT} value={String(form.referredBy)} disabled /></Field>
               <Field label="Dia do Pagamento">
-                <select className={SELECT} value={String(form.paymentDay)} onChange={(e) => set("paymentDay", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.paymentDay)} onChange={(e) => set("paymentDay", e.target.value)}>
                   <option value="">Selecione</option>{["1", "5", "10", "15", "20", "25", "30"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <Field label="Trabalha com">
-                <select className={SELECT} value={String(form.worksWith)} onChange={(e) => set("worksWith", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.worksWith)} onChange={(e) => set("worksWith", e.target.value)}>
                   <option value="">Selecione</option>{["CLT", "Autônomo", "Empresário", "Servidor Público", "Aposentado", "Estudante", "Outros"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
             </div>
             <SectionTitle>Contato</SectionTitle>
             <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
               <Field label="Código do país" required>
-                <select className={SELECT} value={String(form.countryCode1)} onChange={(e) => set("countryCode1", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.countryCode1)} onChange={(e) => set("countryCode1", e.target.value)}>
                   {["+55 Brasil", "+1 EUA", "+351 Portugal", "+54 Argentina", "+595 Paraguai"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <Field label="Telefone 1" required><input className={INPUT} value={String(form.phone1)} onChange={(e) => set("phone1", e.target.value)} placeholder="(00) 00000-0000" /></Field>
               <Field label="Código do país">
-                <select className={SELECT} value={String(form.countryCode2)} onChange={(e) => set("countryCode2", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.countryCode2)} onChange={(e) => set("countryCode2", e.target.value)}>
                   {["+55 Brasil", "+1 EUA", "+351 Portugal", "+54 Argentina", "+595 Paraguai"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <Field label="Telefone 2"><input className={INPUT} value={String(form.phone2)} onChange={(e) => set("phone2", e.target.value)} placeholder="(00) 00000-0000" /></Field>
               <div className="md:col-span-2 grid md:grid-cols-2 gap-x-6 gap-y-6">
@@ -385,9 +386,9 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             <SectionTitle>Cônjuge</SectionTitle>
             <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
               <Field label="Estado Civil">
-                <select className={SELECT} value={String(form.maritalStatus)} onChange={(e) => set("maritalStatus", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.maritalStatus)} onChange={(e) => set("maritalStatus", e.target.value)}>
                   <option value="">Selecione</option>{["Solteiro(a)", "Casado(a)", "União Estável", "Divorciado(a)", "Viúvo(a)"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <Field label="Nome"><input className={INPUT} value={String(form.spouseName)} onChange={(e) => set("spouseName", e.target.value)} /></Field>
               <Field label="CPF"><input className={INPUT} value={String(form.spouseCpf)} onChange={(e) => set("spouseCpf", e.target.value)} /></Field>
@@ -418,9 +419,9 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               <Field label="Nome Completo" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianName)} onChange={(e) => set("guardianName", e.target.value)} /></Field>
               <Field label="Data de Nascimento" required={Boolean(form.guardianActive)}><DateInput className={INPUT} value={String(form.guardianBirthDate)} onChange={(v) => set("guardianBirthDate", v)} /></Field>
               <Field label="Relação com o Paciente" required={Boolean(form.guardianActive)}>
-                <select className={SELECT} value={String(form.guardianRelation)} onChange={(e) => set("guardianRelation", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.guardianRelation)} onChange={(e) => set("guardianRelation", e.target.value)}>
                   <option value="">Selecione</option>{["Pai", "Mãe", "Responsável Legal", "Cônjuge", "Outro"].map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </Field>
               <Field label="CPF" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianCpf)} onChange={(e) => set("guardianCpf", e.target.value)} /></Field>
               <Field label="Telefone" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianPhone)} onChange={(e) => set("guardianPhone", e.target.value)} /></Field>

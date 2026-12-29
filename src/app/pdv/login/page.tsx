@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import { toast } from "@/lib/toast";
+import { SelectBusca } from "@/components/SelectBusca";
+import { CampoSenha } from "@/components/CampoSenha";
 
 export default function PdvLogin() {
   const [u, setU] = useState(""); const [p, setP] = useState("");
@@ -23,10 +25,10 @@ export default function PdvLogin() {
           <input className="input-box auth-input mt-1.5" value={u} onChange={(e) => setU(e.target.value)} required autoComplete="username" />
         </label>
         <label className="field-label">Senha
-          <input type="password" className="input-box auth-input mt-1.5" value={p} onChange={(e) => setP(e.target.value)} required autoComplete="current-password" />
+          <CampoSenha className="input-box auth-input" value={p} onChange={(e) => setP(e.target.value)} required autoComplete="current-password" />
         </label>
         <label className="field-label">Selecione a base de dados
-          <select className="input-box auth-input mt-1.5"><option>oraldents</option></select>
+          <SelectBusca className="input-box auth-input mt-1.5"><option>oraldents</option></SelectBusca>
         </label>
         <button disabled={loading} className="btn-primary auth-submit">{loading ? "Entrando..." : "Entrar"}</button>
       </form>

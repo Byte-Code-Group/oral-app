@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import { currentMonth, currentYear } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { SelectBusca } from "@/components/SelectBusca";
+import { CampoSenha } from "@/components/CampoSenha";
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -34,18 +36,18 @@ export default function BiLoginForm({ units }: { units: { id: string; name: stri
           <input className="input-box auth-input mt-1.5" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" />
         </label>
         <label className="field-label">Senha
-          <input type="password" className="input-box auth-input mt-1.5" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" />
+          <CampoSenha className="input-box auth-input" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="field-label">Mês
-            <select className="input-box auth-input mt-1.5" value={month} onChange={(e) => setMonth(Number(e.target.value))}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>
+            <SelectBusca className="input-box auth-input mt-1.5" value={month} onChange={(e) => setMonth(Number(e.target.value))}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</SelectBusca>
           </label>
           <label className="field-label">Ano
-            <select className="input-box auth-input mt-1.5" value={year} onChange={(e) => setYear(Number(e.target.value))}>{[currentYear(), currentYear() - 1, currentYear() - 2].map((y) => <option key={y} value={y}>{y}</option>)}</select>
+            <SelectBusca className="input-box auth-input mt-1.5" value={year} onChange={(e) => setYear(Number(e.target.value))}>{[currentYear(), currentYear() - 1, currentYear() - 2].map((y) => <option key={y} value={y}>{y}</option>)}</SelectBusca>
           </label>
         </div>
         <label className="field-label">Unidade
-          <select className="input-box auth-input mt-1.5" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">Selecione a unidade</option>{units.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          <SelectBusca className="input-box auth-input mt-1.5" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">Selecione a unidade</option>{units.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectBusca>
         </label>
         <button className="btn-primary auth-submit" disabled={!ready || loading}>{loading ? "Entrando..." : "Entrar"}</button>
       </form>

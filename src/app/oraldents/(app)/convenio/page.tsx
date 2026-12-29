@@ -14,6 +14,7 @@ import Pagination from "@/components/Pagination";
 import { X } from "lucide-react";
 import LoadError from "@/components/LoadError";
 import { useSort } from "@/components/useSort";
+import { SelectBusca } from "@/components/SelectBusca";
 
 const AGR_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor" }];
 const AGR_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "status", label: "Status" }, { key: "value", label: "Valor", type: "number" }];
@@ -90,16 +91,16 @@ function ConveniosReceber({ onClose }: { onClose: () => void }) {
           <input className="input-box mt-1.5" value={fName} onChange={(e) => { setFName(e.target.value); setPage(1); }} placeholder="Buscar pelo nome..." />
         </label>
         <label className="field-label">Tipo
-          <select className="input-box mt-1.5" value={fKind} onChange={(e) => { setFKind(e.target.value); setPage(1); }}>
+          <SelectBusca className="input-box mt-1.5" value={fKind} onChange={(e) => { setFKind(e.target.value); setPage(1); }}>
             <option>Todos</option>
             {kinds.map((k) => <option key={k}>{k}</option>)}
-          </select>
+          </SelectBusca>
         </label>
         <label className="field-label">Status
-          <select className="input-box mt-1.5" value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(1); }}>
+          <SelectBusca className="input-box mt-1.5" value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(1); }}>
             <option>Todos</option>
             {statuses.map((st) => <option key={st}>{st}</option>)}
-          </select>
+          </SelectBusca>
         </label>
         <button className="btn-ghost justify-self-start" onClick={() => { setFName(""); setFKind("Todos"); setFStatus("Todos"); setPage(1); }}>
           <X size={15} />Limpar

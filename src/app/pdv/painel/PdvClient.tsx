@@ -9,6 +9,7 @@ import Pagination from "@/components/Pagination";
 import { brl, todayBR } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { useSort } from "@/components/useSort";
+import { SelectBusca } from "@/components/SelectBusca";
 
 type Row = { id: string; time: string; patientName: string; professionalName: string; origin: string; specialty: string; clinicStatus: string; anamnesisStatus: string; indicationsDone: number; indicationsTotal: number; q1Status: string; indicatedFriend: string; installmentStatus: string; approvalStatus: string; q2Status: string; rescheduled: string; unit: { name: string } | null };
 
@@ -69,7 +70,7 @@ export default function PdvClient({ rows, units, periodo, title, selectedUnit }:
         headerTitle="Painel de Atendimento"
         title={title}
         headerCenter={(
-          <select
+          <SelectBusca
             className="input-box !w-72 max-w-full !text-slate-800"
             value={selectedUnit}
             aria-label="Unidade"
@@ -77,7 +78,7 @@ export default function PdvClient({ rows, units, periodo, title, selectedUnit }:
           >
             <option value="">Todas as unidades</option>
             {units.map((u) => <option key={u.id} value={u.name}>{u.name}</option>)}
-          </select>
+          </SelectBusca>
         )}
         headerRight={(
           <span className="text-sm flex items-center gap-4">

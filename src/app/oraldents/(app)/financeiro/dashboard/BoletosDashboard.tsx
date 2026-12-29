@@ -6,6 +6,7 @@ import { Eye, RefreshCw } from "lucide-react";
 import Pagination from "@/components/Pagination";
 import Drawer from "@/components/Drawer";
 import { useSort } from "@/components/useSort";
+import { SelectBusca } from "@/components/SelectBusca";
 
 type Invoice = {
   id: string; number: string; clientName: string; total: number; status: string;
@@ -105,15 +106,15 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
 
       <div className="filter-panel grid grid-cols-1 sm:grid-cols-3 gap-3 items-end mt-5">
         <label className="field-label">Período
-          <select className="input-box mt-1.5" value={periodo} onChange={(e) => { setPeriodo(e.target.value); setPage(1); }}>
+          <SelectBusca className="input-box mt-1.5" value={periodo} onChange={(e) => { setPeriodo(e.target.value); setPage(1); }}>
             <option>Últimos 30 dias</option><option>Últimos 7 dias</option><option>Todos</option>
-          </select>
+          </SelectBusca>
         </label>
         <label className="field-label">Parceiro
-          <select className="input-box mt-1.5" value={parceiro} onChange={(e) => { setParceiro(e.target.value); setPage(1); }}>
+          <SelectBusca className="input-box mt-1.5" value={parceiro} onChange={(e) => { setParceiro(e.target.value); setPage(1); }}>
             <option>Todos</option>
             {parceiros.map((p) => <option key={p}>{p}</option>)}
-          </select>
+          </SelectBusca>
         </label>
         <button className="btn-ghost w-full" onClick={() => router.refresh()}><RefreshCw size={15} />Atualizar</button>
       </div>

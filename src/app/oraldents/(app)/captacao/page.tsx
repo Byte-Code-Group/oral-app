@@ -11,6 +11,7 @@ import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
 import Drawer from "@/components/Drawer";
 import { toast } from "@/lib/toast";
+import { SelectBusca } from "@/components/SelectBusca";
 
 const BLOCKS = ["Cadastrar Leads Redes Sociais", "Cadastrar Leads Comércio"];
 const ORIGENS = ["3S", "Facebook", "Google", "Indicação (Cap. Interna)", "Instagram", "Panfletagem", "Parceria (Urna)", "Projeto empresa (Convênio)", "Projeto Escola", "Site", "W3V"];
@@ -92,14 +93,14 @@ function LeadForm({ onClose }: { onClose: () => void }) {
     >
         <div className="flex gap-4 flex-wrap items-end mt-5">
           <label className="field-label">QTD Telefones:
-            <select className="input-box !w-24 mt-1 block" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
+            <SelectBusca className="input-box !w-24 mt-1 block" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
               {Array.from({ length: 100 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
+            </SelectBusca>
           </label>
           <label className="field-label">Tipo Tratamento:
-            <select className="input-box !w-56 mt-1 block" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
+            <SelectBusca className="input-box !w-56 mt-1 block" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
               {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
-            </select>
+            </SelectBusca>
           </label>
         </div>
         <div className="mt-6 space-y-5">
@@ -109,17 +110,17 @@ function LeadForm({ onClose }: { onClose: () => void }) {
                 <input className="input-box mt-1.5" value={p.name} onChange={(e) => setPatient(i, "name", e.target.value)} />
               </label>
               <label className="field-label">Origem:
-                <select className="input-box mt-1.5" value={origem} onChange={(e) => setOrigem(e.target.value)}>
+                <SelectBusca className="input-box mt-1.5" value={origem} onChange={(e) => setOrigem(e.target.value)}>
                   {ORIGENS.map((o) => <option key={o}>{o}</option>)}
-                </select>
+                </SelectBusca>
               </label>
               <label className="field-label">Campanha:
                 <input className="input-box mt-1.5" value={campanha} onChange={(e) => setCampanha(e.target.value)} />
               </label>
               <label className="field-label">Tipo Tratamento:
-                <select className="input-box mt-1.5" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
+                <SelectBusca className="input-box mt-1.5" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
                   {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
-                </select>
+                </SelectBusca>
               </label>
               <label className="field-label">Telefone:
                 <input className="input-box mt-1.5" value={p.phone} onChange={(e) => setPatient(i, "phone", e.target.value)} />
@@ -131,9 +132,9 @@ function LeadForm({ onClose }: { onClose: () => void }) {
           ))}
           {qtd > 10 && <p className="text-xs text-slate-500">Exibindo 10 de {qtd} telefones.</p>}
           <label className="field-label">Filial:
-            <select className="input-box !w-64 mt-1 block" value={filial} onChange={(e) => setFilial(e.target.value)}>
+            <SelectBusca className="input-box !w-64 mt-1 block" value={filial} onChange={(e) => setFilial(e.target.value)}>
               {filiais.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </select>
+            </SelectBusca>
           </label>
         </div>
     </Drawer>

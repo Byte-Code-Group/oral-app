@@ -19,7 +19,8 @@ export async function POST(req: NextRequest) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Usuário ou senha inválidos." }, { status: 400 });
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  // O proxy acrescenta o IP real no fim; o começo é escrito pelo cliente.
+  const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
   const key = `${parsed.data.username.toLowerCase()}|${ip}`;
   const entry = attempts.get(key);
   if (entry && entry.blockedUntil > Date.now()) {

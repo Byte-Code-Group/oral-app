@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
+import { SelectBusca } from "@/components/SelectBusca";
 
 export default function SelectUnitForm({ units, currentUnitId }: { units: { id: string; name: string }[]; currentUnitId?: string | null }) {
   const initial = currentUnitId && units.some((u) => u.id === currentUnitId) ? currentUnitId : units[0]?.id ?? "";
@@ -21,13 +22,13 @@ export default function SelectUnitForm({ units, currentUnitId }: { units: { id: 
   return (
     <form onSubmit={submit} className="mt-8 space-y-5">
       <label className="field-label">Unidade
-        <select
+        <SelectBusca
           value={unitId}
           onChange={(e) => setUnitId(e.target.value)}
           className="input-box auth-input mt-1.5"
         >
           {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-        </select>
+        </SelectBusca>
       </label>
       <button className="btn-primary auth-submit">Entrar</button>
     </form>

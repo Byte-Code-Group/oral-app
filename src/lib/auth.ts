@@ -4,13 +4,11 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "./prisma";
 export const SESSION_COOKIE = "oral_session";
 export const UNIT_COOKIE = "oral_unit";
-let warnedDefaultSecret = false;
 function secret(): string {
-  if (!process.env.SESSION_SECRET && process.env.NODE_ENV === "production" && !warnedDefaultSecret) {
-    warnedDefaultSecret = true;
-    console.warn("SESSION_SECRET não definido: usando segredo de desenvolvimento. Defina SESSION_SECRET no servidor.");
-  }
-  return process.env.SESSION_SECRET || "dev-only-change-me-oral-app-1234567890abcdef";
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  // O segredo de desenvolvimento está no repositório: em produção, qualquer um forjaria uma sessão.
+  if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET não definido no servidor.");
+  return "dev-only-change-me-oral-app-1234567890abcdef";
 }
 export function signSession(userId: string, days: number): string {
   const exp = Date.now() + days * 24 * 60 * 60 * 1000;

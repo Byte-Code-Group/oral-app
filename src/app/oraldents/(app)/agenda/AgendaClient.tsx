@@ -13,6 +13,7 @@ import HScroll from "@/components/HScroll";
 import { STATUS_STYLE } from "@/lib/statusStyles";
 import { toast } from "@/lib/toast";
 import DateInput from "@/components/DateInput";
+import { SelectBusca } from "@/components/SelectBusca";
 
 type Prof = { id: string; name: string; cro: string | null; chair: string | null; specialty: string | null };
 type Appt = {
@@ -332,22 +333,22 @@ export default function AgendaClient({ professionals, appointments, clients, spe
                 <input className="input-box mt-1.5" value={unitName} disabled />
               </label>
               <label className="field-label">Profissional
-                <select className="input-box mt-1.5" value={profFilter} onChange={(e) => setProfFilter(e.target.value)}>
+                <SelectBusca className="input-box mt-1.5" value={profFilter} onChange={(e) => setProfFilter(e.target.value)}>
                   <option value="Todos">Todos</option>
                   {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                </SelectBusca>
               </label>
               <label className="field-label">Especialidade
-                <select className="input-box mt-1.5" value={specFilter} onChange={(e) => setSpecFilter(e.target.value)}>
+                <SelectBusca className="input-box mt-1.5" value={specFilter} onChange={(e) => setSpecFilter(e.target.value)}>
                   <option value="Todas">Todas</option>
                   {specialties.map((s) => <option key={s}>{s}</option>)}
-                </select>
+                </SelectBusca>
               </label>
               <label className="field-label">Intervalo da grade
-                <select className="input-box mt-1.5" value={interval} onChange={(e) => setInterval(Number(e.target.value))}>
+                <SelectBusca className="input-box mt-1.5" value={interval} onChange={(e) => setInterval(Number(e.target.value))}>
                   <option value={15}>15 min</option>
                   <option value={30}>30 min</option>
-                </select>
+                </SelectBusca>
               </label>
               <button className="btn-primary w-full" onClick={() => { const p = visibleProfs[0]; if (p) openCreate(p.id, "08:00"); }}>
                 <CalendarPlus size={16} /> Novo agendamento
@@ -417,23 +418,23 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               </label>
             </div>
             <label className="field-label">Cliente
-              <select className="input-box mt-1.5" value={formClient} onChange={(e) => setFormClient(e.target.value)}>
+              <SelectBusca className="input-box mt-1.5" value={formClient} onChange={(e) => setFormClient(e.target.value)}>
                 {(slot.editing || clients.length === 0) && <option value="">Sem cliente</option>}
                 {slot.editing?.clientId && !clients.some((c) => c.id === slot.editing?.clientId) && <option value={slot.editing.clientId}>{slot.editing.client?.name}</option>}
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </SelectBusca>
             </label>
             <label className="field-label">Procedimento
-              <select className="input-box mt-1.5" value={formProcedure} onChange={(e) => setFormProcedure(e.target.value)}>
+              <SelectBusca className="input-box mt-1.5" value={formProcedure} onChange={(e) => setFormProcedure(e.target.value)}>
                 {!PROCEDURES.includes(formProcedure) && <option value={formProcedure}>{formProcedure || "—"}</option>}
                 {PROCEDURES.map((p) => <option key={p}>{p}</option>)}
-              </select>
+              </SelectBusca>
             </label>
             <label className="field-label">Status
-              <select className="input-box mt-1.5" value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
+              <SelectBusca className="input-box mt-1.5" value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
                 {!STATUSES.includes(formStatus) && <option>{formStatus}</option>}
                 {STATUSES.map((s) => <option key={s}>{s}</option>)}
-              </select>
+              </SelectBusca>
             </label>
             <label className="field-label">Observações
               <input className="input-box mt-1.5" value={formNotes} onChange={(e) => setFormNotes(e.target.value)} placeholder="Ex.: MAN" />
