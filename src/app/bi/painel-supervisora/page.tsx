@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/requireAuth";
 import { unitScope } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { fmtDate, todayBR } from "@/lib/utils";
+import { fmtPhone } from "@/lib/masks";
 import LoadError from "@/components/LoadError";
 import SortTable from "@/components/SortTable";
 
@@ -44,7 +45,7 @@ export default async function Supervisora({ searchParams }: { searchParams: Prom
           <SortTable
             className="min-w-[480px]"
             cols={["Paciente", "Telefone", "Cadastrado em"]}
-            rows={clients.map((c) => [c.name, c.phone, { v: c.createdAt.toISOString(), show: fmtDate(c.createdAt) }])}
+            rows={clients.map((c) => [c.name, c.phone ? fmtPhone(c.phone) : c.phone, { v: c.createdAt.toISOString(), show: fmtDate(c.createdAt) }])}
           />
         </div>
       )}

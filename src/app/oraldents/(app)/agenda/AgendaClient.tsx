@@ -13,6 +13,8 @@ import HScroll from "@/components/HScroll";
 import { STATUS_STYLE } from "@/lib/statusStyles";
 import { toast } from "@/lib/toast";
 import DateInput from "@/components/DateInput";
+import TimeInput from "@/components/TimeInput";
+import { fmtPhone, fmtTime24, normalizeTime24 } from "@/lib/masks";
 import { SelectBusca } from "@/components/SelectBusca";
 
 type Prof = { id: string; name: string; cro: string | null; chair: string | null; specialty: string | null };
@@ -29,7 +31,7 @@ const PROCEDURES = ["Avaliação Clínica", "Limpeza e Profilaxia", "Restauraç�
 // Os 12 status da agenda, como no sistema de referência.
 const STATUSES = ["Agendado", "Confirmado", "Sala de Espera", "Em Atendimento", "Atendido", "Atendido/Não Confirmado", "Falta", "Remarcado", "Retorno", "Avaliação", "Manutenção Ortodôntica", "Bloqueio"];
 
-function toMin(t: string) { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); }
+function toMin(t: string) { const [h, m] = (normalizeTime24(t) || t).split(":").map(Number); return h * 60 + (m || 0); }
 function toTime(min: number) { return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`; }
 function fmtDateLong(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -121,19 +123,21 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     setFormStatus(a.status);
     setFormNotes(a.notes ?? "");
     setFormProcedure(a.procedureName ?? "");
-    setSlot({ profId: "", date: a.date, time: a.time, editing: a });
+    setSlot({ profId: "", date: a.date, time: fmtTime24(a.time), editing: a });
   }
 
   async function saveSlot() {
     if (!slot || saving) return;
-    const min = toMin(slot.time);
+    const time = normalizeTime24(slot.time);
+    if (!time) { toast("Informe um horário válido em 24h, como 08:00 ou 20:30.", "err"); return; }
+    const min = toMin(time);
     // Fora da grade o agendamento salvaria mas não apareceria na tela.
     if (!slot.date || !(min >= DAY_START && min < DAY_END)) {
       toast(`Informe a data e um horário entre ${toTime(DAY_START)} e ${toTime(DAY_END - 1)}.`, "err");
       return;
     }
     setSaving(true);
-    const changes = { time: slot.time, clientId: formClient, procedureName: formProcedure, status: formStatus, notes: formNotes };
+    const changes = { time, clientId: formClient, procedureName: formProcedure, status: formStatus, notes: formNotes };
     // Na edição vai só o que o formulário mostra: duração, especialidade e
     // profissional do agendamento ficam como estão.
     const body = {
@@ -236,14 +240,14 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               const st = STATUS_STYLE[a.status] ?? STATUS_STYLE.Agendado;
               const phone = a.client?.phone?.replace(/\D/g, "") ?? "";
               return (
-                <button key={a.id} onClick={() => setSelected(a)} title={`${a.client?.name ?? "Cliente"} — ${a.time}`}
+                <button key={a.id} onClick={() => setSelected(a)} title={`${a.client?.name ?? "Cliente"} — ${fmtTime24(a.time)}`}
                   className="absolute left-[64px] right-2 rounded-control px-3 py-2 text-left overflow-hidden shadow-card hover:shadow-lift hover:-translate-y-px transition-all border border-black/5"
                   style={{ top: pos(s) + 1, height: Math.max(pos(e) - pos(s) - 2, 44), background: st.bg, borderLeft: `4px solid ${st.border}` }}>
                   <span className="flex items-center gap-2">
-                    <span className="text-slate-900 font-semibold truncate text-small">{a.time} · {a.client?.name ?? "Cliente"}</span>
+                    <span className="text-slate-900 font-semibold truncate text-small">{fmtTime24(a.time)} · {a.client?.name ?? "Cliente"}</span>
                     <span className={`pill !text-micro !px-2 !py-0 ml-auto shrink-0 ${st.pill}`}>{st.label}</span>
                   </span>
-                  <span className="block text-slate-600 truncate text-xs mt-0.5">{a.procedureName ?? "Clínica Geral"}{phone ? ` · ${phone}` : ""}</span>
+                  <span className="block text-slate-600 truncate text-xs mt-0.5">{a.procedureName ?? "Clínica Geral"}{phone ? ` · ${fmtPhone(phone)}` : ""}</span>
                 </button>
               );
             })}
@@ -255,7 +259,9 @@ export default function AgendaClient({ professionals, appointments, clients, spe
 
   const sel = selected;
   const selStyle = sel ? (STATUS_STYLE[sel.status] ?? STATUS_STYLE.Agendado) : null;
-  const selPhone = sel?.client?.phone?.replace(/\D/g, "") ?? "";
+  const selPhoneDigits = sel?.client?.phone?.replace(/\D/g, "") ?? "";
+  const selPhone = selPhoneDigits.length >= 12 && selPhoneDigits.startsWith("55") ? selPhoneDigits : selPhoneDigits.length >= 10 ? `55${selPhoneDigits}` : "";
+  const selPhoneHref = selPhone ? `https://wa.me/${selPhone}` : "";
 
   return (
     <div>
@@ -363,7 +369,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       {sel && selStyle && (
         <Drawer
           title={sel.client?.name ?? "Agendamento"}
-          subtitle={`${fmtDateLong(sel.date)} · ${sel.time} – ${toTime(toMin(sel.time) + (sel.durationMin || 30))} · ${sel.durationMin} min`}
+          subtitle={`${fmtDateLong(sel.date)} · ${fmtTime24(sel.time)} – ${toTime(toMin(sel.time) + (sel.durationMin || 30))} · ${sel.durationMin} min`}
           onClose={() => setSelected(null)}
         >
           <div className="space-y-5">
@@ -373,12 +379,12 @@ export default function AgendaClient({ professionals, appointments, clients, spe
             </div>
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Profissional</dt><dd className="font-medium text-slate-900 text-right">{sel.professional?.name ?? "—"}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-slate-500">Telefone</dt><dd className="font-medium text-slate-900 text-right">{sel.client?.phone ?? "—"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-500">Telefone</dt><dd className="font-medium text-slate-900 text-right">{sel.client?.phone ? fmtPhone(sel.client.phone) : "—"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Observações</dt><dd className="font-medium text-slate-900 text-right">{sel.notes ?? "—"}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-slate-500">Agendado em</dt><dd className="font-medium text-slate-900 text-right">{new Date(sel.createdAt).toLocaleDateString("pt-BR")} às {new Date(sel.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · {userName}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-500">Agendado em</dt><dd className="font-medium text-slate-900 text-right">{new Date(sel.createdAt).toLocaleDateString("pt-BR")} às {new Date(sel.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false })} · {userName}</dd></div>
             </dl>
             {selPhone && (
-              <a href={`https://wa.me/55${selPhone}`} target="_blank" rel="noreferrer" className="btn-ghost w-full">
+              <a href={selPhoneHref} target="_blank" rel="noreferrer" className="btn-ghost w-full">
                 <MessageCircle size={16} className="text-emerald-600" aria-hidden="true" /> Conversar no WhatsApp
               </a>
             )}
@@ -414,7 +420,7 @@ export default function AgendaClient({ professionals, appointments, clients, spe
                 <DateInput wrapClassName="mt-1.5" value={slot.date} onChange={(v) => setSlot({ ...slot, date: v })} />
               </label>
               <label className="field-label">Hora
-                <input type="time" className="input-box mt-1.5" value={slot.time} onChange={(e) => setSlot({ ...slot, time: e.target.value })} />
+                <TimeInput wrapClassName="mt-1.5" value={slot.time} onChange={(v) => setSlot({ ...slot, time: v })} required label="Hora" />
               </label>
             </div>
             <label className="field-label">Cliente

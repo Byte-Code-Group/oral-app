@@ -4,6 +4,10 @@ import { ArrowRight, Check, Search, Trash2 } from "lucide-react";
 import Drawer from "./Drawer";
 import ConfirmDialog from "./ConfirmDialog";
 import { fmtDate } from "@/lib/utils";
+import {
+  isCompleteCep, isCompleteCpf, isCompleteCpfCnpj, isCompletePhone, maskCep, maskCpf,
+  maskCpfCnpj, maskPhone, onlyDigits,
+} from "@/lib/masks";
 import { toast } from "@/lib/toast";
 import DateInput from "./DateInput";
 import { SelectBusca } from "@/components/SelectBusca";
@@ -103,37 +107,42 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
     firstName: nameParts.first, lastName: nameParts.last,
     nationality: String(initial?.nationality ?? "Brasil"),
     informCpf: initial?.informCpf !== undefined ? Boolean(initial.informCpf) : true,
-    cpf: String(initial?.cpfCnpj ?? ""), docCountry: String(initial?.docCountry ?? "Brasil"),
-    docType: String(initial?.docType ?? "CPF"), document: String(initial?.document ?? ""),
+    cpf: maskCpfCnpj(String(initial?.cpfCnpj ?? "")), docCountry: String(initial?.docCountry ?? "Brasil"),
+    docType: String(initial?.docType ?? "CPF"), document: String(initial?.docType ?? "CPF") === "CPF" ? maskCpf(String(initial?.document ?? "")) : String(initial?.document ?? ""),
     birthDate: typeof initial?.birthDate === "string" ? initial.birthDate.slice(0, 10) : "",
     gender: String(initial?.gender ?? ""), children: String(initial?.children ?? ""),
     motherName: String(initial?.motherName ?? ""), fatherName: String(initial?.fatherName ?? ""),
     referralType: String(initial?.referralType ?? "Normal"), referredBy: String(initial?.referredBy ?? ""),
     paymentDay: String(initial?.paymentDay ?? ""), worksWith: String(initial?.worksWith ?? ""),
-    countryCode1: String(initial?.countryCode1 ?? "+55 Brasil"), phone1: String(initial?.phone ?? ""),
-    countryCode2: String(initial?.countryCode2 ?? "+55 Brasil"), phone2: String(initial?.phone2 ?? ""),
+    countryCode1: String(initial?.countryCode1 ?? "+55 Brasil"), phone1: String(initial?.countryCode1 ?? "+55 Brasil").startsWith("+55") ? maskPhone(String(initial?.phone ?? "")) : String(initial?.phone ?? ""),
+    countryCode2: String(initial?.countryCode2 ?? "+55 Brasil"), phone2: String(initial?.countryCode2 ?? "+55 Brasil").startsWith("+55") ? maskPhone(String(initial?.phone2 ?? "")) : String(initial?.phone2 ?? ""),
     informEmail: initial?.informEmail !== undefined ? Boolean(initial.informEmail) : true,
     email: String(initial?.email ?? ""),
-    cep: String(initial?.cep ?? ""), uf: String(initial?.uf || "MG"), city: String(initial?.city ?? ""),
+    cep: maskCep(String(initial?.cep ?? "")), uf: String(initial?.uf || "MG"), city: String(initial?.city ?? ""),
     address: legacy ? legacy.street : String(initial?.address ?? ""),
     district: String(initial?.district || legacy?.district || ""),
     number: String(initial?.number || legacy?.number || ""),
     complement: String(initial?.complement ?? ""),
     maritalStatus: String(initial?.maritalStatus ?? ""), spouseName: String(initial?.spouseName ?? ""),
-    spouseCpf: String(initial?.spouseCpf ?? ""), spousePhone: String(initial?.spousePhone ?? ""),
+    spouseCpf: maskCpf(String(initial?.spouseCpf ?? "")), spousePhone: maskPhone(String(initial?.spousePhone ?? "")),
     profession: String(initial?.profession ?? ""), workplace: String(initial?.workplace ?? ""),
     workHours: String(initial?.workHours ?? ""),
     guardianActive: Boolean(initial?.guardianActive ?? false),
     guardianName: String(initial?.guardianName ?? ""), guardianBirthDate: typeof initial?.guardianBirthDate === "string" ? initial.guardianBirthDate.slice(0, 10) : "",
-    guardianRelation: String(initial?.guardianRelation ?? ""), guardianCpf: String(initial?.guardianCpf ?? ""),
-    guardianPhone: String(initial?.guardianPhone ?? ""), guardianEmail: String(initial?.guardianEmail ?? ""),
-    guardianCep: String(initial?.guardianCep ?? ""), guardianState: String(initial?.guardianState ?? "MG"),
+    guardianRelation: String(initial?.guardianRelation ?? ""), guardianCpf: maskCpf(String(initial?.guardianCpf ?? "")),
+    guardianPhone: maskPhone(String(initial?.guardianPhone ?? "")), guardianEmail: String(initial?.guardianEmail ?? ""),
+    guardianCep: maskCep(String(initial?.guardianCep ?? "")), guardianState: String(initial?.guardianState ?? "MG"),
     guardianCity: String(initial?.guardianCity ?? ""), guardianDistrict: String(initial?.guardianDistrict ?? ""),
     guardianStreet: String(initial?.guardianStreet ?? ""), guardianNumber: String(initial?.guardianNumber ?? ""),
     guardianComplement: String(initial?.guardianComplement ?? ""),
   });
 
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
+  /** Telefone brasileiro ganha (00) 00000-0000 enquanto digita; outro país, texto livre. */
+  const setPhone = (k: string, countryKey: string, v: string) =>
+    set(k, String(form[countryKey]).startsWith("+55") ? maskPhone(v) : v);
+  const setCountry = (countryKey: string, phoneKey: string, v: string) =>
+    setForm((f) => ({ ...f, [countryKey]: v, [phoneKey]: v.startsWith("+55") ? maskPhone(String(f[phoneKey])) : f[phoneKey] }));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [cepLoading, setCepLoading] = useState(false);
 
@@ -177,13 +186,34 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   function validate(tabIdx: number): boolean {
     const missing = required(tabIdx).filter(([k]) => String(form[k] ?? "").trim() === "");
     if (missing.length) { toast(`Preencha os campos obrigatórios: ${missing.map(([, l]) => l).join(", ")}.`, "err"); return false; }
+    // Pontuado pela metade não salva: CPF/telefone/CEP precisam estar completos.
+    const filled = (k: string) => String(form[k] ?? "").trim() !== "";
+    const brPhone = (k: string, countryKey: string) =>
+      !filled(k) || !String(form[countryKey]).startsWith("+55") || isCompletePhone(String(form[k]));
+    const checks: [boolean, string][] =
+      tabIdx === 0 ? [
+        [!form.informCpf || isCompleteCpfCnpj(String(form.cpf)), "Confira o CPF: complete como em 000.000.000-00."],
+        [form.docType !== "CPF" || !filled("document") || isCompleteCpf(String(form.document)), "Confira o Documento: complete o CPF como em 000.000.000-00."],
+        [brPhone("phone1", "countryCode1"), "Confira o Telefone 1: complete como em (00) 00000-0000."],
+        [brPhone("phone2", "countryCode2"), "Confira o Telefone 2: complete como em (00) 00000-0000."],
+        [!filled("cep") || isCompleteCep(String(form.cep)), "Confira o CEP: complete como em 00000-000."],
+      ] : tabIdx === 1 ? [
+        [!filled("spouseCpf") || isCompleteCpf(String(form.spouseCpf)), "Confira o CPF do cônjuge: complete como em 000.000.000-00."],
+        [!filled("spousePhone") || isCompletePhone(String(form.spousePhone)), "Confira o telefone do cônjuge: complete como em (00) 00000-0000."],
+      ] : form.guardianActive ? [
+        [isCompleteCpf(String(form.guardianCpf)), "Confira o CPF do responsável: complete como em 000.000.000-00."],
+        [isCompletePhone(String(form.guardianPhone)), "Confira o telefone do responsável: complete como em (00) 00000-0000."],
+        [isCompleteCep(String(form.guardianCep)), "Confira o CEP do responsável: complete como em 00000-000."],
+      ] : [];
+    const bad = checks.find(([ok]) => !ok);
+    if (bad) { toast(bad[1], "err"); return false; }
     return true;
   }
 
   function next() { if (validate(tab)) setTab(tab + 1); }
 
   async function save() {
-    if (!validate(0) || !validate(2)) { setTab(0); return; }
+    for (const t of [0, 1, 2]) if (!validate(t)) { setTab(t); return; }
     setSaving(true);
     const payload: Record<string, unknown> = {
       name: `${form.firstName} ${form.lastName}`.trim(),
@@ -193,7 +223,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       gender: form.gender, children: form.children, motherName: form.motherName, fatherName: form.fatherName,
       referralType: form.referralType, referredBy: form.referredBy, paymentDay: form.paymentDay, worksWith: form.worksWith,
       countryCode1: form.countryCode1, phone: form.phone1, countryCode2: form.countryCode2, phone2: form.phone2,
-      informEmail: form.informEmail, email: form.email,
+      informEmail: form.informEmail, email: String(form.email).trim().toLowerCase(),
       // Endereço em campos separados: address guarda só o logradouro.
       address: form.address, cep: form.cep, uf: form.uf, district: form.district,
       number: form.number, complement: form.complement,
@@ -203,7 +233,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
       guardianActive: form.guardianActive, guardianName: form.guardianName,
       guardianBirthDate: form.guardianBirthDate ? `${form.guardianBirthDate}T00:00:00.000Z` : undefined,
       guardianRelation: form.guardianRelation, guardianCpf: form.guardianCpf, guardianPhone: form.guardianPhone,
-      guardianEmail: form.guardianEmail, guardianCep: form.guardianCep, guardianState: form.guardianState,
+      guardianEmail: String(form.guardianEmail).trim().toLowerCase(), guardianCep: form.guardianCep, guardianState: form.guardianState,
       guardianCity: form.guardianCity, guardianDistrict: form.guardianDistrict, guardianStreet: form.guardianStreet,
       guardianNumber: form.guardianNumber, guardianComplement: form.guardianComplement,
     };
@@ -243,21 +273,21 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
   /** Oito células iguais em duas colunas: nenhuma linha sobra pela metade. */
   function addressFields(k: AddressKeys, req: boolean, cepRequired: boolean) {
     const text = (key: string, label: string, required: boolean, props?: React.InputHTMLAttributes<HTMLInputElement>) => (
-      <Field label={label} required={required}><input className={INPUT} value={String(form[key])} onChange={(e) => set(key, e.target.value)} {...props} /></Field>
+      <Field label={label} required={required}><input className={INPUT} value={String(form[key])} onChange={(e) => set(key, key === k.cep ? maskCep(e.target.value) : e.target.value)} {...props} /></Field>
     );
     return (
       <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
-        {text(k.cep, "CEP", cepRequired, { placeholder: "00000-000", inputMode: "numeric" })}
+        {text(k.cep, "CEP", cepRequired, { placeholder: "00000-000", inputMode: "numeric", autoComplete: "postal-code", className: `${INPUT} tabular-nums` })}
         <button type="button" disabled={cepLoading} className="btn-soft !min-h-[52px]" onClick={() => buscarCep(k)}><Search size={16} aria-hidden="true" />{cepLoading ? "Buscando..." : "Preencher pelo CEP"}</button>
         <Field label="UF" required={req}>
           <SelectBusca className={SELECT} value={String(form[k.uf])} onChange={(e) => set(k.uf, e.target.value)}>
             {UFS.map((o) => <option key={o}>{o}</option>)}
           </SelectBusca>
         </Field>
-        {text(k.city, "Cidade", req)}
-        {text(k.street, "Endereço", req)}
+        {text(k.city, "Cidade", req, { autoComplete: "address-level2" })}
+        {text(k.street, "Endereço", req, { autoComplete: "address-line1" })}
         {text(k.district, "Bairro", req)}
-        {text(k.number, "Número", req, { type: "number" })}
+        {text(k.number, "Número", req, { inputMode: "numeric", placeholder: "100 ou S/N" })}
         {text(k.complement, "Complemento", false)}
       </div>
     );
@@ -308,7 +338,7 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               </Field>
               <div className="grid grid-cols-2 gap-x-6 gap-y-6">
                 <Toggle label="Informar CPF?" value={Boolean(form.informCpf)} onChange={(v) => set("informCpf", v)} />
-                <Field label="CPF" required={Boolean(form.informCpf)}><input className={INPUT} value={String(form.cpf)} onChange={(e) => set("cpf", e.target.value)} placeholder="000.000.000-00" /></Field>
+                <Field label="CPF" required={Boolean(form.informCpf)}><input className={`${INPUT} tabular-nums`} inputMode="numeric" value={String(form.cpf)} onChange={(e) => set("cpf", maskCpfCnpj(e.target.value))} placeholder="000.000.000-00" /></Field>
               </div>
               <Field label="País do documento">
                 <SelectBusca className={SELECT} value={String(form.docCountry)} onChange={(e) => set("docCountry", e.target.value)}>
@@ -317,11 +347,11 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
               </Field>
               <div className="grid grid-cols-2 gap-x-6 gap-y-6">
                 <Field label="Tipo de documento">
-                  <SelectBusca className={SELECT} value={String(form.docType)} onChange={(e) => set("docType", e.target.value)}>
+                  <SelectBusca className={SELECT} value={String(form.docType)} onChange={(e) => setForm((f) => ({ ...f, docType: e.target.value, document: e.target.value === "CPF" ? maskCpf(String(f.document)) : e.target.value === "CNH" ? onlyDigits(String(f.document)).slice(0, 11) : f.document }))}>
                     {["CPF", "RG", "CNH", "Passaporte", "RNE", "Outro"].map((o) => <option key={o}>{o}</option>)}
                   </SelectBusca>
                 </Field>
-                <Field label="Documento"><input className={INPUT} value={String(form.document)} onChange={(e) => set("document", e.target.value)} /></Field>
+                <Field label="Documento"><input className={`${INPUT} tabular-nums`} inputMode={form.docType === "CPF" || form.docType === "CNH" ? "numeric" : undefined} value={String(form.document)} onChange={(e) => set("document", form.docType === "CPF" ? maskCpf(e.target.value) : form.docType === "CNH" ? onlyDigits(e.target.value).slice(0, 11) : e.target.value.toUpperCase())} placeholder={form.docType === "CPF" ? "000.000.000-00" : undefined} /></Field>
               </div>
             </div>
             <SectionTitle>Informações pessoais</SectionTitle>
@@ -362,20 +392,20 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
             <SectionTitle>Contato</SectionTitle>
             <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
               <Field label="Código do país" required>
-                <SelectBusca className={SELECT} value={String(form.countryCode1)} onChange={(e) => set("countryCode1", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.countryCode1)} onChange={(e) => setCountry("countryCode1", "phone1", e.target.value)}>
                   {["+55 Brasil", "+1 EUA", "+351 Portugal", "+54 Argentina", "+595 Paraguai"].map((o) => <option key={o}>{o}</option>)}
                 </SelectBusca>
               </Field>
-              <Field label="Telefone 1" required><input className={INPUT} value={String(form.phone1)} onChange={(e) => set("phone1", e.target.value)} placeholder="(00) 00000-0000" /></Field>
+              <Field label="Telefone 1" required><input className={`${INPUT} tabular-nums`} type="tel" inputMode="tel" autoComplete="tel" value={String(form.phone1)} onChange={(e) => setPhone("phone1", "countryCode1", e.target.value)} placeholder="(00) 00000-0000" /></Field>
               <Field label="Código do país">
-                <SelectBusca className={SELECT} value={String(form.countryCode2)} onChange={(e) => set("countryCode2", e.target.value)}>
+                <SelectBusca className={SELECT} value={String(form.countryCode2)} onChange={(e) => setCountry("countryCode2", "phone2", e.target.value)}>
                   {["+55 Brasil", "+1 EUA", "+351 Portugal", "+54 Argentina", "+595 Paraguai"].map((o) => <option key={o}>{o}</option>)}
                 </SelectBusca>
               </Field>
-              <Field label="Telefone 2"><input className={INPUT} value={String(form.phone2)} onChange={(e) => set("phone2", e.target.value)} placeholder="(00) 00000-0000" /></Field>
+              <Field label="Telefone 2"><input className={`${INPUT} tabular-nums`} type="tel" inputMode="tel" autoComplete="tel" value={String(form.phone2)} onChange={(e) => setPhone("phone2", "countryCode2", e.target.value)} placeholder="(00) 00000-0000" /></Field>
               <div className="md:col-span-2 grid md:grid-cols-2 gap-x-6 gap-y-6">
                 <Toggle label="Informar e-mail?" value={Boolean(form.informEmail)} onChange={(v) => set("informEmail", v)} />
-                <Field label="E-mail" required={Boolean(form.informEmail)}><input type="email" className={INPUT} value={String(form.email)} onChange={(e) => set("email", e.target.value)} /></Field>
+                <Field label="E-mail" required={Boolean(form.informEmail)}><input type="email" inputMode="email" autoComplete="email" className={INPUT} value={String(form.email)} onChange={(e) => set("email", e.target.value)} placeholder="nome@email.com" /></Field>
               </div>
             </div>
             <SectionTitle>Endereço</SectionTitle>
@@ -391,14 +421,14 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
                 </SelectBusca>
               </Field>
               <Field label="Nome"><input className={INPUT} value={String(form.spouseName)} onChange={(e) => set("spouseName", e.target.value)} /></Field>
-              <Field label="CPF"><input className={INPUT} value={String(form.spouseCpf)} onChange={(e) => set("spouseCpf", e.target.value)} /></Field>
-              <Field label="Telefone"><input className={INPUT} value={String(form.spousePhone)} onChange={(e) => set("spousePhone", e.target.value)} /></Field>
+              <Field label="CPF"><input className={`${INPUT} tabular-nums`} inputMode="numeric" value={String(form.spouseCpf)} onChange={(e) => set("spouseCpf", maskCpf(e.target.value))} placeholder="000.000.000-00" /></Field>
+              <Field label="Telefone"><input className={`${INPUT} tabular-nums`} type="tel" inputMode="tel" value={String(form.spousePhone)} onChange={(e) => set("spousePhone", maskPhone(e.target.value))} placeholder="(00) 00000-0000" /></Field>
             </div>
             <SectionTitle>Outras Informações do Cliente</SectionTitle>
             <div className="grid md:grid-cols-3 gap-x-6 gap-y-6">
               <Field label="Profissão"><input className={INPUT} value={String(form.profession)} onChange={(e) => set("profession", e.target.value)} /></Field>
               <Field label="Local de Trabalho"><input className={INPUT} value={String(form.workplace)} onChange={(e) => set("workplace", e.target.value)} /></Field>
-              <Field label="Horário de Trabalho"><input className={INPUT} value={String(form.workHours)} onChange={(e) => set("workHours", e.target.value)} /></Field>
+              <Field label="Horário de Trabalho"><input className={`${INPUT} tabular-nums`} value={String(form.workHours)} onChange={(e) => set("workHours", e.target.value)} placeholder="08:00 às 18:00" /></Field>
             </div>
             <SectionTitle>Outras Informações de Cadastro</SectionTitle>
             {editing ? (
@@ -423,9 +453,9 @@ export default function NovoClienteForm({ initial, userName, onClose, onSaved }:
                   <option value="">Selecione</option>{["Pai", "Mãe", "Responsável Legal", "Cônjuge", "Outro"].map((o) => <option key={o}>{o}</option>)}
                 </SelectBusca>
               </Field>
-              <Field label="CPF" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianCpf)} onChange={(e) => set("guardianCpf", e.target.value)} /></Field>
-              <Field label="Telefone" required={Boolean(form.guardianActive)}><input className={INPUT} value={String(form.guardianPhone)} onChange={(e) => set("guardianPhone", e.target.value)} /></Field>
-              <Field label="E-mail" required={Boolean(form.guardianActive)}><input type="email" className={INPUT} value={String(form.guardianEmail)} onChange={(e) => set("guardianEmail", e.target.value)} /></Field>
+              <Field label="CPF" required={Boolean(form.guardianActive)}><input className={`${INPUT} tabular-nums`} inputMode="numeric" value={String(form.guardianCpf)} onChange={(e) => set("guardianCpf", maskCpf(e.target.value))} placeholder="000.000.000-00" /></Field>
+              <Field label="Telefone" required={Boolean(form.guardianActive)}><input className={`${INPUT} tabular-nums`} type="tel" inputMode="tel" value={String(form.guardianPhone)} onChange={(e) => set("guardianPhone", maskPhone(e.target.value))} placeholder="(00) 00000-0000" /></Field>
+              <Field label="E-mail" required={Boolean(form.guardianActive)}><input type="email" inputMode="email" autoComplete="email" className={INPUT} value={String(form.guardianEmail)} onChange={(e) => set("guardianEmail", e.target.value)} placeholder="nome@email.com" /></Field>
             </div>
             <SectionTitle>Endereço do Responsável</SectionTitle>
             {addressFields(GUARDIAN_ADDRESS, Boolean(form.guardianActive), Boolean(form.guardianActive))}

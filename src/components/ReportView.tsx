@@ -95,7 +95,8 @@ export default function ReportView({ block, model }: { block: string; model: str
         }
         if (q) {
           const hay = columns.map((c) => fmt(row[c.key], c.key, c.label)).join(" ").toLowerCase();
-          if (!hay.includes(q)) return false;
+          const qDigits = q.replace(/\D/g, "");
+          if (!hay.includes(q) && !(qDigits.length >= 3 && hay.replace(/\D/g, "").includes(qDigits))) return false;
         }
         return true;
       });

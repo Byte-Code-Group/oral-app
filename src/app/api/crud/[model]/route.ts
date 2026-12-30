@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import { sortBy } from "@/lib/sort";
 import { apiError } from "@/lib/apiError";
 import { SOURCE_BLOCKS, isScopedModel, isValidSourceBlock } from "@/lib/sourceBlocks";
+import { maskCep, maskCpfCnpj, maskCro, maskPhone, onlyDigits } from "@/lib/masks";
 // Whitelist: model slug -> prisma delegate name + searchable fields
 const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: boolean }> = {
   clients: { delegate: "client", search: ["name", "cpfCnpj", "email", "phone"], unitScoped: true },
@@ -21,7 +22,7 @@ const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: b
   financialAccounts: { delegate: "financialAccount", search: ["name", "kind"], unitScoped: true },
   financialTransactions: { delegate: "financialTransaction", search: ["description", "payerPayee"], unitScoped: true },
   installments: { delegate: "installment", search: ["description", "clientName", "supplierName"], unitScoped: true },
-  suppliers: { delegate: "supplier", search: ["name"], unitScoped: false },
+  suppliers: { delegate: "supplier", search: ["name", "cnpj", "phone", "email"], unitScoped: false },
   manufacturers: { delegate: "manufacturer", search: ["name"], unitScoped: false },
   stockProducts: { delegate: "stockProduct", search: ["name", "code", "category"], unitScoped: true },
   stockSections: { delegate: "stockSection", search: ["name", "code"], unitScoped: true },
@@ -141,7 +142,15 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
     const allowed = allowedUnitIds(user);
     if (model === "units" && allowed) where.id = { in: allowed };
     if (unitId) where.unitId = unitId;
-    if (q) where.OR = cfg.search.map((f) => ({ [f]: { contains: q, mode: "insensitive" } }));
+    if (q) {
+      // Busca por CPF/telefone/CEP/CRO acha com ou sem pontuação: quem digita
+      // só os dígitos encontra o registro gravado pontuado, e vice-versa.
+      const digits = onlyDigits(q);
+      const terms = [...new Set([q, ...(digits.length >= 3
+        ? [digits, maskCpfCnpj(digits), maskPhone(digits), maskCep(digits), maskCro(q)]
+        : [])].filter(Boolean))];
+      where.OR = cfg.search.flatMap((f) => terms.map((t) => ({ [f]: { contains: t, mode: "insensitive" } })));
+    }
     // Filtro exato por tipo (ex.: kind=Atestado na lista de atestados).
     if (kind && ["documents", "agreements", "financialAccounts"].includes(model)) where.kind = kind;
     // Separação de blocos: cada bloco lista só os seus registros. No bloco

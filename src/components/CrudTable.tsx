@@ -2,7 +2,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Pencil, Trash2, Plus, Check } from "lucide-react";
-import { fmtCell } from "@/lib/utils";
+import { fmtCell, isMoneyField } from "@/lib/utils";
+import {
+  fmtTime24, isCompleteCep, isCompleteCnpj, isCompleteCpf, isCompleteCpfCnpj, isCompletePhone,
+  isValidTime24, maskCep, maskCnpj, maskCpf, maskCpfCnpj, maskCro, maskIntegerBR, maskMoneyBR,
+  maskPhone, moneyToInput, normalizeTime24, parseIntegerBR, parseMoneyBR,
+} from "@/lib/masks";
 import FilterBar from "./FilterBar";
 import Drawer from "./Drawer";
 import Pagination from "./Pagination";
@@ -10,6 +15,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { toast } from "@/lib/toast";
 import LoadError from "@/components/LoadError";
 import DateInput from "./DateInput";
+import TimeInput from "./TimeInput";
 import { useSort } from "./useSort";
 export type Col = { key: string; label: string };
 /** Campos obrigatórios no banco (prisma/schema.prisma) por modelo: a tela
@@ -47,6 +53,62 @@ function UnitChecks({ label, value, onChange }: { label: string; value: string; 
       <p className="text-xs text-slate-500 mt-1">Sem nenhuma marcada, o usuário não acessa dados de unidade. Administradores acessam todas.</p>
     </fieldset>
   );
+}
+/**
+ * Máscara de digitação do campo, deduzida da chave/rótulo (ou do type
+ * explícito): CPF/CNPJ, telefone, CEP, CRO, hora 24h, dinheiro e inteiro
+ * ganham a pontuação enquanto digita em qualquer bloco que use esta tabela
+ * — fornecedor, lead, prestador, agenda, financeiro, estoque...
+ */
+type MaskKind = "cpfCnpj" | "cnpj" | "cpf" | "phone" | "cep" | "cro" | "time" | "money" | "integer" | "email";
+function maskKind(f: { key: string; label: string; type?: string }): MaskKind | null {
+  if (f.type && ["cpfCnpj", "cnpj", "cpf", "phone", "cep", "cro", "time", "money"].includes(f.type)) return f.type as MaskKind;
+  const k = f.key.toLowerCase();
+  const l = f.label.toLowerCase();
+  if (k === "cpfcnpj" || l.includes("cpf / cnpj")) return "cpfCnpj";
+  if (k === "cnpj" || l === "cnpj") return "cnpj";
+  if (k.endsWith("cpf") || l === "cpf") return "cpf";
+  if (k.includes("phone") || l.includes("telefone")) return "phone";
+  if (k.endsWith("cep") || l === "cep") return "cep";
+  if (k === "cro" || l === "cro") return "cro";
+  if (k === "time" || l === "hora") return "time";
+  if (k === "email" || l === "e-mail") return "email";
+  if (f.type === "number") return isMoneyField(f.key, f.label) ? "money" : "integer";
+  return null;
+}
+const MASK: Record<Exclude<MaskKind, "email">, (v: string) => string> = {
+  cpfCnpj: maskCpfCnpj, cnpj: maskCnpj, cpf: maskCpf, phone: maskPhone, cep: maskCep,
+  cro: maskCro, time: fmtTime24, money: maskMoneyBR, integer: maskIntegerBR,
+};
+const MASK_PLACEHOLDER: Partial<Record<MaskKind, string>> = {
+  cpfCnpj: "000.000.000-00", cnpj: "00.000.000/0001-00", cpf: "000.000.000-00",
+  phone: "(00) 00000-0000", cep: "00000-000", cro: "MG-000000", money: "R$ 0,00",
+};
+/** Valor gravado -> texto do campo ao abrir a edição (já pontuado). */
+function toFieldText(f: { key: string; label: string; type?: string }, v: unknown): string {
+  if (v === null || v === undefined) return "";
+  const kind = maskKind(f);
+  if (kind === "money") return moneyToInput(v);
+  if (kind && kind !== "email") return MASK[kind](String(v));
+  return String(v);
+}
+/** Campo pontuado preenchido pela metade não salva fingindo que está certo. */
+function maskError(f: { key: string; label: string; type?: string }, v: string): string | null {
+  if (!v.trim()) return null;
+  const kind = maskKind(f);
+  const ok =
+    kind === "cpfCnpj" ? isCompleteCpfCnpj(v) :
+    kind === "cnpj" ? isCompleteCnpj(v) :
+    kind === "cpf" ? isCompleteCpf(v) :
+    kind === "phone" ? isCompletePhone(v) :
+    kind === "cep" ? isCompleteCep(v) :
+    kind === "time" ? isValidTime24(normalizeTime24(v)) :
+    kind === "money" ? !Number.isNaN(parseMoneyBR(v)) :
+    kind === "integer" ? !Number.isNaN(parseIntegerBR(v)) :
+    true;
+  if (ok) return null;
+  const hint = kind === "time" ? "use o formato 24h, como 08:00 ou 20:30" : `complete como em ${MASK_PLACEHOLDER[kind as MaskKind] ?? "o exemplo do campo"}`;
+  return `Confira o campo ${f.label}: ${hint}.`;
 }
 /** Colunas com valor padrão que não aceitam vazio: ao criar, em branco vira
  *  o padrão; ao editar, limpar daria erro, então o campo é obrigatório. */
@@ -112,8 +174,22 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    for (const f of fields) {
+      const err = maskError(f, form[f.key] ?? "");
+      if (err) { toast(err, "err"); return; }
+    }
     const body: Record<string, unknown> = {};
-    for (const f of fields) { const v = form[f.key] ?? ""; body[f.key] = f.type === "units" ? v.split(",").filter(Boolean) : f.type === "number" ? (v.trim() === "" ? null : Number(v)) : v; }
+    for (const f of fields) {
+      const v = form[f.key] ?? "";
+      const kind = maskKind(f);
+      body[f.key] =
+        f.type === "units" ? v.split(",").filter(Boolean) :
+        kind === "money" ? (v.trim() === "" ? null : parseMoneyBR(v)) :
+        kind === "integer" ? (v.trim() === "" ? null : parseIntegerBR(v)) :
+        kind === "time" && v.trim() ? normalizeTime24(v) :
+        kind === "email" ? v.trim().toLowerCase() :
+        v;
+    }
     // Bloco filtrado por tipo grava o tipo junto: o registro não some da lista.
     if (kindFilter) body.kind = kindFilter;
     // Bloco separado grava a origem junto: o registro fica só neste bloco.
@@ -188,8 +264,13 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
               return (
               <label key={f.key} className="field-label">{f.label}{req && <span className="text-red-600"> *</span>}
                 {f.type === "date"
-                  ? <DateInput wrapClassName="mt-1.5" value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} required={req} />
-                  : <input className="input-box mt-1.5" type={f.type === "number" ? "number" : f.type === "password" ? "password" : "text"} step={f.type === "number" ? "any" : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} required={req} autoComplete={f.type === "password" ? "new-password" : undefined} placeholder={f.key === "password" && editing ? "Deixe em branco para manter" : undefined} />}
+                  ? <DateInput wrapClassName="mt-1.5" value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} required={req} label={f.label} />
+                  : maskKind(f) === "time"
+                  ? <TimeInput wrapClassName="mt-1.5" value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} required={req} label={f.label} />
+                  : (() => {
+                      const kind = maskKind(f);
+                      return <input className="input-box mt-1.5 tabular-nums" type={f.type === "password" ? "password" : kind === "email" ? "email" : "text"} inputMode={kind === "money" || kind === "integer" ? "decimal" : kind && kind !== "cro" ? "numeric" : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: kind && kind !== "email" ? MASK[kind](e.target.value) : e.target.value })} required={req} autoComplete={f.type === "password" ? "new-password" : kind === "phone" ? "tel" : kind === "cep" ? "postal-code" : kind === "email" ? "email" : undefined} placeholder={f.key === "password" && editing ? "Deixe em branco para manter" : kind ? MASK_PLACEHOLDER[kind] : undefined} />;
+                    })()}
               </label>
               );
             })}
@@ -210,7 +291,7 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
         <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onViewRow ? () => onViewRow(r) : undefined} className={onViewRow ? "cursor-pointer" : undefined}>{columns.map((c) => <td key={c.key}>{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td onClick={(e) => e.stopPropagation()}><span className="flex gap-1"><button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-sm" onClick={() => { if (onEditRow) { onEditRow(r); return; } setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
                   const f = fields.find((x) => x.key === k);
                   if (f?.type === "date" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return [k, v.slice(0, 10)];
-                  return [k, typeof v === "string" ? v : v == null ? "" : String(v)];
+                  return [k, f ? toFieldText(f, v) : typeof v === "string" ? v : v == null ? "" : String(v)];
                 }))); setShowForm(true); }}><Pencil size={15} /></button><button title="Excluir" aria-label={`Excluir ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-danger btn-icon-sm" onClick={() => setConfirmDelete(String(r.id))}><Trash2 size={15} /></button></span></td></tr>))}</tbody></table></div>
       )}
       {confirmDelete && (

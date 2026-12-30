@@ -12,6 +12,7 @@ import BlockHub from "@/components/BlockHub";
 import Drawer from "@/components/Drawer";
 import { toast } from "@/lib/toast";
 import { SelectBusca } from "@/components/SelectBusca";
+import { isCompletePhone, maskPhone } from "@/lib/masks";
 
 const BLOCKS = ["Cadastrar Leads Redes Sociais", "Cadastrar Leads Comércio"];
 const ORIGENS = ["3S", "Facebook", "Google", "Indicação (Cap. Interna)", "Instagram", "Panfletagem", "Parceria (Urna)", "Projeto empresa (Convênio)", "Projeto Escola", "Site", "W3V"];
@@ -51,6 +52,8 @@ function LeadForm({ onClose }: { onClose: () => void }) {
   async function enviar() {
     const valid = patients.filter((p) => p.name.trim());
     if (valid.length === 0) { toast("Informe ao menos o nome de um paciente.", "err"); return; }
+    const badPhone = valid.find((p) => (p.phone.trim() && !isCompletePhone(p.phone)) || (p.phone2.trim() && !isCompletePhone(p.phone2)));
+    if (badPhone) { toast(`Confira o telefone de ${badPhone.name}: complete como em (00) 00000-0000.`, "err"); return; }
     setSaving(true);
     let saved = 0;
     const filialUnitId = filial || undefined;
@@ -123,10 +126,10 @@ function LeadForm({ onClose }: { onClose: () => void }) {
                 </SelectBusca>
               </label>
               <label className="field-label">Telefone:
-                <input className="input-box mt-1.5" value={p.phone} onChange={(e) => setPatient(i, "phone", e.target.value)} />
+                <input className="input-box mt-1.5 tabular-nums" type="tel" inputMode="tel" autoComplete="tel" placeholder="(00) 00000-0000" value={p.phone} onChange={(e) => setPatient(i, "phone", maskPhone(e.target.value))} />
               </label>
               <label className="field-label">Telefone 2:
-                <input className="input-box mt-1.5" value={p.phone2} onChange={(e) => setPatient(i, "phone2", e.target.value)} />
+                <input className="input-box mt-1.5 tabular-nums" type="tel" inputMode="tel" autoComplete="tel" placeholder="(00) 00000-0000" value={p.phone2} onChange={(e) => setPatient(i, "phone2", maskPhone(e.target.value))} />
               </label>
             </div>
           ))}

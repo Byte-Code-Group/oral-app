@@ -6,6 +6,7 @@ import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import { toast } from "@/lib/toast";
 import { useSort } from "@/components/useSort";
+import MonthInput from "@/components/MonthInput";
 
 const SECTIONS: Record<string, string[]> = {
   "Cadeira": ["Cadeiras"],
@@ -53,6 +54,7 @@ export default function DesempenhoPage() {
   }
 
   async function filtrar() {
+    if (!mes) { toast("Informe o mês em mm/aaaa, como 12/2026.", "err"); return; }
     setLoading(true);
     try {
       const r = await fetch(`/api/desempenho?mes=${mes}`);
@@ -92,7 +94,7 @@ export default function DesempenhoPage() {
         </div>
 
         <div className="flex gap-3 flex-wrap items-end mt-4">
-          <label className="text-sm font-medium text-slate-700">Mês <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className="input-box !w-44 mt-1" /></label>
+          <label className="text-sm font-medium text-slate-700">Mês <span className="block !w-44 mt-1"><MonthInput value={mes} onChange={setMes} label="Mês" /></span></label>
           <label className="flex items-center gap-1.5 text-sm pb-2"><input type="checkbox" checked={onlyChecked} onChange={(e) => setOnlyChecked(e.target.checked)} /> Mostrar só indicadores marcados</label>
           <button className="btn-primary" onClick={filtrar} disabled={loading}><span className="inline-flex items-center gap-1.5"><Search size={15} />{loading ? "Calculando..." : "Filtrar"}</span></button>
           <button className="btn-ghost" onClick={() => window.print()}><span className="inline-flex items-center gap-1.5"><Printer size={15} />Imprimir</span></button>

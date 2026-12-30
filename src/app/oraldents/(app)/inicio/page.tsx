@@ -5,6 +5,7 @@ import { requireUnit } from "@/lib/requireAuth";
 import DashboardModules from "./DashboardModules";
 import { statusStyle } from "@/lib/statusStyles";
 import { monthStartISO, todayISO } from "@/lib/utils";
+import { fmtTime24 } from "@/lib/masks";
 import {
   CalendarDays, CalendarPlus, Receipt, Star, Target, TrendingDown, TrendingUp,
   UserPlus, Users, Wallet,
@@ -12,7 +13,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\u00a0/g, " ");
 
 /** Agenda e pagamentos guardam só o dia, à meia-noite UTC. */
 function utcDay(iso: string) { return new Date(`${iso}T00:00:00.000Z`); }
@@ -224,7 +225,7 @@ export default async function InicioPage() {
               {upcoming.map((a) => (
                 <li key={a.id} className="flex items-center gap-4 py-3">
                   <span className="w-14 text-center shrink-0">
-                    <span className="block text-sm font-semibold text-slate-900">{a.time}</span>
+                    <span className="block text-sm font-semibold text-slate-900">{fmtTime24(a.time)}</span>
                     <span className="block text-micro text-slate-500">{a.date.split("-").reverse().join("/")}</span>
                   </span>
                   <span className="flex-1 min-w-0">

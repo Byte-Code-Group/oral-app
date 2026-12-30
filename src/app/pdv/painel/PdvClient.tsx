@@ -7,6 +7,7 @@ import Drawer from "@/components/Drawer";
 import ModuleShell from "@/components/ModuleShell";
 import Pagination from "@/components/Pagination";
 import { brl, todayBR } from "@/lib/utils";
+import { fmtTime24 } from "@/lib/masks";
 import { toast } from "@/lib/toast";
 import { useSort } from "@/components/useSort";
 import { SelectBusca } from "@/components/SelectBusca";
@@ -120,7 +121,7 @@ export default function PdvClient({ rows, units, periodo, title, selectedUnit }:
                   <tbody>
                     {pageRows.map((r) => (
                       <tr key={r.id}>
-                        <td>{r.time}</td>
+                        <td className="tabular-nums">{fmtTime24(r.time)}</td>
                         <td>
                           <b className="text-slate-900">{r.patientName}</b>
                           <br /><span className="text-xs text-slate-500">{r.unit?.name} · {r.professionalName}<br />Origem: {r.origin} · {r.specialty}</span>
