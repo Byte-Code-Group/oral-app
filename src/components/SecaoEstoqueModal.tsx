@@ -7,6 +7,7 @@ import Pagination from "./Pagination";
 import { toast } from "@/lib/toast";
 import LoadError from "@/components/LoadError";
 import { useSort } from "./useSort";
+import { SelectBusca } from "./SelectBusca";
 
 type Section = { id: string; code: string; name: string; unitId: string | null };
 type Product = { id: string; unitId: string | null };
@@ -135,7 +136,12 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
           {showFilters && (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto] gap-3 mt-3 items-end">
               <label className="field-label">Cód<input className="input-box mt-1.5" value={fCode} onChange={(e) => { setFCode(e.target.value); setPage(1); }} /></label>
-              <label className="field-label">Unidade<input className="input-box mt-1.5" value={fUnit} onChange={(e) => { setFUnit(e.target.value); setPage(1); }} /></label>
+              <label className="field-label">Unidade
+                <SelectBusca className="input-box mt-1.5" value={fUnit} onChange={(e) => { setFUnit(e.target.value); setPage(1); }}>
+                  <option value="">Todas</option>
+                  {units.map((u) => <option key={u.id} value={u.name}>{u.name}</option>)}
+                </SelectBusca>
+              </label>
               <label className="field-label">Nome da seção<input className="input-box mt-1.5" value={fName} onChange={(e) => { setFName(e.target.value); setPage(1); }} /></label>
               <button onClick={limpar} className="btn-ghost justify-self-start"><X size={15} />Limpar</button>
             </div>

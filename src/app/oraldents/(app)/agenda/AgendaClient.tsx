@@ -11,6 +11,7 @@ import VoltarButton from "@/components/VoltarButton";
 import Drawer from "@/components/Drawer";
 import HScroll from "@/components/HScroll";
 import { STATUS_STYLE } from "@/lib/statusStyles";
+import { APPOINTMENT_STATUSES } from "@/lib/options";
 import { toast } from "@/lib/toast";
 import DateInput from "@/components/DateInput";
 import TimeInput from "@/components/TimeInput";
@@ -29,7 +30,7 @@ const DAY_END = 20 * 60;
 
 const PROCEDURES = ["Avaliação Clínica", "Limpeza e Profilaxia", "Restauração", "Manutenção Ortodôntica", "Implante Dentário", "Prótese Total", "Radiografia Panorâmica"];
 // Os 12 status da agenda, como no sistema de referência.
-const STATUSES = ["Agendado", "Confirmado", "Sala de Espera", "Em Atendimento", "Atendido", "Atendido/Não Confirmado", "Falta", "Remarcado", "Retorno", "Avaliação", "Manutenção Ortodôntica", "Bloqueio"];
+const STATUSES = APPOINTMENT_STATUSES;
 
 function toMin(t: string) { const [h, m] = (normalizeTime24(t) || t).split(":").map(Number); return h * 60 + (m || 0); }
 function toTime(min: number) { return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`; }

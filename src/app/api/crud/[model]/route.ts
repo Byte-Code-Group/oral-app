@@ -110,6 +110,26 @@ function readUnitIds(model: string, raw: Record<string, unknown>): string[] | un
 }
 /** Usuários e unidades: só administrador grava (e lista usuários). */
 const ADMIN_MODELS = new Set(["users", "units"]);
+/**
+ * Movimentação de estoque mexe no saldo do produto (pelo nome, na mesma
+ * unidade): Entrada soma, Saída subtrai (sem ficar negativo) e Ajuste
+ * define o saldo contado. `sign=-1` desfaz (excluir/editar).
+ */
+async function applyStockMovement(row: { productName?: unknown; kind?: unknown; quantity?: unknown; unitId?: unknown }, sign: 1 | -1) {
+  const name = String(row.productName ?? "").trim();
+  const qty = Number(row.quantity ?? 0);
+  if (!name || !qty) return;
+  const product = await prisma.stockProduct.findFirst({
+    where: { name, ...(row.unitId ? { unitId: String(row.unitId) } : {}) },
+  }).catch(() => null);
+  if (!product) return;
+  const kind = String(row.kind ?? "");
+  const next = kind === "Ajuste" && sign === 1 ? qty
+    : Math.max(0, product.quantity + sign * (kind === "Saída" ? -qty : qty));
+  if (next !== product.quantity) {
+    await prisma.stockProduct.update({ where: { id: product.id }, data: { quantity: next } }).catch(() => null);
+  }
+}
 export async function GET(req: NextRequest, ctx: { params: Promise<{ model: string }> }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
@@ -120,6 +140,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
   if (model === "users" && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para listar usuários." }, { status: 403 });
   const q = req.nextUrl.searchParams.get("q") || "";
   const kind = req.nextUrl.searchParams.get("kind") || "";
+  const category = req.nextUrl.searchParams.get("category") || "";
   const scope = req.nextUrl.searchParams.get("scope") || "";
   // `scope` só vale para modelos com a coluna sourceBlock e bloco conhecido;
   // qualquer outra coisa é erro explícito, não lista sem filtro disfarçada.
@@ -153,6 +174,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
     }
     // Filtro exato por tipo (ex.: kind=Atestado na lista de atestados).
     if (kind && ["documents", "agreements", "financialAccounts"].includes(model)) where.kind = kind;
+    if (category && ["stockProducts", "procedures"].includes(model)) where.category = category;
     // Separação de blocos: cada bloco lista só os seus registros. No bloco
     // principal entram também os antigos (sourceBlock nulo, de antes da
     // separação), para nenhum registro sumir da tela.
@@ -207,6 +229,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ model: str
     const unitIds = readUnitIds(model, raw);
     if (unitIds) body.units = { create: unitIds.map((unitId) => ({ unitId })) };
     const row = await d.create({ data: body });
+    if (model === "stockMovements") await applyStockMovement(row, 1);
     return NextResponse.json({ row: stripSecrets(row) });
   } catch (e) { return apiError(e, `crud ${model}`); }
 }
@@ -226,9 +249,11 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
   delete body.unitId;
   const sbError = sourceBlockError(model, body);
   if (sbError) return NextResponse.json({ error: sbError }, { status: 400 });
+  let existingRow: Record<string, unknown> | null = null;
   try {
     if (cfg.unitScoped || isScopedModel(model)) {
       const existing = await d.findUnique({ where: { id } });
+      existingRow = existing;
       if (!existing) return NextResponse.json({ error: "Registro não encontrado. Ele pode já ter sido excluído." }, { status: 404 });
       if (cfg.unitScoped && isForeignUnit(user, existing.unitId, await getCurrentUnitId())) {
         return NextResponse.json({ error: "Este registro pertence a outra unidade." }, { status: 403 });
@@ -247,6 +272,10 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
     const unitIds = readUnitIds(model, raw);
     if (unitIds) body.units = { deleteMany: {}, create: unitIds.map((unitId) => ({ unitId })) };
     const row = await d.update({ where: { id }, data: body });
+    if (model === "stockMovements") {
+      if (existingRow) await applyStockMovement(existingRow, -1);
+      await applyStockMovement(row, 1);
+    }
     return NextResponse.json({ row: stripSecrets(row) });
   } catch (e) { return apiError(e, `crud ${model}`); }
 }
@@ -260,15 +289,18 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: s
   const id = req.nextUrl.searchParams.get("id") || "";
   if (!id) return NextResponse.json({ error: "Informe o registro a excluir." }, { status: 400 });
   if (model === "users" && id === user.id) return NextResponse.json({ error: "Você não pode excluir o próprio usuário." }, { status: 400 });
+  let existingRow: Record<string, unknown> | null = null;
   try {
     if (found.cfg.unitScoped) {
       const existing = await found.d.findUnique({ where: { id } });
+      existingRow = existing;
       if (!existing) return NextResponse.json({ error: "Registro não encontrado. Ele pode já ter sido excluído." }, { status: 404 });
       if (isForeignUnit(user, existing.unitId, await getCurrentUnitId())) {
         return NextResponse.json({ error: "Este registro pertence a outra unidade." }, { status: 403 });
       }
     }
     await found.d.delete({ where: { id } });
+    if (model === "stockMovements" && existingRow) await applyStockMovement(existingRow, -1);
     return NextResponse.json({ ok: true });
   } catch (e) { return apiError(e, `crud ${model}`); }
 }

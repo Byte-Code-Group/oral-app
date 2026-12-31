@@ -185,7 +185,28 @@ body:has([role="dialog"]) .toasts { top: 96px; }
 .toast__bar { position: absolute; inset: auto 0 0; height: 3px; background: var(--tone); transform-origin: left; animation: toast-time var(--time) linear forwards; }
 .toast:focus-within .toast__bar { animation-play-state: paused; }
 @media (hover: hover) { .toast:hover .toast__bar { animation-play-state: paused; } }
-@media print { .toasts { display: none; } }
+/* ---- Impressão: só a área marcada (.print-area), sem menu/filtros/botões ---- */
+@media print {
+  .toasts { display: none; }
+  @page { margin: 14mm 12mm; }
+  body { background: #fff !important; }
+  aside, header, .no-print { display: none !important; }
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area header { display: flex !important; }
+  .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 0 !important; margin: 0 !important; }
+  .print-area .no-print { display: none !important; }
+  .print-area .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .print-area .table-wrap { overflow: visible !important; border: none !important; }
+  .print-area table { width: 100% !important; min-width: 0 !important; border-collapse: collapse; font-size: 11px; }
+  .print-area thead { display: table-header-group; }
+  .print-area tfoot { display: table-footer-group; }
+  .print-area tr { break-inside: avoid; }
+  .print-area th { background: #eef3fe !important; color: #173a91 !important; text-align: left; padding: 6px 8px; border-bottom: 2px solid #1e54d8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-area td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; color: #0f172a !important; }
+  .print-area .print-title { font-size: 18px; font-weight: 700; color: #173a91; }
+  .print-area .print-meta { font-size: 11px; color: #475569; }
+}
 @keyframes toast-time { to { transform: scaleX(0); } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-12px); } }
 

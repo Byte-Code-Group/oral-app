@@ -19,7 +19,7 @@ const SECTIONS: Record<string, string[]> = {
   "Agendas": ["Agendamentos", "Faltas", "Taxa de presença"],
   "Produtos": ["Vendas de produtos", "Ticket médio produto"],
   "Controles de Orto": ["Controles de orto", "Cancelamentos de orto"],
-  "Sistema": ["Uso do Sistema", "USO Qualidade", "Uso do Caixa", "% de Cadeados Abertos"],
+  "Sistema": ["Uso do Sistema", "Uso do Caixa"],
 };
 const FINANCEIRO_SECTIONS: Record<string, string[]> = {
   "Financeiro": ["Receitas do mês", "Despesas do mês", "Saldo do mês", "Lançamentos do mês", "Parcelas a receber", "Parcelas a pagar"],
@@ -104,7 +104,10 @@ export default function DesempenhoPage() {
         {!values ? (
           <p className="empty-state">Selecione o mês e clique em Filtrar para calcular os indicadores{tab === "Financeiro" ? " financeiros" : ""}.</p>
         ) : (
-          <div className="table-wrap mt-6 ">
+          <div className="print-area mt-6">
+          <h2 className="print-title text-lg font-bold text-slate-900 mb-1">Desempenho {tab} — {periodLabel}</h2>
+          <p className="print-meta text-xs text-slate-500 mb-3">Indicadores do mês e acumulados calculados do banco. Gerado em {new Date().toLocaleString("pt-BR")}.</p>
+          <div className="table-wrap">
             <table className="data-table min-w-[720px]">
               <thead>
                 <tr>
@@ -141,6 +144,7 @@ export default function DesempenhoPage() {
               </tbody>
             </table>
           </div>
+          </div>
         )}
         <div className="flex gap-4 flex-wrap mt-3 text-sm text-slate-600">
           <span className="font-medium">Colunas:</span>
@@ -150,7 +154,7 @@ export default function DesempenhoPage() {
             </label>
           ))}
         </div>
-        <p className="text-xs text-slate-500 mt-4">Os KPIs são calculados a partir dos dados do banco (unidades, cadeiras, clientes, agendamentos, leads, estoque e financeiro).</p>
+        <p className="text-xs text-slate-500 mt-4">Os KPIs são calculados a partir dos dados do banco. Atenção: só os indicadores com “do Mês/30D” e os financeiros usam o mês escolhido; os demais são acumulados de todo o histórico.</p>
       </div>
       <VoltarButton />
     </div>

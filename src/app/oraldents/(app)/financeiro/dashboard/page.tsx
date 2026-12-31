@@ -9,7 +9,7 @@ export default async function FinanceiroDashboard() {
   const unitId = (await requireUnit())?.id;
   let invoices: { id: string; number: string; clientName: string; total: number; status: string; installment: string | null; dueDate: string | null; paidDate: string | null; billing: string | null; createdAt: string }[] = [];
   try {
-    const rows = await prisma.invoice.findMany({ where: { installment: { not: null }, ...(unitId ? { unitId } : {}) }, orderBy: { dueDate: "asc" }, take: 100 });
+    const rows = await prisma.invoice.findMany({ where: { installment: { not: null }, ...(unitId ? { unitId } : {}) }, orderBy: { dueDate: "asc" }, take: 5000 });
     invoices = rows.map((r) => ({
       id: r.id, number: r.number, clientName: r.clientName, total: Number(r.total), status: r.status,
       installment: r.installment, dueDate: r.dueDate ? r.dueDate.toISOString().slice(0, 10) : null,

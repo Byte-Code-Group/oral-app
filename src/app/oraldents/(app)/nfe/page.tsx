@@ -11,13 +11,19 @@ import CrudTable from "@/components/CrudTable";
 
 const BLOCKS = ["Nota Fiscal Serviço da Matriz", "Nota Fiscal Produto", "Planos N F Disponíveis", "Nota Fiscal Serviço Avulsa"];
 const INV_COLS = [{ key: "number", label: "Número" }, { key: "clientName", label: "Cliente" }, { key: "total", label: "Total" }, { key: "status", label: "Status" }];
-const INV_FIELDS = [{ key: "number", label: "Número" }, { key: "clientName", label: "Cliente" }, { key: "total", label: "Total", type: "number" }, { key: "status", label: "Status" }];
+const INV_FIELDS = [{ key: "number", label: "Número" }, { key: "clientName", label: "Cliente" }, { key: "total", label: "Total", type: "number" }, { key: "installment", label: "Parcela (ex.: 1/3)" }, { key: "dueDate", label: "Vencimento", type: "date" }, { key: "status", label: "Status" }];
 const PRICE_COLS = [{ key: "name", label: "Nome" }, { key: "procedureName", label: "Procedimento" }, { key: "price", label: "Preço" }];
 const PRICE_FIELDS = [{ key: "name", label: "Nome" }, { key: "procedureName", label: "Procedimento" }, { key: "price", label: "Preço", type: "number" }];
 
 function NfePage() {
   const [active, setActive] = usePageParam("sub", BLOCKS);
   const isPrice = active === "Planos N F Disponíveis";
+  const scopeByBlock: Record<string, string> = {
+    "Nota Fiscal Serviço da Matriz": "nf-servico-matriz",
+    "Nota Fiscal Produto": "nf-produto",
+    "Nota Fiscal Serviço Avulsa": "nf-servico-avulsa",
+    "Planos N F Disponíveis": "planos-nf-disponiveis",
+  };
   return (
     <div>
       <SectionHeader title="Emissão de NF-e" icon={<ModuleIcon slug="nfe" size={20} />} />
@@ -25,7 +31,7 @@ function NfePage() {
         <InlineBlock title={active} onBack={() => setActive(null)}>
           <CrudTable
             key={active}
-            scopeFilter={isPrice ? "planos-nf-disponiveis" : undefined}
+            scopeFilter={active ? scopeByBlock[active] : undefined}
             model={isPrice ? "priceTables" : "invoices"}
             columns={isPrice ? PRICE_COLS : INV_COLS}
             createLabel={isPrice ? "Novo Plano" : "Nova Nota"}

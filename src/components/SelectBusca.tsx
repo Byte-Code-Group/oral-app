@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent } from "react";
+import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type ReactNode } from "react";
 
 const ESTILO = {
   lista: "rounded-[10px] border border-[var(--line)] bg-white p-1 text-[var(--ink)] shadow-lg",
   opcao: "cursor-pointer rounded-md px-2.5 py-2 text-sm",
   ativa: "bg-[var(--brand-soft)]",
-  apoio: "text-[var(--muted)]",
+  escolhida: "font-semibold text-[var(--brand-strong)]",
+  apoio: "block text-xs text-[var(--muted)]",
   botao: "px-1 text-[var(--muted)] hover:text-[var(--ink)]",
 };
 
@@ -18,8 +19,15 @@ const simples = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLower
 // Largura, margem e posição no layout valem para a caixa; o resto, para o campo.
 const DE_FORA = /^(?:[\w-]+:)*!?-?(?:w-|min-w-|max-w-|m[trblxy]?-|flex-|grow|shrink|basis-|col-span-|self-|order-)/;
 
-/** Campo de escolha com busca, no lugar do <select> do navegador. Aceita as mesmas props e <option>. */
-export function SelectBusca({ id, className = "", autoFocus, style, title, required, children, ref, ...props }: ComponentPropsWithRef<"select">) {
+/**
+ * Campo de escolha com busca, no lugar do <select> do navegador: digita
+ * para filtrar (sem acento), setas + Enter escolhem, × limpa, Esc fecha.
+ * Aceita as mesmas props e <option>; <optgroup label> vira a linha de
+ * apoio da opção (ex.: telefone do cliente). Com `allowCustom`, texto
+ * digitado que não está na lista também vale (Enter ou sair do campo) —
+ * para categoria/pagador, onde a lista é sugestão, não trava.
+ */
+export function SelectBusca({ id, className = "", autoFocus, style, title, required, allowCustom, children, ref, ...props }: ComponentPropsWithRef<"select"> & { allowCustom?: boolean }) {
   const proprio = useId();
   const campoId = id ?? proprio;
   // O <select> real continua no formulário, invisível: guarda o valor, valida e dispara o onChange.
@@ -31,6 +39,16 @@ export function SelectBusca({ id, className = "", autoFocus, style, title, requi
   const [busca, setBusca] = useState<string | null>(null); // null = mostra a opção escolhida
   const [opcoes, setOpcoes] = useState<Opcao[]>([]);
   const [ativa, setAtiva] = useState(0);
+  const [custom, setCustom] = useState<string | null>(null);
+  // Valor livre já presente nas opções do pai não duplica.
+  const valoresFilhos = new Set<string>();
+  const coletar = (n: ReactNode) => Children.forEach(n, (c) => {
+    if (!isValidElement(c)) return;
+    const pr = c.props as { value?: unknown; children?: ReactNode };
+    if (c.type === "option") valoresFilhos.add(String(pr.value ?? pr.children ?? ""));
+    else coletar(pr.children);
+  });
+  coletar(children);
 
   const filtradas = opcoes.filter((o) => simples(`${o.texto} ${o.grupo}`).includes(simples(busca ?? "")));
 
@@ -78,7 +96,9 @@ export function SelectBusca({ id, className = "", autoFocus, style, title, requi
     const s = select.current;
     if (aberta || !s || campo.current?.disabled) return;
     const lidas = Array.from(s.options).flatMap((o, indice) =>
-      o.disabled || o.hidden ? [] : [{ indice, texto: o.text, grupo: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : "", vazia: !o.value }]);
+      // Opção vazia é o placeholder ("Selecione..."): não entra na lista,
+      // limpar a escolha é o botão × do campo.
+      o.disabled || o.hidden || !o.value ? [] : [{ indice, texto: o.text, grupo: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : "", vazia: false }]);
     setOpcoes(lidas);
     setAtiva(Math.max(0, lidas.findIndex((o) => o.indice === s.selectedIndex)));
     setAberta(true);
@@ -87,6 +107,14 @@ export function SelectBusca({ id, className = "", autoFocus, style, title, requi
   function fechar() {
     setAberta(false);
     setBusca(null);
+  }
+  /** Texto livre vira valor (allowCustom): guarda como opção e avisa o pai. */
+  function confirmarCustom(texto: string) {
+    const valor = texto.trim();
+    if (!valor) return fechar();
+    setCustom(valor);
+    props.onChange?.({ target: { value: valor } } as React.ChangeEvent<HTMLSelectElement>);
+    fechar();
   }
   function escolher(indice: number) {
     const s = select.current;
@@ -127,7 +155,14 @@ export function SelectBusca({ id, className = "", autoFocus, style, title, requi
         aria-activedescendant={aberta && filtradas[ativa] ? `${campoId}-${ativa}` : undefined}
         disabled={props.disabled} placeholder={atual.vazia ? atual.texto : undefined}
         value={busca ?? (atual.vazia ? "" : atual.texto)}
-        onClick={() => abrir()} onBlur={fechar} onKeyDown={aoTeclar}
+        onClick={() => abrir()}
+        onBlur={() => {
+          // Saiu do campo com texto novo digitado: vale o texto (allowCustom),
+          // senão volta para a opção escolhida.
+          if (allowCustom && busca !== null && busca.trim() && simples(busca) !== simples(atual.texto)) confirmarCustom(busca);
+          else fechar();
+        }}
+        onKeyDown={aoTeclar}
         onChange={(e) => {
           e.stopPropagation(); // a busca não é o valor do formulário
           if (!aberta) abrir(false);
@@ -145,6 +180,7 @@ export function SelectBusca({ id, className = "", autoFocus, style, title, requi
         }}
       >
         {children}
+        {custom && !valoresFilhos.has(custom) && <option value={custom}>{custom}</option>}
       </select>
       {atual.podeLimpar && !props.disabled && (
         <button
@@ -168,13 +204,13 @@ export function SelectBusca({ id, className = "", autoFocus, style, title, requi
           <div id={`${campoId}-lista`} role="listbox" aria-label={rotulo ?? "Opções"}>
             {filtradas.map((o, i) => (
               <div key={o.indice} id={`${campoId}-${i}`} role="option" aria-selected={o.indice === atual.indice}
-                className={`${ESTILO.opcao} ${i === ativa ? ESTILO.ativa : ""}`} onMouseMove={() => setAtiva(i)} onClick={() => escolher(o.indice)}>
+                className={`${ESTILO.opcao} ${i === ativa ? ESTILO.ativa : ""} ${o.indice === atual.indice ? ESTILO.escolhida : ""}`} onMouseMove={() => setAtiva(i)} onClick={() => escolher(o.indice)}>
                 {o.texto}
-                {o.grupo && <span className={ESTILO.apoio}> · {o.grupo}</span>}
+                {o.grupo && <small className={ESTILO.apoio}>{o.grupo}</small>}
               </div>
             ))}
           </div>
-          {!filtradas.length && <p role="status" className={`${ESTILO.opcao} ${ESTILO.apoio}`}>Nada encontrado</p>}
+          {!filtradas.length && <p role="status" className={`${ESTILO.opcao} text-sm text-[var(--muted)]`}>{allowCustom ? "Nada encontrado — Enter usa o texto digitado" : "Nada encontrado"}</p>}
         </div>
       )}
     </span>

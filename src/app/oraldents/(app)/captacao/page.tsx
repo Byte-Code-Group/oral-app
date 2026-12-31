@@ -13,38 +13,45 @@ import Drawer from "@/components/Drawer";
 import { toast } from "@/lib/toast";
 import { SelectBusca } from "@/components/SelectBusca";
 import { isCompletePhone, maskPhone } from "@/lib/masks";
+import { LEAD_ORIGENS, LEAD_TRATAMENTOS } from "@/lib/options";
 
 const BLOCKS = ["Cadastrar Leads Redes Sociais", "Cadastrar Leads Comércio"];
-const ORIGENS = ["3S", "Facebook", "Google", "Indicação (Cap. Interna)", "Instagram", "Panfletagem", "Parceria (Urna)", "Projeto empresa (Convênio)", "Projeto Escola", "Site", "W3V"];
-const TRATAMENTOS = ["Selecione", "Clínica Geral", "Implantodontia", "Ortodontia", "Prótese"];
+const ORIGENS = LEAD_ORIGENS;
+const TRATAMENTOS = ["Selecione", ...LEAD_TRATAMENTOS];
 
-function LeadForm({ onClose }: { onClose: () => void }) {
+function LeadForm({ bloco, onClose }: { bloco?: string | null; onClose: () => void }) {
+  // O bloco escolhido define a origem padrão: redes sociais x comércio.
+  const origemPadrao = bloco === "Cadastrar Leads Comércio" ? "Panfletagem" : "Instagram";
   const [qtd, setQtd] = useState(1);
   const [tratamento, setTratamento] = useState("Selecione");
-  const [origem, setOrigem] = useState("3S");
+  const [origem, setOrigem] = useState(origemPadrao);
   const [campanha, setCampanha] = useState("");
   // Filial = id da unidade; lista vem do banco (unidade nova aparece sozinha).
   const [filiais, setFiliais] = useState<{ id: string; name: string }[]>([]);
   const [filial, setFilial] = useState("");
   useEffect(() => {
-    fetch("/api/crud/units?take=500").then((r) => r.json()).then((j) => {
+    // Filial padrão é a unidade da sessão, não a primeira da lista.
+    Promise.all([
+      fetch("/api/crud/units?take=500").then((r) => r.json()),
+      fetch("/api/auth/unit").then((r) => r.json()).catch(() => ({})),
+    ]).then(([j, atual]) => {
       const units = ((j.rows || []) as { id: string; name: string }[]).sort((a, b) => a.name.localeCompare(b.name));
       setFiliais(units);
-      setFilial((f) => f || units[0]?.id || "");
+      setFilial((f) => f || (units.some((u) => u.id === atual.id) ? atual.id : units[0]?.id || ""));
     }).catch(() => { /* sem lista: o lead vai para a unidade da sessão */ });
   }, []);
-  const [patients, setPatients] = useState([{ name: "", phone: "", phone2: "" }]);
+  const [patients, setPatients] = useState([{ name: "", phone: "", phone2: "", origem: origemPadrao, tratamento: "Selecione" }]);
   const [saving, setSaving] = useState(false);
 
   function setQtdN(n: number) {
     setQtd(n);
     setPatients((ps) => {
       const next = [...ps];
-      while (next.length < n) next.push({ name: "", phone: "", phone2: "" });
+      while (next.length < n) next.push({ name: "", phone: "", phone2: "", origem, tratamento });
       return next.slice(0, n);
     });
   }
-  function setPatient(i: number, k: "name" | "phone" | "phone2", v: string) {
+  function setPatient(i: number, k: "name" | "phone" | "phone2" | "origem" | "tratamento", v: string) {
     setPatients((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   }
 
@@ -62,7 +69,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
       for (const p of valid) {
         const r = await fetch("/api/crud/leads", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: p.name, phone: p.phone, origin: origem, interest: tratamento === "Selecione" ? "" : tratamento, status: "Novo", unitId: filialUnitId, notes: `Campanha: ${campanha} | Filial: ${filialName} | Tel2: ${p.phone2}` }),
+          body: JSON.stringify({ name: p.name, phone: p.phone, origin: p.origem, interest: p.tratamento === "Selecione" ? "" : p.tratamento, status: "Novo", unitId: filialUnitId, notes: `Campanha: ${campanha} | Filial: ${filialName} | Tel2: ${p.phone2}` }),
         });
         if (!r.ok) {
           const j = await r.json().catch(() => ({}));
@@ -97,7 +104,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
         <div className="flex gap-4 flex-wrap items-end mt-5">
           <label className="field-label">QTD Telefones:
             <SelectBusca className="input-box !w-24 mt-1 block" value={qtd} onChange={(e) => setQtdN(Number(e.target.value))}>
-              {Array.from({ length: 100 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
             </SelectBusca>
           </label>
           <label className="field-label">Tipo Tratamento:
@@ -113,7 +120,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
                 <input className="input-box mt-1.5" value={p.name} onChange={(e) => setPatient(i, "name", e.target.value)} />
               </label>
               <label className="field-label">Origem:
-                <SelectBusca className="input-box mt-1.5" value={origem} onChange={(e) => setOrigem(e.target.value)}>
+                <SelectBusca className="input-box mt-1.5" value={p.origem} onChange={(e) => setPatient(i, "origem", e.target.value)}>
                   {ORIGENS.map((o) => <option key={o}>{o}</option>)}
                 </SelectBusca>
               </label>
@@ -121,7 +128,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
                 <input className="input-box mt-1.5" value={campanha} onChange={(e) => setCampanha(e.target.value)} />
               </label>
               <label className="field-label">Tipo Tratamento:
-                <SelectBusca className="input-box mt-1.5" value={tratamento} onChange={(e) => setTratamento(e.target.value)}>
+                <SelectBusca className="input-box mt-1.5" value={p.tratamento} onChange={(e) => setPatient(i, "tratamento", e.target.value)}>
                   {TRATAMENTOS.map((t) => <option key={t}>{t}</option>)}
                 </SelectBusca>
               </label>
@@ -133,7 +140,7 @@ function LeadForm({ onClose }: { onClose: () => void }) {
               </label>
             </div>
           ))}
-          {qtd > 10 && <p className="text-xs text-slate-500">Exibindo 10 de {qtd} telefones.</p>}
+          
           <label className="field-label">Filial:
             <SelectBusca className="input-box !w-64 mt-1 block" value={filial} onChange={(e) => setFilial(e.target.value)}>
               {filiais.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -146,16 +153,17 @@ function LeadForm({ onClose }: { onClose: () => void }) {
 
 function CaptacaoPage() {
   const [open, setOpen] = useState(false);
+  const [bloco, setBloco] = useState<string | null>(null);
   const [sub, setSub] = usePageParam("sub", CAPTACAO_BLOCKS);
   const searchParams = useSearchParams();
   // Subaba da sidebar ou ação rápida (?novo=1) abre o formulário direto.
-  useEffect(() => { if (sub || searchParams.get("novo") === "1") setOpen(true); }, [sub, searchParams]);
+  useEffect(() => { if (sub) setBloco(sub); if (sub || searchParams.get("novo") === "1") setOpen(true); }, [sub, searchParams]);
   return (
     <div>
       <SectionHeader title="Captação" icon={<ModuleIcon slug="captacao" size={20} />} />
-      <BlockHub blocks={BLOCKS} onSelect={() => setOpen(true)} />
+      <BlockHub blocks={BLOCKS} onSelect={(b) => { setBloco(b); setOpen(true); }} />
       <VoltarButton />
-      {open && <LeadForm onClose={() => { setOpen(false); if (sub) setSub(null); }} />}
+      {open && <LeadForm bloco={bloco} onClose={() => { setOpen(false); if (sub) setSub(null); }} />}
     </div>
   );
 }

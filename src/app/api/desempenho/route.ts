@@ -104,14 +104,12 @@ export async function GET(req: NextRequest) {
     put("Agendas|Agendamentos", ({ appts }) => appts.length);
     put("Agendas|Faltas", ({ appts }) => appts.filter((a) => a.status === "Falta" || a.status === "Faltou").length);
     put("Agendas|Taxa de presença", ({ appts }) => pct(appts.length - appts.filter((a) => a.status === "Falta" || a.status === "Faltou").length, appts.length));
-    put("Produtos|Vendas de produtos", ({ movs }) => movs.length);
+    put("Produtos|Vendas de produtos", ({ movs }) => movs.filter((m) => m.kind === "Saída").length);
     put("Produtos|Ticket médio produto", ({ prods }) => prods.length ? brl(prods.reduce((s, p) => s + Number(p.price), 0) / prods.length) : "R$ 0,00");
     put("Controles de Orto|Controles de orto", ({ appts }) => apptsSpec(appts, "Ortodontia").length);
-    put("Controles de Orto|Cancelamentos de orto", () => 0);
+    put("Controles de Orto|Cancelamentos de orto", ({ appts }) => apptsSpec(appts, "Ortodontia").filter((a) => a.status === "Cancelado").length);
     put("Sistema|Uso do Sistema", () => users.length);
-    put("Sistema|USO Qualidade", () => "0%");
     put("Sistema|Uso do Caixa", ({ txs }) => txs.length);
-    put("Sistema|% de Cadeados Abertos", () => "0%");
     const month = (list: typeof txs) => list.filter((t) => dec(t.createdAt));
     const sumKind = (list: typeof txs, kind: string) => list.filter((t) => t.kind === kind).reduce((acc, t) => acc + Number(t.amount), 0);
     put("Financeiro|Receitas do mês", ({ txs }) => brl(sumKind(month(txs), "Receita")));

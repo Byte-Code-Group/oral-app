@@ -79,6 +79,23 @@ export const SOURCE_BLOCKS = {
     principal: "modelos-de-mensagem",
     blocks: ["modelos-de-mensagem", "contextos"],
   },
+  procedures: {
+    principal: "procedimentos-genericos",
+    blocks: [
+      "gastos-proteticos",
+      "simbolos-graficos",
+      "procedimentos-genericos",
+      "simbolos-diagrama",
+      "tabela-intervencoes",
+      "tabela-radiologias",
+      "componentes-implante",
+      "tabela-implantes",
+    ],
+  },
+  invoices: {
+    principal: "nf-servico-matriz",
+    blocks: ["nf-servico-matriz", "nf-produto", "nf-servico-avulsa"],
+  },
   stockMovements: {
     principal: "ajustes-programados",
     blocks: ["ajustes-programados", "entrada-xml"],

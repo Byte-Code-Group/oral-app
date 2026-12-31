@@ -171,12 +171,17 @@ model Procedure {
   name String
   category String?
   price Decimal @default(0)
+  // Bloco de Configurações onde foi criado (separação de blocos).
+  // Nulo = anterior à separação, visível em Procedimentos Genéricos.
+  sourceBlock String?
   basePrice Decimal?
   bonus Decimal @default(0)
   disabled Boolean @default(false)
   items ProcedureItem[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([sourceBlock])
 }
 model ProcedureItem {
   id String @id @default(cuid())
@@ -563,6 +568,9 @@ model Invoice {
   dueDate DateTime?
   paidDate DateTime?
   billing String?
+  // Bloco de NF-e onde foi criada (separação de blocos). Nulo = anterior
+  // à separação ou boleto, visível em Nota Fiscal Serviço da Matriz.
+  sourceBlock String?
   // Unidade dona do boleto/nota (isolamento entre empresas/unidades).
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
@@ -570,4 +578,5 @@ model Invoice {
   updatedAt DateTime @updatedAt
 
   @@index([unitId])
+  @@index([sourceBlock])
 }

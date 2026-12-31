@@ -74,9 +74,9 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
   const kpis = useMemo(() => {
     const ativos = filtered.filter((i) => i.status !== "Cancelado");
     const emitidos = ativos.filter((i) => i.createdAt.slice(0, 10) >= daysAgoISO(30));
-    const recebidos = filtered.filter((i) => i.status === "Pago");
+    const recebidos = filtered.filter((i) => i.status === "Pago" && (i.paidDate || i.createdAt).slice(0, 10) >= daysAgoISO(30));
     const vencidos = filtered.filter((i) => i.status !== "Pago" && i.status !== "Cancelado" && i.dueDate && i.dueDate.slice(0, 10) < todayISO());
-    const aguardando = filtered.filter((i) => i.status === "Pendente" || i.status === "Aguardando pagamento");
+    const aguardando = filtered.filter((i) => (i.status === "Pendente" || i.status === "Aguardando pagamento") && !(i.dueDate && i.dueDate.slice(0, 10) < todayISO()));
     const sum = (rs: Invoice[]) => rs.reduce((s, r) => s + r.total, 0);
     const share = (n: number) => (filtered.length ? Math.round((n / filtered.length) * 100) : 0);
     return [
@@ -87,7 +87,7 @@ export default function BoletosDashboard({ invoices }: { invoices: Invoice[] }) 
     ];
   }, [filtered]);
 
-  const total = filtered.reduce((s, r) => s + r.total, 0);
+  const total = filtered.filter((i) => i.status !== "Cancelado").reduce((s, r) => s + r.total, 0);
   const perPage = 10;
   const { th, apply } = useSort(() => setPage(1));
   const pageRows = apply(filtered, (i, k) => i[k as keyof Invoice]).slice((page - 1) * perPage, page * perPage);
