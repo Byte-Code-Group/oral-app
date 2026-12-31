@@ -56,12 +56,19 @@ export default async function InicioPage() {
   let donut: { status: string; count: number }[] = [];
   let upcoming: Upcoming[] = [];
   let nps: { score: number; opinions: number; campaign: string; month: number; year: number } | null = null;
+  let overdueReceivable = 0;
+  let overdueCount = 0;
+  let birthdaysMonth = 0;
+  let birthdaysToday = 0;
+  let lowStock = 0;
+  let leadsNew = 0;
+  let leadReturnsToday = 0;
 
   try {
     if (user) favs = (await prisma.favoriteModule.findMany({ where: { userId: user.id } })).map((f) => f.module);
 
     const whereUnit = unitId ? { unitId } : {};
-    const [todayAppts, monthAppts, weekAppts, upcomingRaw, rev, revPrev, cCount, cNew, lMonth, lPrev, npsRow] = await Promise.all([
+    const [todayAppts, monthAppts, weekAppts, upcomingRaw, rev, revPrev, cCount, cNew, lMonth, lPrev, npsRow, overdueInst, birthdayClients, lowStockProducts, newLeads, returnLeads] = await Promise.all([
       prisma.appointment.findMany({ where: { ...whereUnit, date: { gte: todayStart, lt: tomorrowStart } } }),
       prisma.appointment.findMany({ where: { ...whereUnit, date: { gte: monthAgo, lt: tomorrowStart } }, select: { status: true } }),
       prisma.appointment.findMany({ where: { ...whereUnit, date: { gte: weekStart, lt: tomorrowStart } }, select: { date: true } }),
@@ -72,8 +79,21 @@ export default async function InicioPage() {
       prisma.client.count({ where: { ...whereUnit, createdAt: { gte: monthStart } } }),
       prisma.lead.count({ where: { ...whereUnit, createdAt: { gte: monthStart } } }),
       prisma.lead.count({ where: { ...whereUnit, createdAt: { gte: prevMonthStart, lt: monthStart } } }),
-      prisma.npsSurvey.findFirst({ where: whereUnit, orderBy: [{ year: "desc" }, { month: "desc" }] }),
+      prisma.npsSurvey.findFirst({ where: whereUnit, orderBy: [{ year: "desc" }, { month: "desc" }], include: { responses: true } }),
+      prisma.installment.findMany({ where: { ...whereUnit, kind: "Receber", remainingValue: { gt: 0 }, dueDate: { lt: todayStart }, status: { notIn: ["Pago", "Cancelado"] } }, select: { remainingValue: true } }),
+      prisma.client.findMany({ where: whereUnit, select: { birthDate: true } }),
+      prisma.stockProduct.findMany({ where: whereUnit, select: { quantity: true, minStock: true } }),
+      prisma.lead.count({ where: { ...whereUnit, status: "Novo" } }),
+      prisma.lead.count({ where: { ...whereUnit, nextActionAt: { lt: tomorrowStart }, status: { notIn: ["Convertido", "Perdido"] } } }),
     ]);
+    overdueCount = overdueInst.length;
+    overdueReceivable = overdueInst.reduce((acc, i) => acc + Number(i.remainingValue), 0);
+    const thisMonth = now.getMonth() + 1;
+    birthdaysMonth = birthdayClients.filter((c) => c.birthDate && c.birthDate.getUTCMonth() + 1 === thisMonth).length;
+    birthdaysToday = birthdayClients.filter((c) => c.birthDate && c.birthDate.getUTCMonth() + 1 === thisMonth && c.birthDate.getUTCDate() === now.getDate()).length;
+    lowStock = lowStockProducts.filter((p) => p.quantity <= p.minStock).length;
+    leadsNew = newLeads;
+    leadReturnsToday = returnLeads;
 
     todayCount = todayAppts.length;
     todayDone = todayAppts.filter((a) => a.status === "Atendido").length;
@@ -105,7 +125,14 @@ export default async function InicioPage() {
       professionalName: a.professional?.name ?? "—",
     }));
 
-    if (npsRow) nps = { score: npsRow.nps, opinions: npsRow.opinions, campaign: npsRow.campaign, month: npsRow.month, year: npsRow.year };
+    if (npsRow) {
+      // NPS calculado das respostas reais da campanha, não do contador gravado.
+      const responses = npsRow.responses;
+      const promoters = responses.filter((r) => r.score >= 9).length;
+      const detractors = responses.filter((r) => r.score <= 6).length;
+      const score = responses.length ? Math.round(((promoters - detractors) / responses.length) * 100) : npsRow.nps;
+      nps = { score, opinions: responses.length || npsRow.opinions, campaign: npsRow.campaign, month: npsRow.month, year: npsRow.year };
+    }
   } catch { /* sem banco: dashboard mostra zeros e estados vazios */ }
 
   const dateLine = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
@@ -117,9 +144,9 @@ export default async function InicioPage() {
   const CIRC = 2 * Math.PI * 42;
   let donutOffset = 0;
 
-  function kpi(icon: React.ReactNode, label: string, value: string, sub: string, varInfo?: { label: string; up: boolean | null }) {
-    return (
-      <div className="card card-hover p-4 sm:p-5">
+  function kpi(icon: React.ReactNode, label: string, value: string, sub: string, varInfo?: { label: string; up: boolean | null }, href?: string) {
+    const inner = (
+      <div className="card card-hover p-4 sm:p-5 h-full">
         <div className="flex items-center justify-between">
           <span className="kpi-label">{label}</span>
           <span className="icon-tile w-9 h-9 sm:w-10 sm:h-10 shrink-0" aria-hidden="true">{icon}</span>
@@ -136,6 +163,7 @@ export default async function InicioPage() {
         </div>
       </div>
     );
+    return href ? <Link href={href} className="block">{inner}</Link> : inner;
   }
 
   const quickActions = [
@@ -154,10 +182,17 @@ export default async function InicioPage() {
       </div>
 
       <div className="stagger grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        {kpi(<CalendarDays size={20} />, "Atendimentos hoje", String(todayCount), todayDone > 0 ? `${todayDone} concluído${todayDone === 1 ? "" : "s"}` : "nenhum concluído ainda")}
-        {kpi(<Wallet size={20} />, "Receita do mês", brl(revenue), "recebimentos pagos", revVar)}
-        {kpi(<Users size={20} />, "Clientes ativos", String(clientsCount), clientsNew > 0 ? `+${clientsNew} neste mês` : "nenhum cliente novo no mês")}
-        {kpi(<UserPlus size={20} />, "Novos leads", String(leadsMonth), "neste mês", leadsVar)}
+        {kpi(<CalendarDays size={20} />, "Atendimentos hoje", String(todayCount), todayDone > 0 ? `${todayDone} concluído${todayDone === 1 ? "" : "s"}` : "nenhum concluído ainda", undefined, "/oraldents/agenda")}
+        {kpi(<Wallet size={20} />, "Receita paga no mês", brl(revenue), "recebimentos pagos", revVar, "/oraldents/financeiro?sub=Boletos")}
+        {kpi(<Users size={20} />, "Clientes cadastrados", String(clientsCount), clientsNew > 0 ? `+${clientsNew} neste mês` : "nenhum cliente novo no mês", undefined, "/oraldents/clientes")}
+        {kpi(<UserPlus size={20} />, "Leads no mês", String(leadsMonth), `${leadsNew} novo${leadsNew === 1 ? "" : "s"} sem ação`, leadsVar, "/oraldents/crm?sub=Dashboard")}
+      </div>
+
+      <div className="stagger grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        {kpi(<Receipt size={20} />, "A receber vencido", brl(overdueReceivable), overdueCount > 0 ? `${overdueCount} parcela${overdueCount === 1 ? "" : "s"} vencida${overdueCount === 1 ? "" : "s"}` : "nenhuma parcela vencida", undefined, "/oraldents/relatorios?aba=Financeiro&sub=Cobran%C3%A7as%20Vencidas")}
+        {kpi(<Users size={20} />, "Aniversariantes do mês", String(birthdaysMonth), birthdaysToday > 0 ? `${birthdaysToday} faz${birthdaysToday === 1 ? "" : "em"} aniversário hoje` : "nenhum aniversário hoje", undefined, "/oraldents/relatorios?aba=Or%C3%A7%2FTratamentos&sub=Anivers%C3%A1rio%20Clientes")}
+        {kpi(<Target size={20} />, "Estoque abaixo do mínimo", String(lowStock), lowStock > 0 ? "produto(s) para repor" : "estoque dentro do mínimo", undefined, "/oraldents/estoque?sub=Cadastro%20Produto")}
+        {kpi(<CalendarPlus size={20} />, "Retornos de lead hoje", String(leadReturnsToday), leadReturnsToday > 0 ? "inclui atrasados" : "nenhum retorno pendente", undefined, "/oraldents/crm?sub=Dashboard")}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">

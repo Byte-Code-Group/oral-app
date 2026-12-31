@@ -213,6 +213,7 @@ model Package {
   // Bloco de origem (separação de blocos que compartilham a tabela).
   // Nulo = registro anterior à separação, visível no bloco principal.
   sourceBlock String?
+  items String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -226,6 +227,7 @@ model Evaluation {
   // Bloco de origem (separação de blocos que compartilham a tabela).
   // Nulo = registro anterior à separação, visível no bloco principal.
   sourceBlock String?
+  questions String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -246,6 +248,7 @@ model Appointment {
   notes String?
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
+  chairName String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -258,6 +261,11 @@ model Agreement {
   // Bloco de origem (separação de blocos que compartilham a tabela).
   // Nulo = registro anterior à separação, visível no bloco principal.
   sourceBlock String?
+  unitId String?
+  clientName String?
+  dueDate DateTime?
+  paidDate DateTime?
+  notes String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   plans Plan[]
@@ -286,6 +294,8 @@ model Lead {
   notes String?
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
+  convertedClientId String?
+  nextActionAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -327,6 +337,8 @@ model FinancialTransaction {
   sourceBlock String?
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
+  accountId String?
+  category String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -346,6 +358,13 @@ model Installment {
   // que compartilham a tabela). Nulo = registro anterior à separação.
   sourceBlock String?
   unitId String?
+  paidDate DateTime?
+  recurrenceId String?
+  installmentNumber Int?
+  totalInstallments Int?
+  agreementName String?
+  accountId String?
+  notes String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -387,6 +406,7 @@ model StockProduct {
   price Decimal @default(0)
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
+  sectionId String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -417,6 +437,7 @@ model Document {
   // Unidade dona do documento (isolamento entre empresas/unidades).
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
+  templateId String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -467,6 +488,7 @@ model NpsResponse {
   treatment String?
   motive String?
   date DateTime @default(now())
+  professionalName String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -483,6 +505,8 @@ model BiIndicator {
   p75 Decimal?
   lowerIsBetter Boolean @default(false)
   values BiIndicatorValue[]
+  category String?
+  autoSource String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -531,6 +555,9 @@ model DigitalSignature {
   // Bloco de origem (separação de blocos que compartilham a tabela).
   // Nulo = registro anterior à separação, visível no bloco principal.
   sourceBlock String?
+  unitId String?
+  signatureData String?
+  contentHash String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -554,6 +581,9 @@ model SmsCampaign {
   name String
   message String?
   status String @default("Ativa")
+  unitId String?
+  audience String?
+  sentAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -574,9 +604,45 @@ model Invoice {
   // Unidade dona do boleto/nota (isolamento entre empresas/unidades).
   unitId String?
   unit Unit? @relation(fields: [unitId], references: [id])
+  description String?
+  clientDocument String?
+  taxRate Decimal?
+  taxAmount Decimal?
+  xml String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([unitId])
   @@index([sourceBlock])
+}
+
+model MessageDispatch {
+  id String @id @default(cuid())
+  campaignId String?
+  channel String @default("WhatsApp")
+  recipientName String
+  phone String?
+  message String
+  status String @default("Pendente")
+  unitId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model AuditLog {
+  id String @id @default(cuid())
+  username String
+  action String
+  model String
+  recordId String?
+  unitId String?
+  createdAt DateTime @default(now())
+}
+model LoyaltyMovement {
+  id String @id @default(cuid())
+  clientName String
+  points Int
+  reason String
+  unitId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

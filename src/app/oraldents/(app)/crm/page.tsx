@@ -11,14 +11,16 @@ import CrudTable from "@/components/CrudTable";
 import LoadError from "@/components/LoadError";
 import { SelectBusca } from "@/components/SelectBusca";
 import { toast } from "@/lib/toast";
-import { fmtPhone } from "@/lib/masks";
+import { fmtPhone, onlyDigits } from "@/lib/masks";
+import DateInput from "@/components/DateInput";
+import { fmtDate } from "@/lib/utils";
 
 const BLOCKS = ["Dashboard", "Cadastro Leads", "Painéis"];
-const LEAD_COLS = [{ key: "name", label: "Nome" }, { key: "phone", label: "Telefone" }, { key: "origin", label: "Origem" }, { key: "status", label: "Status" }];
-const LEAD_FIELDS = [{ key: "name", label: "Nome" }, { key: "phone", label: "Telefone" }, { key: "origin", label: "Origem" }, { key: "interest", label: "Interesse" }, { key: "status", label: "Status" }];
+const LEAD_COLS = [{ key: "name", label: "Nome" }, { key: "phone", label: "Telefone" }, { key: "origin", label: "Origem" }, { key: "status", label: "Status" }, { key: "nextActionAt", label: "Próxima ação" }];
+const LEAD_FIELDS = [{ key: "name", label: "Nome" }, { key: "phone", label: "Telefone" }, { key: "origin", label: "Origem" }, { key: "interest", label: "Interesse" }, { key: "status", label: "Status" }, { key: "nextActionAt", label: "Próxima ação", type: "date" as const }, { key: "notes", label: "Observações" }];
 const STATUSES = ["Novo", "Em atendimento", "Agendado", "Convertido", "Perdido"];
 
-type Lead = { id: string; name: string; phone?: string; origin?: string; interest?: string; status: string; createdAt?: string };
+type Lead = { id: string; name: string; phone?: string; origin?: string; interest?: string; status: string; notes?: string; convertedClientId?: string | null; nextActionAt?: string | null; createdAt?: string };
 
 function useLeads() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
@@ -53,9 +55,81 @@ function countBy(leads: Lead[], key: "status" | "origin" | "interest") {
   return [...map.entries()].sort((a, b) => b[1] - a[1]);
 }
 
+/** Converte o lead em cliente de verdade: reaproveita cliente com o
+ *  mesmo telefone ou cria um novo, e grava o vínculo no lead. */
+async function convertLead(lead: Lead): Promise<string> {
+  const digits = onlyDigits(lead.phone ?? "").slice(-11);
+  let clientId = lead.convertedClientId ?? "";
+  if (!clientId && digits.length >= 10) {
+    const r = await fetch(`/api/crud/clients?q=${encodeURIComponent(digits)}&take=500`);
+    const j = await r.json().catch(() => ({ rows: [] }));
+    const found = (j.rows || []).find((c: { phone?: string }) => onlyDigits(String(c.phone ?? "")).slice(-11) === digits);
+    if (found) clientId = found.id;
+  }
+  if (!clientId) {
+    const r = await fetch("/api/crud/clients", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: lead.name, phone: lead.phone || null, origin: lead.origin || null, notes: lead.notes || null }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.row?.id) throw new Error(j.error || "Não foi possível criar o cliente.");
+    clientId = j.row.id;
+  }
+  const r = await fetch(`/api/crud/leads?id=${lead.id}`, {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "Convertido", convertedClientId: clientId, nextActionAt: null }),
+  });
+  if (!r.ok) throw new Error("Cliente criado, mas não foi possível marcar o lead como convertido.");
+  return clientId;
+}
+
+function LeadActions({ lead, onChanged }: { lead: Lead; onChanged: () => void }) {
+  const [nextAction, setNextAction] = useState((lead.nextActionAt ?? "").slice(0, 10));
+  const [busy, setBusy] = useState(false);
+  async function convert() {
+    setBusy(true);
+    try {
+      await convertLead(lead);
+      toast(`${lead.name} convertido em cliente.`);
+      onChanged();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Não foi possível converter o lead.", "err");
+    }
+    setBusy(false);
+  }
+  async function saveNextAction() {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/crud/leads?id=${lead.id}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nextActionAt: nextAction || null }),
+      });
+      if (!r.ok) throw new Error("save");
+      toast(nextAction ? `Retorno de ${lead.name} marcado para ${fmtDate(nextAction)}.` : `Retorno de ${lead.name} removido.`);
+      onChanged();
+    } catch {
+      toast("Não foi possível salvar a próxima ação.", "err");
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="mt-2 space-y-2">
+      {lead.convertedClientId || lead.status === "Convertido"
+        ? <p className="text-xs text-emerald-700 font-medium">Cliente vinculado ✓</p>
+        : <button className="btn-ghost w-full !min-h-9 text-small" disabled={busy} onClick={convert}>{busy ? "Convertendo..." : "Converter em cliente"}</button>}
+      <div className="flex items-end gap-2">
+        <label className="field-label flex-1">Próxima ação
+          <DateInput wrapClassName="mt-1" value={nextAction} onChange={setNextAction} label="Próxima ação" />
+        </label>
+        <button className="btn-ghost !min-h-10 text-small" disabled={busy} onClick={saveNextAction}>Salvar</button>
+      </div>
+    </div>
+  );
+}
+
 /** Dashboard do CRM: funil por status, origem e interesse, dos leads reais. */
 function CrmDashboard() {
-  const { leads, error } = useLeads();
+  const { leads, error, load } = useLeads();
   if (error) return <LoadError>{error}</LoadError>;
   if (!leads) return <div className="skeleton" aria-label="Carregando"><div className="skeleton-row" /><div className="skeleton-row" /></div>;
   const converted = leads.filter((l) => l.status === "Convertido").length;
@@ -75,6 +149,32 @@ function CrmDashboard() {
             <p className="text-xs text-slate-500 mt-1">{c.label}</p>
           </div>
         ))}
+      </div>
+      <div className="card p-5">
+        <h3 className="card-title mb-3">Retornos de hoje e atrasados</h3>
+        {(() => {
+          const today = new Date().toISOString().slice(0, 10);
+          const due = leads.filter((l) => l.nextActionAt && l.nextActionAt.slice(0, 10) <= today && !["Convertido", "Perdido"].includes(l.status))
+            .sort((a, b) => String(a.nextActionAt).localeCompare(String(b.nextActionAt)));
+          if (due.length === 0) return <p className="text-sm text-slate-500">Nenhum retorno marcado para hoje. Marque a próxima ação no cartão do lead em Painéis.</p>;
+          return (
+            <ul className="divide-y divide-slate-100">
+              {due.map((lead) => (
+                <li key={lead.id} className="py-3 grid md:grid-cols-[1fr_320px] gap-3 items-start">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{lead.name}
+                      <span className={`pill ml-2 ${lead.nextActionAt!.slice(0, 10) < today ? "pill-danger" : "pill-warning"}`}>
+                        {lead.nextActionAt!.slice(0, 10) < today ? `Atrasado desde ${fmtDate(lead.nextActionAt!)}` : "Hoje"}
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">{[lead.phone ? fmtPhone(lead.phone) : "", lead.origin, lead.interest, lead.status].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <LeadActions lead={lead} onChanged={load} />
+                </li>
+              ))}
+            </ul>
+          );
+        })()}
       </div>
       <div className="grid md:grid-cols-3 gap-4">
         {([["Funil por status", "status"], ["Por origem", "origin"], ["Por interesse", "interest"]] as const).map(([title, key]) => (
@@ -100,7 +200,7 @@ function CrmDashboard() {
 
 /** Painéis do CRM: kanban por status; trocar o status no cartão move o lead. */
 function CrmPaineis() {
-  const { leads, error, setLeads } = useLeads();
+  const { leads, error, setLeads, load } = useLeads();
   if (error) return <LoadError>{error}</LoadError>;
   if (!leads) return <div className="skeleton" aria-label="Carregando"><div className="skeleton-row" /><div className="skeleton-row" /></div>;
 
@@ -142,6 +242,7 @@ function CrmPaineis() {
                     {STATUSES.map((s) => <option key={s}>{s}</option>)}
                   </SelectBusca>
                 </label>
+                <LeadActions lead={lead} onChanged={load} />
               </div>
             ))}
           </div>
@@ -160,7 +261,20 @@ function CrmPage() {
         <InlineBlock title={active} onBack={() => setActive(null)}>
           {active === "Dashboard" ? <CrmDashboard />
             : active === "Painéis" ? <CrmPaineis />
-            : <CrudTable model="leads" columns={LEAD_COLS} createLabel="Novo Lead" fields={LEAD_FIELDS} />}
+            : <CrudTable model="leads" columns={LEAD_COLS} createLabel="Novo Lead" fields={LEAD_FIELDS}
+                extraAction={(row) => {
+                  const lead = row as unknown as Lead;
+                  if (lead.convertedClientId || lead.status === "Convertido") return null;
+                  return (
+                    <button title="Converter em cliente" className="btn-ghost !min-h-8 text-xs px-2"
+                      onClick={async () => {
+                        try { await convertLead(lead); toast(`${lead.name} convertido em cliente.`); }
+                        catch (e) { toast(e instanceof Error ? e.message : "Não foi possível converter o lead.", "err"); }
+                      }}>
+                      Converter
+                    </button>
+                  );
+                }} />}
         </InlineBlock>
       ) : (
         <>

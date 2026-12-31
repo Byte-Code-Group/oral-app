@@ -12,7 +12,8 @@ import BlockHub from "@/components/BlockHub";
 import Drawer from "@/components/Drawer";
 import { toast } from "@/lib/toast";
 import { SelectBusca } from "@/components/SelectBusca";
-import { isCompletePhone, maskPhone } from "@/lib/masks";
+import { isCompletePhone, maskPhone, onlyDigits } from "@/lib/masks";
+import DateInput from "@/components/DateInput";
 import { LEAD_ORIGENS, LEAD_TRATAMENTOS } from "@/lib/options";
 
 const BLOCKS = ["Cadastrar Leads Redes Sociais", "Cadastrar Leads Comércio"];
@@ -41,6 +42,8 @@ function LeadForm({ bloco, onClose }: { bloco?: string | null; onClose: () => vo
     }).catch(() => { /* sem lista: o lead vai para a unidade da sessão */ });
   }, []);
   const [patients, setPatients] = useState([{ name: "", phone: "", phone2: "", origem: origemPadrao, tratamento: "Selecione" }]);
+  const [nextActionAt, setNextActionAt] = useState("");
+  const [dupWarning, setDupWarning] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   function setQtdN(n: number) {
@@ -52,6 +55,7 @@ function LeadForm({ bloco, onClose }: { bloco?: string | null; onClose: () => vo
     });
   }
   function setPatient(i: number, k: "name" | "phone" | "phone2" | "origem" | "tratamento", v: string) {
+    setDupWarning(null);
     setPatients((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   }
 
@@ -61,6 +65,32 @@ function LeadForm({ bloco, onClose }: { bloco?: string | null; onClose: () => vo
     if (valid.length === 0) { toast("Informe ao menos o nome de um paciente.", "err"); return; }
     const badPhone = valid.find((p) => (p.phone.trim() && !isCompletePhone(p.phone)) || (p.phone2.trim() && !isCompletePhone(p.phone2)));
     if (badPhone) { toast(`Confira o telefone de ${badPhone.name}: complete como em (00) 00000-0000.`, "err"); return; }
+    // Deduplicação por telefone: avisa antes de gravar lead repetido
+    // (mesmo telefone já em lead/cliente ou repetido no formulário).
+    if (!dupWarning) {
+      try {
+        const [leadsR, clientsR] = await Promise.all([
+          fetch("/api/crud/leads?take=500").then((r) => r.json()).catch(() => ({ rows: [] })),
+          fetch("/api/crud/clients?take=500").then((r) => r.json()).catch(() => ({ rows: [] })),
+        ]);
+        const known = new Map<string, string>();
+        for (const l of leadsR.rows || []) if (onlyDigits(String(l.phone ?? "")).length >= 10) known.set(onlyDigits(String(l.phone)).slice(-11), `lead ${l.name}`);
+        for (const c of clientsR.rows || []) if (onlyDigits(String(c.phone ?? "")).length >= 10) known.set(onlyDigits(String(c.phone)).slice(-11), `cliente ${c.name}`);
+        const seen = new Set<string>();
+        const dups: string[] = [];
+        for (const p of valid) {
+          const digits = onlyDigits(p.phone).slice(-11);
+          if (digits.length < 10) continue;
+          if (seen.has(digits)) dups.push(`${p.name} (telefone repetido no formulário)`);
+          else if (known.has(digits)) dups.push(`${p.name} (telefone já é do ${known.get(digits)})`);
+          seen.add(digits);
+        }
+        if (dups.length) {
+          setDupWarning(`Telefone já conhecido: ${dups.join("; ")}. Confira antes de duplicar — clique em Enviar mesmo assim se for intencional.`);
+          return;
+        }
+      } catch { /* sem checagem, o envio segue */ }
+    }
     setSaving(true);
     let saved = 0;
     const filialUnitId = filial || undefined;
@@ -69,7 +99,7 @@ function LeadForm({ bloco, onClose }: { bloco?: string | null; onClose: () => vo
       for (const p of valid) {
         const r = await fetch("/api/crud/leads", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: p.name, phone: p.phone, origin: p.origem, interest: p.tratamento === "Selecione" ? "" : p.tratamento, status: "Novo", unitId: filialUnitId, notes: `Campanha: ${campanha} | Filial: ${filialName} | Tel2: ${p.phone2}` }),
+          body: JSON.stringify({ name: p.name, phone: p.phone, origin: p.origem, interest: p.tratamento === "Selecione" ? "" : p.tratamento, status: "Novo", unitId: filialUnitId, nextActionAt: nextActionAt || null, notes: `Campanha: ${campanha} | Filial: ${filialName} | Tel2: ${p.phone2}` }),
         });
         if (!r.ok) {
           const j = await r.json().catch(() => ({}));
@@ -95,7 +125,7 @@ function LeadForm({ bloco, onClose }: { bloco?: string | null; onClose: () => vo
       footer={
         <div className="flex gap-2">
           <button onClick={enviar} disabled={saving} className="btn-primary flex-1">
-            <Send size={16} />{saving ? "Enviando..." : "Enviar"}
+            <Send size={16} />{saving ? "Enviando..." : dupWarning ? "Enviar mesmo assim" : "Enviar"}
           </button>
           <button onClick={onClose} className="btn-ghost">Cancelar</button>
         </div>
@@ -141,6 +171,10 @@ function LeadForm({ bloco, onClose }: { bloco?: string | null; onClose: () => vo
             </div>
           ))}
           
+          {dupWarning && <p className="text-sm rounded-control px-3 py-2 bg-amber-50 text-amber-800" role="alert">{dupWarning}</p>}
+          <label className="field-label">Próxima ação (retorno)
+            <DateInput wrapClassName="mt-1.5 w-48" value={nextActionAt} onChange={setNextActionAt} label="Próxima ação" />
+          </label>
           <label className="field-label">Filial:
             <SelectBusca className="input-box !w-64 mt-1 block" value={filial} onChange={(e) => setFilial(e.target.value)}>
               {filiais.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}

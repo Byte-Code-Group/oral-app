@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Home, Coins, Search, Printer } from "lucide-react";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
@@ -7,22 +7,23 @@ import VoltarButton from "@/components/VoltarButton";
 import { toast } from "@/lib/toast";
 import { useSort } from "@/components/useSort";
 import MonthInput from "@/components/MonthInput";
+import { printSheet } from "@/lib/print";
 
+const LEAD_ORIGENS = ["3S", "Facebook", "Google", "Indicação (Cap. Interna)", "Instagram", "Panfletagem", "Parceria (Urna)", "Projeto empresa (Convênio)", "Projeto Escola", "Site", "W3V"];
 const SECTIONS: Record<string, string[]> = {
-  "Cadeira": ["Cadeiras"],
-  "Captação": ["n. Ficha Rapida", "n. F. Rapida s/ Acao", "% Cadast/Ficha Rapida", "n. Cadastrados 30D", "% Cadastr/Med.Cadastr", "Cadastrados 30D / Cadeira", "n. Fidelizados", "% Orto Finaliz/Orto Efet.", "Finalizados de ORTO", "Cad. Sem Tratamento", "% Cadastro s/ Tratamen.", "Pacientes Unicos", "Pacientes Unicos - C.G.", "% Indicados / Cadastr"],
-  "Captação IND": ["Cadastro Panfletagem Mês", "Pac Únicos"],
-  "Clínica Geral": ["Tratamentos", "Trat. do Mês", "Efetivados n. de C.G.", "% Efet. C.G. sobre Orç.", "Media Parcelamento C.G."],
-  "Prótese": ["Tratamentos", "Trat. do Mês", "Efetivados"],
-  "Implante": ["Tratamentos", "Trat. do Mês", "Efetivados"],
-  "Ortodontia": ["Tratamentos", "Trat. do Mês", "Efetivados", "Assinaturas"],
-  "Agendas": ["Agendamentos", "Faltas", "Taxa de presença"],
-  "Produtos": ["Vendas de produtos", "Ticket médio produto"],
-  "Controles de Orto": ["Controles de orto", "Cancelamentos de orto"],
-  "Sistema": ["Uso do Sistema", "Uso do Caixa"],
+  "Estrutura": ["Cadeiras (saldo atual)", "Clientes cadastrados (saldo atual)", "Contratos/convênios ativos (saldo atual)", "Produtos abaixo do mínimo (saldo atual)", "Valor em estoque (saldo atual)"],
+  "Captação": ["Leads captados no mês", "Leads novos sem ação (saldo atual)", "Leads convertidos no mês", "% Conversão de leads do mês", "Clientes novos no mês", "Clientes novos por cadeira no mês", "Clientes com convênio (saldo atual)", "% Clientes indicados no mês", "Pacientes únicos atendidos no mês"],
+  "Captação por origem": LEAD_ORIGENS.map((o) => `Leads ${o} no mês`),
+  "Clínica Geral": ["Agendamentos no mês", "Atendidos no mês", "% Efetivação no mês", "Cancelamentos no mês"],
+  "Prótese": ["Agendamentos no mês", "Atendidos no mês", "% Efetivação no mês", "Cancelamentos no mês"],
+  "Implante": ["Agendamentos no mês", "Atendidos no mês", "% Efetivação no mês", "Cancelamentos no mês"],
+  "Ortodontia": ["Agendamentos no mês", "Atendidos no mês", "% Efetivação no mês", "Cancelamentos no mês"],
+  "Agendas": ["Agendamentos no mês", "Atendidos no mês", "Faltas no mês", "Cancelamentos no mês", "Taxa de presença no mês", "Retornos vencidos (saldo atual)"],
+  "Produtos": ["Saídas de estoque no mês", "Entradas de estoque no mês"],
+  "Sistema": ["Ações registradas no mês (auditoria)", "Lançamentos financeiros no mês"],
 };
 const FINANCEIRO_SECTIONS: Record<string, string[]> = {
-  "Financeiro": ["Receitas do mês", "Despesas do mês", "Saldo do mês", "Lançamentos do mês", "Parcelas a receber", "Parcelas a pagar"],
+  "Financeiro": ["Receitas pagas no mês", "Despesas pagas no mês", "Saldo do mês", "Ticket médio no mês", "Parcelas a receber (saldo atual)", "Parcelas a pagar (saldo atual)", "A receber vencido (saldo atual)", "% Inadimplência (saldo atual)", "Valor médio da parcela a receber no mês"],
 };
 // Coluna do total; o rótulo mostrado é o mês calculado (mm/aaaa).
 const TOTAL_COL = "__total";
@@ -36,7 +37,7 @@ export default function DesempenhoPage() {
   const [tab, setTab] = useState("Geral");
   const [values, setValues] = useState<KpiValues | null>(null);
   const [loading, setLoading] = useState(false);
-  const [checked, setChecked] = useState<Set<string>>(new Set(["Cadeira|Cadeiras", "Captação|n. Cadastrados 30D", "Agendas|Agendamentos"]));
+  const [checked, setChecked] = useState<Set<string>>(new Set(["Captação|Leads captados no mês", "Captação|Clientes novos no mês", "Agendas|Agendamentos no mês"]));
   // Unidades vêm da API (todas as cadastradas); desmarcadas ficam em hiddenCols.
   const [unitCols, setUnitCols] = useState<string[]>([]);
   const [hiddenCols, setHiddenCols] = useState<Set<string>>(new Set());
@@ -45,6 +46,8 @@ export default function DesempenhoPage() {
   const periodLabel = `${calcMes.slice(5, 7)}/${calcMes.slice(0, 4)}`;
   const shown = (c: string) => !hiddenCols.has(c);
   const [onlyChecked, setOnlyChecked] = useState(false);
+
+  useEffect(() => { filtrar(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   function toggle(k: string) {
     setChecked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
@@ -68,6 +71,7 @@ export default function DesempenhoPage() {
   }
 
   const { th, apply } = useSort();
+  const sheetRef = useRef<HTMLDivElement>(null);
   const cell = (sec: string, label: string, col: string) => {
     if (!values) return "";
     const v = values[`${sec}|${label}`];
@@ -97,16 +101,16 @@ export default function DesempenhoPage() {
           <label className="text-sm font-medium text-slate-700">Mês <span className="block !w-44 mt-1"><MonthInput value={mes} onChange={setMes} label="Mês" /></span></label>
           <label className="flex items-center gap-1.5 text-sm pb-2"><input type="checkbox" checked={onlyChecked} onChange={(e) => setOnlyChecked(e.target.checked)} /> Mostrar só indicadores marcados</label>
           <button className="btn-primary" onClick={filtrar} disabled={loading}><span className="inline-flex items-center gap-1.5"><Search size={15} />{loading ? "Calculando..." : "Filtrar"}</span></button>
-          <button className="btn-ghost" onClick={() => window.print()}><span className="inline-flex items-center gap-1.5"><Printer size={15} />Imprimir</span></button>
+          <button className="btn-ghost" onClick={() => printSheet(sheetRef.current, `Desempenho ${periodLabel}`)} disabled={!values}><span className="inline-flex items-center gap-1.5"><Printer size={15} />Imprimir</span></button>
           <span className="text-sm text-slate-500">Legenda: <span className="pill pill-info">Calculado agora</span></span>
         </div>
 
         {!values ? (
           <p className="empty-state">Selecione o mês e clique em Filtrar para calcular os indicadores{tab === "Financeiro" ? " financeiros" : ""}.</p>
         ) : (
-          <div className="print-area mt-6">
+          <div ref={sheetRef} className="print-area mt-6">
           <h2 className="print-title text-lg font-bold text-slate-900 mb-1">Desempenho {tab} — {periodLabel}</h2>
-          <p className="print-meta text-xs text-slate-500 mb-3">Indicadores do mês e acumulados calculados do banco. Gerado em {new Date().toLocaleString("pt-BR")}.</p>
+          <p className="print-meta text-xs text-slate-500 mb-3">Indicadores do mês escolhido; os marcados (saldo atual) são a posição de hoje. Calculado do banco. Gerado em {new Date().toLocaleString("pt-BR")}.</p>
           <div className="table-wrap">
             <table className="data-table min-w-[720px]">
               <thead>
@@ -154,7 +158,7 @@ export default function DesempenhoPage() {
             </label>
           ))}
         </div>
-        <p className="text-xs text-slate-500 mt-4">Os KPIs são calculados a partir dos dados do banco. Atenção: só os indicadores com “do Mês/30D” e os financeiros usam o mês escolhido; os demais são acumulados de todo o histórico.</p>
+        <p className="text-xs text-slate-500 mt-4">Todo indicador “no mês” filtra pelo mês escolhido (agenda pela data, captação pelo cadastro, financeiro pelo pagamento). Indicador “(saldo atual)” é a posição de hoje, independente do mês.</p>
       </div>
       <VoltarButton />
     </div>

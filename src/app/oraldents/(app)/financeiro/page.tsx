@@ -9,54 +9,95 @@ import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
 import InlineBlock from "@/components/InlineBlock";
-import CrudTable from "@/components/CrudTable";
+import ParcelasPanel from "@/components/convenio-financeiro/parcelas";
+import {
+  CartaoFidelidade, CobrancasRecorrencia, ContasClinica,
+  MensalidadeContratoOralvidasFin, PagamentoPremiacao,
+  RecebimentoMensalidadeDentalvidasFin, VendasPagTodos,
+} from "@/components/convenio-financeiro/financeiro";
+import { isDentalvidas, isOverdueInstallment } from "@/components/convenio-financeiro/api";
 
-const TX_COLS = [{ key: "description", label: "Descrição" }, { key: "amount", label: "Valor" }, { key: "status", label: "Status" }, { key: "payerPayee", label: "Cliente/Fornecedor" }];
-const TX_FIELDS = [{ key: "description", label: "Descrição" }, { key: "kind", label: "Tipo" }, { key: "amount", label: "Valor", type: "number" }, { key: "payerPayee", label: "Cliente/Fornecedor" }, { key: "dueDate", label: "Vencimento", type: "date" }, { key: "paidDate", label: "Data do pagamento", type: "date" }, { key: "status", label: "Status" }];
-const INST_COLS = [{ key: "description", label: "Descrição" }, { key: "totalValue", label: "Valor Total" }, { key: "remainingValue", label: "Valor Restante" }, { key: "status", label: "Status" }];
-const INST_FIELDS = [{ key: "description", label: "Descrição" }, { key: "totalValue", label: "Valor Total", type: "number" }, { key: "remainingValue", label: "Valor Restante", type: "number" }, { key: "clientName", label: "Cliente" }, { key: "supplierName", label: "Fornecedor" }, { key: "dueDate", label: "Vencimento", type: "date" }, { key: "kind", label: "Tipo (Receber/Pagar)" }, { key: "status", label: "Status" }];
-const INST_CLIENTE = INST_FIELDS.filter((f) => f.key !== "supplierName");
-const INST_FORNECEDOR = INST_FIELDS.filter((f) => f.key !== "clientName");
-const ACC_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }];
-const ACC_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "bank", label: "Banco" }, { key: "agency", label: "Agência" }, { key: "accountNumber", label: "Número da conta" }, { key: "description", label: "Descrição" }];
-
-const MODEL_BY_BLOCK: Record<string, { model: string; cols: typeof TX_COLS; fields: typeof TX_FIELDS; label: string; scope?: string; defaults?: Record<string, string> }> = {
-  "Conta Corrente Clinica": { model: "financialAccounts", cols: ACC_COLS, fields: ACC_FIELDS, label: "Nova Conta" },
-  "Conta Corrente Crédito Cliente": { model: "installments", cols: INST_COLS, fields: INST_CLIENTE, label: "Nova Parcela", scope: "conta-corrente-credito-cliente", defaults: { kind: "Receber" } },
-  "Conta Corrente Cliente": { model: "installments", cols: INST_COLS, fields: INST_CLIENTE, label: "Nova Parcela", scope: "conta-corrente-cliente", defaults: { kind: "Receber" } },
-  "Conta Corrente Prestador": { model: "installments", cols: INST_COLS, fields: INST_FORNECEDOR, label: "Nova Parcela", scope: "conta-corrente-prestador", defaults: { kind: "Pagar" } },
-  "Pagamento Premiação": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento", scope: "pagamento-premiacao" },
-  "Cobranças Recorrência": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança", scope: "cobrancas-recorrencia" },
-  "Vendas Pag Todos": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento", scope: "vendas-pag-todos" },
-  "Cartão Fidelidade": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Lançamento", scope: "cartao-fidelidade" },
-  "Cobranças": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança", scope: "cobrancas" },
-  "Mensalidade Contrato Oralvidas": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Parcela", scope: "mensalidade-contrato-oralvidas" },
-  "Cobranças Dentalvidas": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança", scope: "cobrancas-dentalvidas" },
-  "Cobranças Dentalvidas Pacientes Não Cobrados": { model: "installments", cols: INST_COLS, fields: INST_FIELDS, label: "Nova Cobrança", scope: "cobrancas-dentalvidas-nao-cobrados" },
-  "Recebimento Mensalidade Dentalvidas": { model: "financialTransactions", cols: TX_COLS, fields: TX_FIELDS, label: "Novo Recebimento", scope: "recebimento-mensalidade-dentalvidas" },
-};
+/** Cada bloco do Financeiro é operacional: baixar, parcial, gerar
+ *  parcelas, saldo calculado — nada de lista vazia com nome bonito. */
+function BlocoFinanceiro({ active }: { active: string }) {
+  switch (active) {
+    case "Conta Corrente Clinica":
+      return <ContasClinica />;
+    case "Conta Corrente Crédito Cliente":
+      return (
+        <ParcelasPanel scope="conta-corrente-credito-cliente" party="cliente" defaultKind="Receber"
+          emptyNote="Nenhum crédito de cliente lançado. Lance o crédito concedido ou gere o carnê em parcelas mensais; baixe conforme o cliente paga." />
+      );
+    case "Conta Corrente Cliente":
+      return (
+        <ParcelasPanel scope="conta-corrente-cliente" party="cliente" defaultKind="Receber"
+          emptyNote="Nenhuma parcela de cliente nesta conta corrente. Lance a parcela ou gere o carnê do tratamento; baixar e pagamento parcial ficam nos botões da linha." />
+      );
+    case "Conta Corrente Prestador":
+      return (
+        <ParcelasPanel scope="conta-corrente-prestador" party="fornecedor" defaultKind="Pagar"
+          emptyNote="Nenhuma parcela a pagar a prestador/fornecedor. Lance o repasse ou gere as parcelas mensais; baixe quando pagar." />
+      );
+    case "Pagamento Premiação":
+      return <PagamentoPremiacao />;
+    case "Cobranças Recorrência":
+      return <CobrancasRecorrencia />;
+    case "Vendas Pag Todos":
+      return <VendasPagTodos />;
+    case "Cartão Fidelidade":
+      return <CartaoFidelidade />;
+    case "Cobranças":
+      return (
+        <ParcelasPanel scope="cobrancas" party="ambos" defaultKind="Receber" createLabel="Nova Cobrança"
+          emptyNote="Nenhuma cobrança lançada. Crie a cobrança ou gere o carnê em parcelas mensais; vencidas ficam destacadas em vermelho com os dias de atraso." />
+      );
+    case "Mensalidade Contrato Oralvidas":
+      return <MensalidadeContratoOralvidasFin />;
+    case "Cobranças Dentalvidas":
+      return (
+        <ParcelasPanel scope="cobrancas-dentalvidas" party="cliente" defaultKind="Receber"
+          agreementName="Dentalvidas" createLabel="Nova Cobrança"
+          emptyNote="Nenhuma cobrança Dentalvidas lançada. As mensalidades geradas em Convênio > Mensalidades Dentalvidas aparecem aqui também; baixe, parcele ou lance cobrança avulsa." />
+      );
+    case "Cobranças Dentalvidas Pacientes Não Cobrados":
+      return (
+        <ParcelasPanel party="cliente" defaultKind="Receber" agreementName="Dentalvidas"
+          allowCreate={false} allowGenerate={false} cobrar
+          filter={(i) => isOverdueInstallment(i) && i.kind !== "Pagar" &&
+            (isDentalvidas(i.agreementName, i.description) || i.sourceBlock === "cobrancas-dentalvidas")}
+          emptyNote="Nenhum paciente Dentalvidas vencido sem cobrança. Esta lista é um filtro real: parcelas Dentalvidas vencidas e não pagas. O botão de telefone registra a tentativa de cobrança na parcela." />
+      );
+    case "Recebimento Mensalidade Dentalvidas":
+      return <RecebimentoMensalidadeDentalvidasFin />;
+    default:
+      return null;
+  }
+}
 
 function FinanceiroPage() {
   const [active, setActive] = usePageParam("sub", FINANCEIRO_BLOCKS);
   const router = useRouter();
-  const cfg = active ? MODEL_BY_BLOCK[active] : undefined;
 
-  // "Boletos" e "Dashboard Financeiro" vivem na página de dashboard.
+  // "Boletos" e "Dashboard Financeiro" vivem na página de dashboard,
+  // cada um com a sua visão (?tipo=boletos | ?tipo=dashboard).
   useEffect(() => {
-    if (active === "Dashboard Financeiro" || active === "Boletos") router.push("/oraldents/financeiro/dashboard");
+    if (active === "Dashboard Financeiro") router.push("/oraldents/financeiro/dashboard?tipo=dashboard");
+    else if (active === "Boletos") router.push("/oraldents/financeiro/dashboard?tipo=boletos");
   }, [active, router]);
 
   function select(name: string) {
-    if (name === "Dashboard Financeiro" || name === "Boletos") router.push("/oraldents/financeiro/dashboard");
+    if (name === "Dashboard Financeiro") router.push("/oraldents/financeiro/dashboard?tipo=dashboard");
+    else if (name === "Boletos") router.push("/oraldents/financeiro/dashboard?tipo=boletos");
     else setActive(name);
   }
 
+  const isDashboard = active === "Dashboard Financeiro" || active === "Boletos";
   return (
     <div>
       <SectionHeader title="Financeiro" icon={<ModuleIcon slug="financeiro" size={20} />} />
-      {active && cfg ? (
+      {active && !isDashboard ? (
         <InlineBlock title={active} onBack={() => setActive(null)}>
-          <CrudTable key={active} model={cfg.model} columns={cfg.cols} createLabel={cfg.label} fields={cfg.fields} scopeFilter={cfg.scope} fieldDefaults={cfg.defaults} />
+          <BlocoFinanceiro key={active} active={active} />
         </InlineBlock>
       ) : (
         <>

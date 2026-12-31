@@ -10,7 +10,7 @@ import { useSort } from "./useSort";
 import { SelectBusca } from "./SelectBusca";
 
 type Section = { id: string; code: string; name: string; unitId: string | null };
-type Product = { id: string; unitId: string | null };
+type Product = { id: string; unitId: string | null; sectionId?: string | null; name?: string; quantity?: number; minStock?: number };
 
 /** Seções de estoque: lista com filtros reais e criar/editar no painel lateral. */
 export default function SecaoEstoqueModal({ units, onClose }: { units: { id: string; name: string }[]; onClose: () => void }) {
@@ -31,12 +31,19 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [r1, r2] = await Promise.all([
-        fetch("/api/crud/stockSections?take=500"),
-        fetch("/api/crud/stockProducts?take=500"),
-      ]);
-      const j1 = await r1.json().catch(() => ({}));
-      const j2 = await r2.json().catch(() => ({}));
+      const fetchAllPages = async (model: string) => {
+        const first = await fetch(`/api/crud/${model}?take=500&page=1`);
+        const j = await first.json().catch(() => ({}));
+        if (!first.ok) return { ok: false, j };
+        const pages = Math.min(20, Math.ceil((j.total || 0) / 500));
+        const rest = pages > 1
+          ? await Promise.all(Array.from({ length: pages - 1 }, (_, i) => fetch(`/api/crud/${model}?take=500&page=${i + 2}`).then((r) => r.json()).catch(() => ({ rows: [] }))))
+          : [];
+        return { ok: true, j: { rows: [j, ...rest].flatMap((x) => x.rows || []) } };
+      };
+      const [s1, s2] = await Promise.all([fetchAllPages("stockSections"), fetchAllPages("stockProducts")]);
+      const r1 = { ok: s1.ok }, r2 = { ok: s2.ok };
+      const j1 = s1.j, j2 = s2.j;
       if (!r1.ok || !r2.ok) {
         setLoadError(j1.error || j2.error || "Não foi possível carregar as seções de estoque.");
         return;
@@ -65,9 +72,13 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
     (!fName || r.name.toLowerCase().includes(fName.toLowerCase()))
   );
   const perPage = 10;
-  const productCount = (r: Section) => products.filter((p) => p.unitId === r.unitId).length;
+  // Conta os produtos DA SEÇÃO (sectionId), não os da unidade inteira.
+  const sectionProducts = (r: Section) => products.filter((p) => p.sectionId === r.id);
+  const productCount = (r: Section) => sectionProducts(r).length;
+  const lowCount = (r: Section) => sectionProducts(r).filter((p) => (p.minStock ?? 0) > 0 && (p.quantity ?? 0) < (p.minStock ?? 0)).length;
+  const unassigned = products.filter((p) => !p.sectionId).length;
   const { th, apply } = useSort(() => setPage(1));
-  const pageRows = apply(filtered, (r, k) => (k === "unit" ? unitName(r.unitId) : k === "products" ? productCount(r) : k === "code" ? r.code : r.name)).slice((page - 1) * perPage, page * perPage);
+  const pageRows = apply(filtered, (r, k) => (k === "unit" ? unitName(r.unitId) : k === "products" ? productCount(r) : k === "low" ? lowCount(r) : k === "code" ? r.code : r.name)).slice((page - 1) * perPage, page * perPage);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -160,16 +171,17 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
         ) : (
           <div className="table-wrap mt-4 ">
             <table className="data-table min-w-[560px]">
-              <thead><tr>{th("code", "Cód")}{th("unit", "Unidade")}{th("name", "Nome da seção")}{th("products", "Produtos na unidade")}<th>Ações</th></tr></thead>
+              <thead><tr>{th("code", "Cód")}{th("unit", "Unidade")}{th("name", "Nome da seção")}{th("products", "Produtos na seção")}{th("low", "Abaixo do mínimo")}<th>Ações</th></tr></thead>
               <tbody>
                 {pageRows.length === 0 ? (
-                  <tr><td colSpan={5} className="empty-cell">Nenhuma seção encontrada.</td></tr>
+                  <tr><td colSpan={6} className="empty-cell">Nenhuma seção encontrada.</td></tr>
                 ) : pageRows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.code}</td>
                     <td>{unitName(r.unitId)}</td>
                     <td>{r.name}</td>
                     <td>{productCount(r)}</td>
+                    <td>{lowCount(r) > 0 ? <span className="pill pill-warning">{lowCount(r)}</span> : "0"}</td>
                     <td>
                       <span className="flex gap-1">
                         <button onClick={() => { setForm({ id: r.id, code: r.code, name: r.name }); }} title="Editar" aria-label={`Editar seção ${r.name}`} className="btn-icon btn-icon-sm"><Pencil size={15} /></button>
@@ -189,6 +201,11 @@ export default function SecaoEstoqueModal({ units, onClose }: { units: { id: str
         </div>
       </div>
 
+      {unassigned > 0 && (
+        <p className="text-sm text-slate-500 mt-3">
+          {unassigned} produto{unassigned === 1 ? "" : "s"} sem seção — atribua a seção no Cadastro Produto para entrar nesta contagem.
+        </p>
+      )}
       {form && (
         <Drawer
           title={form.id ? "Editar seção" : "Nova seção"}

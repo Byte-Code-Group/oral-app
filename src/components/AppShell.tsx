@@ -8,7 +8,7 @@ import Topbar, { type TopbarUnit } from "./Topbar";
  *  + topbar + conteúdo com animação suave de entrada a cada
  *  navegação. Em telas <1024px a nav vira gaveta com backdrop;
  *  no desktop o hamburger recolhe a nav para uma faixa de ícones. */
-export default function AppShell({ children, userName, units, currentUnitId, favSlugs }: { children: React.ReactNode; userName: string; units: TopbarUnit[]; currentUnitId: string | null; favSlugs: string[] }) {
+export default function AppShell({ children, userName, units, currentUnitId, favSlugs, allowedSlugs }: { children: React.ReactNode; userName: string; units: TopbarUnit[]; currentUnitId: string | null; favSlugs: string[]; allowedSlugs?: string[] | null }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
@@ -20,7 +20,7 @@ export default function AppShell({ children, userName, units, currentUnitId, fav
 
   return (
     <div className="flex min-h-screen bg-bgsoft">
-      <AppNav favSlugs={favSlugs} collapsed={collapsed} mobileOpen={mobileOpen} onNavigate={() => setMobileOpen(false)} />
+      <AppNav favSlugs={favSlugs} allowedSlugs={allowedSlugs} collapsed={collapsed} mobileOpen={mobileOpen} onNavigate={() => setMobileOpen(false)} />
       {mobileOpen && <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-30 lg:hidden animate-fade-in" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar userName={userName} units={units} currentUnitId={currentUnitId} onMenu={onMenu} />

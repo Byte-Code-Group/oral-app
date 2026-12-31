@@ -4,19 +4,19 @@ export type ModuleDef = { slug: string; name: string; desc: string; newTab?: boo
 // Agenda, Desempenho, NPS, BI e Painel Atendimento); a navegação é sempre na mesma aba.
 export const MODULES: ModuleDef[] = [
   { slug: "clientes", name: "Clientes", desc: "Cadastro, visualização ou alteração de dados pessoais de clientes." },
-  { slug: "agenda", name: "Agenda", desc: "Agenda do dia e agenda de clientes.", newTab: true, href: "/oraldents/agenda" },
+  { slug: "agenda", name: "Agenda", desc: "Agenda do dia e agenda de clientes.", href: "/oraldents/agenda" },
   { slug: "documentos", name: "Documentos", desc: "Atestados, receitas, imprimir documentos e editor de textos." },
   { slug: "convenio", name: "Convênio", desc: "Convênios a receber e planos." },
   { slug: "financeiro", name: "Financeiro", desc: "Prestação de contas, balanços, débitos, créditos..." },
   { slug: "configuracoes", name: "Configurações", desc: "Clínica, agenda, procedimentos e sistema." },
   { slug: "relatorios", name: "Relatórios", desc: "Captação, agendamentos, orçamentos, tratamentos, financeiros..." },
   { slug: "captacao", name: "Captação", desc: "Gestão de captação e leads comerciais." },
-  { slug: "desempenho", name: "Desempenho", desc: "Acompanhamento de desempenho e metas.", newTab: true },
-  { slug: "nps", name: "NPS", desc: "Pesquisa de satisfação e net promoter score.", newTab: true, href: "/nps/login" },
-  { slug: "bi", name: "BI", desc: "Indicadores e painéis de business intelligence.", newTab: true, href: "/bi/pages/login" },
+  { slug: "desempenho", name: "Desempenho", desc: "Acompanhamento de desempenho e metas." },
+  { slug: "nps", name: "NPS", desc: "Pesquisa de satisfação e net promoter score.", href: "/oraldents/nps" },
+  { slug: "bi", name: "BI", desc: "Indicadores e painéis de business intelligence.", href: "/oraldents/bi" },
   { slug: "estoque", name: "Estoque", desc: "Controle de produtos, fornecedores e movimentações de estoque." },
   { slug: "nfe", name: "Emissão de NF-e", desc: "Notas fiscais para venda de produtos e serviços.", beta: true },
-  { slug: "painel-atendimento", name: "Painel Atendimento", desc: "Painel de acompanhamento de atendimentos em tempo real.", newTab: true, href: "/pdv/login" },
+  { slug: "painel-atendimento", name: "Painel Atendimento", desc: "Painel de acompanhamento de atendimentos do dia.", href: "/oraldents/painel-atendimento" },
   { slug: "crm", name: "CRM", desc: "Gestão de relacionamento com clientes e funil comercial.", beta: true },
   { slug: "assinaturas", name: "Assinaturas Digitais", desc: "Controle e gerenciamento de Assinaturas de Documentos.", beta: true },
 ];
@@ -24,6 +24,9 @@ export const CONVENIO_BLOCKS = ["Convênios Receber","Convênios Planos","Contra
 export const FINANCEIRO_BLOCKS = ["Conta Corrente Clinica","Conta Corrente Crédito Cliente","Conta Corrente Cliente","Conta Corrente Prestador","Pagamento Premiação","Cobranças Recorrência","Vendas Pag Todos","Cartão Fidelidade","Cobranças","Mensalidade Contrato Oralvidas","Cobranças Dentalvidas","Cobranças Dentalvidas Pacientes Não Cobrados","Recebimento Mensalidade Dentalvidas","Boletos","Dashboard Financeiro"];
 export const ESTOQUE_BLOCKS = ["Cadastro Fornecedor", "Controle Estoque", "Cadastro Produto", "Ajustes Programados", "Entrada X M L", "Grupo Taxas"];
 export const NFE_BLOCKS = ["Nota Fiscal Serviço da Matriz", "Nota Fiscal Produto", "Planos N F Disponíveis", "Nota Fiscal Serviço Avulsa"];
+export const BI_BLOCKS = ["Indicadores", "Painel Supervisora", "Mapa Estratégico", "Campeonatos"];
+export const NPS_BLOCKS = ["Dashboard", "Campanhas", "Responder Pesquisa", "Relatórios"];
+export const PAINEL_BLOCKS = ["Atendimentos do Dia"];
 export const CRM_BLOCKS = ["Dashboard", "Cadastro Leads", "Painéis"];
 export const ASSINATURAS_BLOCKS = ["Gestão de Documentos", "Configurações"];
 export const DOCUMENTOS_BLOCKS = ["Atestados", "Receitas", "Imprime Documentos", "Anexar Documentos", "Contratos"];
@@ -61,6 +64,9 @@ export const MODULE_SUBS: Record<string, ModuleSub[]> = {
   nfe: NFE_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
   crm: CRM_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
   assinaturas: ASSINATURAS_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
+  bi: BI_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
+  nps: NPS_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
+  "painel-atendimento": PAINEL_BLOCKS.map((label) => ({ label, kind: "sub" as const })),
   configuracoes: Object.keys(CONFIG_TABS).map((label) => ({ label, kind: "aba" as const })),
   relatorios: Object.keys(RELATORIOS_TABS).map((label) => ({ label, kind: "aba" as const })),
 };

@@ -21,8 +21,10 @@ import { SelectBusca } from "@/components/SelectBusca";
 type Prof = { id: string; name: string; cro: string | null; chair: string | null; specialty: string | null };
 type Appt = {
   id: string; date: string; time: string; durationMin: number; status: string;
-  procedureName: string | null; notes: string | null; createdAt: string;
-  clientId: string | null; client: { name: string; phone: string | null } | null; professional: { name: string } | null;
+  procedureName: string | null; specialty?: string | null; chairName?: string | null;
+  notes: string | null; createdAt: string;
+  clientId: string | null; professionalId?: string | null;
+  client: { name: string; phone: string | null } | null; professional: { name: string } | null;
 };
 
 const DAY_START = 8 * 60;
@@ -48,9 +50,13 @@ function shiftDay(iso: string, n: number) {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
 }
 
-export default function AgendaClient({ professionals, appointments, clients, specialties, unitName, userName }: {
-  professionals: Prof[]; appointments: Appt[]; clients: { id: string; name: string }[]; specialties: string[]; unitName: string; userName: string;
+export default function AgendaClient({ professionals, appointments, clients, specialties, chairs = [], procedures = [], unitName, userName }: {
+  professionals: Prof[]; appointments: Appt[]; clients: { id: string; name: string; phone?: string | null }[];
+  specialties: string[]; chairs?: string[]; procedures?: string[]; unitName: string; userName: string;
 }) {
+  // Procedimentos reais cadastrados; a lista fixa é só reserva sem cadastro.
+  const procedureOptions = procedures.length ? procedures : PROCEDURES;
+  const chairOptions = [...new Set([...chairs, ...professionals.map((p) => p.chair).filter(Boolean) as string[]])];
   const router = useRouter();
   const searchParams = useSearchParams();
   const [appts, setAppts] = useState<Appt[]>(appointments);
@@ -66,6 +72,12 @@ export default function AgendaClient({ professionals, appointments, clients, spe
   const [formStatus, setFormStatus] = useState("Agendado");
   const [formNotes, setFormNotes] = useState("");
   const [formProcedure, setFormProcedure] = useState(PROCEDURES[0]);
+  const [formProf, setFormProf] = useState("");
+  const [formChair, setFormChair] = useState("");
+  const [formDuration, setFormDuration] = useState(30);
+  const [formSpecialty, setFormSpecialty] = useState("Clínica Geral");
+  const [formEncaixe, setFormEncaixe] = useState(false);
+  const [buscaCliente, setBuscaCliente] = useState("");
   const [saving, setSaving] = useState(false);
   // Quando o servidor devolve dados novos (router.refresh), sincroniza a lista local.
   useEffect(() => { setAppts(appointments); }, [appointments]);
@@ -116,7 +128,12 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     setFormClient(clients[0]?.id ?? "");
     setFormStatus("Agendado");
     setFormNotes("");
-    setFormProcedure(PROCEDURES[0]);
+    setFormProcedure(procedureOptions[0] ?? "");
+    setFormProf(profId);
+    setFormChair(professionals.find((p) => p.id === profId)?.chair ?? chairOptions[0] ?? "");
+    setFormDuration(30);
+    setFormSpecialty(specFilter === "Todas" ? "Clínica Geral" : specFilter);
+    setFormEncaixe(false);
     setSlot({ profId, date, time });
   }
   function openEdit(a: Appt) {
@@ -124,8 +141,33 @@ export default function AgendaClient({ professionals, appointments, clients, spe
     setFormStatus(a.status);
     setFormNotes(a.notes ?? "");
     setFormProcedure(a.procedureName ?? "");
+    setFormProf(a.professionalId ?? professionals.find((p) => p.name === a.professional?.name)?.id ?? "");
+    setFormChair(a.chairName ?? "");
+    setFormDuration(a.durationMin || 30);
+    setFormSpecialty(a.specialty ?? "Clínica Geral");
+    setFormEncaixe((a.notes ?? "").includes("[Encaixe]"));
     setSlot({ profId: "", date: a.date, time: fmtTime24(a.time), editing: a });
   }
+
+  /** Conflito: mesmo prestador ou mesma cadeira, horários sobrepostos no dia. */
+  function findConflict(): Appt | null {
+    if (!slot) return null;
+    const time = normalizeTime24(slot.time);
+    if (!time || !slot.date) return null;
+    const start = toMin(time), end = start + formDuration;
+    const profName = professionals.find((p) => p.id === formProf)?.name;
+    return appts.find((a) => {
+      if (slot.editing && a.id === slot.editing.id) return false;
+      if (a.date !== slot.date) return false;
+      if (["Cancelado", "Falta", "Faltou"].includes(a.status)) return false;
+      const sameProf = !!profName && a.professional?.name === profName;
+      const sameChair = !!formChair && (a.chairName ?? "") === formChair;
+      if (!sameProf && !sameChair) return false;
+      const aStart = toMin(a.time), aEnd = aStart + (a.durationMin || 30);
+      return start < aEnd && aStart < end;
+    }) ?? null;
+  }
+  const conflict = slot ? findConflict() : null;
 
   async function saveSlot() {
     if (!slot || saving) return;
@@ -137,28 +179,44 @@ export default function AgendaClient({ professionals, appointments, clients, spe
       toast(`Informe a data e um horário entre ${toTime(DAY_START)} e ${toTime(DAY_END - 1)}.`, "err");
       return;
     }
+    const clash = findConflict();
+    if (clash && !formEncaixe) {
+      toast(`Conflito de horário: ${clash.client?.name ?? "outro cliente"} já está às ${fmtTime24(clash.time)} com ${clash.professional?.name ?? "o prestador"}${clash.chairName ? ` na ${clash.chairName}` : ""}. Marque Encaixe para agendar mesmo assim.`, "err");
+      return;
+    }
     setSaving(true);
-    const changes = { time, clientId: formClient, procedureName: formProcedure, status: formStatus, notes: formNotes };
-    // Na edição vai só o que o formulário mostra: duração, especialidade e
-    // profissional do agendamento ficam como estão.
-    const body = {
-      ...changes, date: `${slot.date}T00:00:00.000Z`,
-      ...(slot.editing ? {} : {
-        professionalId: slot.profId || undefined, durationMin: 30,
-        specialty: specFilter === "Todas" ? "Clínica Geral" : specFilter,
-      }),
+    const notes = formEncaixe && !formNotes.includes("[Encaixe]") ? `[Encaixe] ${formNotes}`.trim() : formNotes;
+    const changes = {
+      time, clientId: formClient || null, procedureName: formProcedure, status: formStatus, notes,
+      professionalId: formProf || null, chairName: formChair || null,
+      durationMin: formDuration, specialty: formSpecialty,
     };
+    const body = { ...changes, date: `${slot.date}T00:00:00.000Z` };
     try {
       if (slot.editing) {
         const r = await fetch(`/api/crud/appointments?id=${slot.editing.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error("edit");
-        setAppts((xs) => xs.map((a) => (a.id === slot.editing!.id ? { ...a, ...changes, date: slot.date } : a)));
+        const cli = clients.find((c) => c.id === formClient);
+        const prof = professionals.find((p) => p.id === formProf);
+        setAppts((xs) => xs.map((a) => (a.id === slot.editing!.id ? {
+          ...a, ...changes, date: slot.date,
+          client: cli ? { name: cli.name, phone: cli.phone ?? null } : null,
+          professional: prof ? { name: prof.name } : null,
+        } : a)));
       } else {
         const r = await fetch("/api/crud/appointments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error("create");
         const j = await r.json().catch(() => null);
         const created: Appt | null = j?.row ?? j ?? null;
-        if (created && created.id) setAppts((xs) => [...xs, created]);
+        if (created && created.id) {
+          const cli = clients.find((c) => c.id === formClient);
+          const prof = professionals.find((p) => p.id === formProf);
+          setAppts((xs) => [...xs, {
+            ...created, date: slot.date,
+            client: cli ? { name: cli.name, phone: cli.phone ?? null } : null,
+            professional: prof ? { name: prof.name } : null,
+          }]);
+        }
       }
     } catch {
       // Mantém o painel aberto com os dados: nada foi salvo.
@@ -278,6 +336,8 @@ export default function AgendaClient({ professionals, appointments, clients, spe
         </div>
         <DateInput value={date} onChange={(v) => { if (v) setDate(v); }} label="Escolher data" wrapClassName="w-40" className="input-box !min-h-10 h-10 !py-0 text-sm font-medium" />
         <span className="text-sm font-semibold text-slate-800 hidden sm:block">{fmtDateLong(date)}</span>
+        <input className="input-box !min-h-10 h-10 !py-0 text-sm w-52" placeholder="Buscar cliente na agenda..."
+          value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} aria-label="Buscar cliente na agenda" />
         <span className="flex-1" />
         <button className="btn-ghost !min-h-10 text-small" onClick={() => setShowLegend((v) => !v)} aria-expanded={showLegend}>
           <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" aria-hidden="true" /> Legenda
@@ -287,6 +347,27 @@ export default function AgendaClient({ professionals, appointments, clients, spe
         </button>
         <button className="btn-icon btn-icon-box" onClick={() => router.refresh()} aria-label="Atualizar agenda" title="Atualizar"><RefreshCw size={16} /></button>
       </div>
+
+      {buscaCliente.trim().length >= 2 && (
+        <div className="card mt-3 px-4 py-3 animate-fade-in">
+          {appts.filter((a) => (a.client?.name ?? "").toLowerCase().includes(buscaCliente.trim().toLowerCase())).length === 0
+            ? <p className="text-sm text-slate-500">Nenhum agendamento de cliente com esse nome na janela carregada (últimos 30 dias em diante).</p>
+            : (
+              <ul className="divide-y divide-slate-100">
+                {appts.filter((a) => (a.client?.name ?? "").toLowerCase().includes(buscaCliente.trim().toLowerCase()))
+                  .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)).slice(0, 8)
+                  .map((a) => (
+                    <li key={a.id}>
+                      <button className="w-full text-left py-2 text-sm hover:text-blue-700"
+                        onClick={() => { setDate(a.date); setSelected(a); setBuscaCliente(""); }}>
+                        <strong>{a.client?.name}</strong> · {a.date.split("-").reverse().join("/")} às {fmtTime24(a.time)} · {a.professional?.name ?? "—"} · {a.status}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+        </div>
+      )}
 
       {showLegend && (
         <div className="card mt-3 px-4 py-3 flex flex-wrap gap-x-4 gap-y-2 animate-fade-in">
@@ -380,6 +461,8 @@ export default function AgendaClient({ professionals, appointments, clients, spe
             </div>
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Profissional</dt><dd className="font-medium text-slate-900 text-right">{sel.professional?.name ?? "—"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-500">Cadeira</dt><dd className="font-medium text-slate-900 text-right">{sel.chairName ?? "—"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-500">Especialidade</dt><dd className="font-medium text-slate-900 text-right">{sel.specialty ?? "Clínica Geral"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Telefone</dt><dd className="font-medium text-slate-900 text-right">{sel.client?.phone ? fmtPhone(sel.client.phone) : "—"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Observações</dt><dd className="font-medium text-slate-900 text-right">{sel.notes ?? "—"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Agendado em</dt><dd className="font-medium text-slate-900 text-right">{new Date(sel.createdAt).toLocaleDateString("pt-BR")} às {new Date(sel.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false })} · {userName}</dd></div>
@@ -392,12 +475,24 @@ export default function AgendaClient({ professionals, appointments, clients, spe
             <div>
               <h3 className="card-title mb-2">Atualizar status</h3>
               <div className="grid grid-cols-3 gap-2">
-                <button disabled={sel.status === "Chegou" || sel.status === "Atendido" || sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Chegou")} className="btn-ghost"><ThumbsUp size={15} /> Chegou</button>
-                <button disabled={sel.status === "Atendido" || sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Atendido")} className="btn-ghost"><DoorOpen size={15} /> Finalizar</button>
-                <button disabled={sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Falta")} className="btn-ghost"><UserX size={15} /> Faltou</button>
+                <button disabled={sel.status === "Confirmado" || sel.status === "Atendido"} onClick={() => changeStatus(sel.id, "Confirmado")} className="btn-ghost"><ThumbsUp size={15} /> Confirmar</button>
+                <button disabled={sel.status === "Sala de Espera" || sel.status === "Atendido" || sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Sala de Espera")} className="btn-ghost"><ThumbsUp size={15} /> Chegou</button>
+                <button disabled={sel.status === "Em Atendimento" || sel.status === "Atendido" || sel.status === "Falta"} onClick={() => changeStatus(sel.id, "Em Atendimento")} className="btn-ghost"><DoorOpen size={15} /> Atender</button>
+                <button disabled={sel.status === "Atendido"} onClick={() => changeStatus(sel.id, "Atendido")} className="btn-ghost"><DoorOpen size={15} /> Finalizar</button>
+                <button disabled={sel.status === "Falta" || sel.status === "Atendido"} onClick={() => changeStatus(sel.id, "Falta")} className="btn-ghost"><UserX size={15} /> Faltou</button>
+                <button disabled={sel.status === "Cancelado" || sel.status === "Atendido"} onClick={() => changeStatus(sel.id, "Cancelado")} className="btn-ghost"><UserX size={15} /> Cancelar</button>
               </div>
+              <label className="field-label mt-3">Outro status
+                <SelectBusca className="input-box mt-1.5" value={sel.status} onChange={(e) => changeStatus(sel.id, e.target.value)}>
+                  {!STATUSES.includes(sel.status) && <option>{sel.status}</option>}
+                  {STATUSES.map((st) => <option key={st}>{st}</option>)}
+                </SelectBusca>
+              </label>
             </div>
-            <button className="btn-primary w-full" onClick={() => { setSelected(null); openEdit(sel); }}>Editar agendamento</button>
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn-ghost" onClick={() => { setSelected(null); openEdit(sel); }}>Reagendar</button>
+              <button className="btn-primary" onClick={() => { setSelected(null); openEdit(sel); }}>Editar agendamento</button>
+            </div>
           </div>
         </Drawer>
       )}
@@ -428,13 +523,46 @@ export default function AgendaClient({ professionals, appointments, clients, spe
               <SelectBusca className="input-box mt-1.5" value={formClient} onChange={(e) => setFormClient(e.target.value)}>
                 {(slot.editing || clients.length === 0) && <option value="">Sem cliente</option>}
                 {slot.editing?.clientId && !clients.some((c) => c.id === slot.editing?.clientId) && <option value={slot.editing.clientId}>{slot.editing.client?.name}</option>}
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {clients.map((c) => (
+                  <optgroup key={c.id} label={c.phone ? fmtPhone(c.phone) : ""}><option value={c.id}>{c.name}</option></optgroup>
+                ))}
               </SelectBusca>
             </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="field-label">Prestador
+                <SelectBusca className="input-box mt-1.5" value={formProf} onChange={(e) => {
+                  setFormProf(e.target.value);
+                  const chair = professionals.find((p) => p.id === e.target.value)?.chair;
+                  if (chair) setFormChair(chair);
+                }}>
+                  <option value="">Sem prestador</option>
+                  {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </SelectBusca>
+              </label>
+              <label className="field-label">Cadeira
+                <SelectBusca className="input-box mt-1.5" value={formChair} onChange={(e) => setFormChair(e.target.value)} allowCustom>
+                  <option value="">Sem cadeira</option>
+                  {formChair && !chairOptions.includes(formChair) && <option value={formChair}>{formChair}</option>}
+                  {chairOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+                </SelectBusca>
+              </label>
+              <label className="field-label">Duração (min)
+                <SelectBusca className="input-box mt-1.5" value={formDuration} onChange={(e) => setFormDuration(Number(e.target.value))}>
+                  {![15, 30, 45, 60, 90, 120].includes(formDuration) && <option value={formDuration}>{formDuration} min</option>}
+                  {[15, 30, 45, 60, 90, 120].map((d) => <option key={d} value={d}>{d} min</option>)}
+                </SelectBusca>
+              </label>
+              <label className="field-label">Especialidade
+                <SelectBusca className="input-box mt-1.5" value={formSpecialty} onChange={(e) => setFormSpecialty(e.target.value)} allowCustom>
+                  {formSpecialty && !specialties.includes(formSpecialty) && <option value={formSpecialty}>{formSpecialty}</option>}
+                  {specialties.map((sp) => <option key={sp}>{sp}</option>)}
+                </SelectBusca>
+              </label>
+            </div>
             <label className="field-label">Procedimento
-              <SelectBusca className="input-box mt-1.5" value={formProcedure} onChange={(e) => setFormProcedure(e.target.value)}>
-                {!PROCEDURES.includes(formProcedure) && <option value={formProcedure}>{formProcedure || "—"}</option>}
-                {PROCEDURES.map((p) => <option key={p}>{p}</option>)}
+              <SelectBusca className="input-box mt-1.5" value={formProcedure} onChange={(e) => setFormProcedure(e.target.value)} allowCustom>
+                {!procedureOptions.includes(formProcedure) && <option value={formProcedure}>{formProcedure || "—"}</option>}
+                {procedureOptions.map((p) => <option key={p}>{p}</option>)}
               </SelectBusca>
             </label>
             <label className="field-label">Status
@@ -446,7 +574,18 @@ export default function AgendaClient({ professionals, appointments, clients, spe
             <label className="field-label">Observações
               <input className="input-box mt-1.5" value={formNotes} onChange={(e) => setFormNotes(e.target.value)} placeholder="Ex.: MAN" />
             </label>
-            <p className="text-xs text-slate-500">O agendamento aparece na grade assim que você salva, sem recarregar a página.</p>
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={formEncaixe} onChange={(e) => setFormEncaixe(e.target.checked)} />
+              Encaixe (agendar mesmo com conflito de prestador/cadeira)
+            </label>
+            {conflict && (
+              <p className={`text-sm rounded-control px-3 py-2 ${formEncaixe ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`} role="alert">
+                Conflito: {conflict.client?.name ?? "outro cliente"} já está às {fmtTime24(conflict.time)}–{toTime(toMin(conflict.time) + (conflict.durationMin || 30))}
+                {" "}com {conflict.professional?.name ?? "o prestador"}{conflict.chairName ? ` na ${conflict.chairName}` : ""}.
+                {formEncaixe ? " Vai salvar como encaixe." : " Marque Encaixe ou escolha outro horário."}
+              </p>
+            )}
+            <p className="text-xs text-slate-500">Reagendar é trocar data/hora aqui e salvar. O agendamento aparece na grade assim que você salva, sem recarregar a página.</p>
           </div>
         </Drawer>
       )}

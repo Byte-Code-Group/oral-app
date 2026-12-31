@@ -1,36 +1,30 @@
 "use client";
 import { Suspense } from "react";
-import { useState } from "react";
 import { usePageParam } from "@/lib/usePageParam";
 import { ModuleIcon } from "@/components/icons";
 import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
 import InlineBlock from "@/components/InlineBlock";
-import CrudTable from "@/components/CrudTable";
+import { SignatureManager, SignatureTemplates } from "@/components/config-estoque/Assinatura";
 
 const BLOCKS = ["Gestão de Documentos", "Configurações"];
-const SIG_COLS = [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }];
-const SIG_FIELDS = [{ key: "documentTitle", label: "Documento" }, { key: "signerName", label: "Assinante" }, { key: "status", label: "Status" }];
-const TPL_COLS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }];
-const TPL_FIELDS = [{ key: "name", label: "Nome" }, { key: "kind", label: "Tipo" }, { key: "content", label: "Conteúdo" }];
 
 function AssinaturasPage() {
   const [active, setActive] = usePageParam("sub", BLOCKS);
-  const isTpl = active === "Configurações";
   return (
     <div>
       <SectionHeader title="Assinaturas Digitais" icon={<ModuleIcon slug="assinaturas" size={20} />} />
       {active ? (
         <InlineBlock title={active} onBack={() => setActive(null)}>
-          <CrudTable
-            key={active}
-            scopeFilter={isTpl ? "assinaturas-configuracoes" : "gestao-documentos"}
-            model={isTpl ? "documentTemplates" : "digitalSignatures"}
-            columns={isTpl ? TPL_COLS : SIG_COLS}
-            createLabel={isTpl ? "Novo Modelo" : "Novo Documento"}
-            fields={isTpl ? TPL_FIELDS : SIG_FIELDS}
-          />
+          {active === "Configurações" ? (
+            <SignatureTemplates />
+          ) : (
+            <SignatureManager
+              scope="gestao-documentos"
+              note="Documentos aguardando assinatura e já assinados. Assinar grava o desenho/texto, a data e o hash SHA-256 do conteúdo — imprimir mostra a assinatura e o hash. Não é certificado ICP-Brasil."
+            />
+          )}
         </InlineBlock>
       ) : (
         <>

@@ -37,6 +37,17 @@ const MODELS: Record<string, { delegate: string; search: string[]; unitScoped: b
   chairs: { delegate: "chair", search: ["name"], unitScoped: true },
   users: { delegate: "user", search: ["username", "displayName"], unitScoped: false },
   units: { delegate: "unit", search: ["name"], unitScoped: false },
+  plans: { delegate: "plan", search: ["name"], unitScoped: false },
+  userProfiles: { delegate: "userProfile", search: ["name"], unitScoped: false },
+  biIndicators: { delegate: "biIndicator", search: ["name", "groupName", "category"], unitScoped: false },
+  biValues: { delegate: "biIndicatorValue", search: [], unitScoped: true },
+  npsSurveys: { delegate: "npsSurvey", search: ["campaign"], unitScoped: true },
+  npsResponses: { delegate: "npsResponse", search: ["participantName", "treatment", "professionalName"], unitScoped: false },
+  pdvAttendances: { delegate: "pdvAttendance", search: ["patientName", "professionalName"], unitScoped: true },
+  messageDispatches: { delegate: "messageDispatch", search: ["recipientName", "phone", "status"], unitScoped: true },
+  auditLogs: { delegate: "auditLog", search: ["username", "action", "model"], unitScoped: true },
+  loyaltyMovements: { delegate: "loyaltyMovement", search: ["clientName", "reason"], unitScoped: true },
+  expenseCategories: { delegate: "expenseCategory", search: ["name"], unitScoped: false },
 };
 function delegateFor(model: string) {
   const cfg = MODELS[model];
@@ -63,6 +74,10 @@ async function prepareUserPassword(model: string, body: Record<string, unknown>)
   if (model === "users" && typeof password === "string" && password) {
     body.passwordHash = await bcrypt.hash(password, 10);
   }
+}
+async function audit(user: SessionUser, action: string, model: string, recordId: unknown, unitId: unknown) {
+  if (model === "auditLogs") return;
+  await (prisma as unknown as { auditLog: { create: Function } }).auditLog.create({ data: { username: user.username, action, model, recordId: recordId ? String(recordId) : null, unitId: unitId ? String(unitId) : null } }).catch(() => null);
 }
 function stripSecrets<T extends Record<string, unknown>>(row: T): T {
   const { passwordHash: _ph, ...rest } = row as Record<string, unknown>;
@@ -162,7 +177,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
     const where: Record<string, unknown> = {};
     const allowed = allowedUnitIds(user);
     if (model === "units" && allowed) where.id = { in: allowed };
-    if (unitId) where.unitId = unitId;
+    // allUnits=1 (BI/NPS rankings): todas as unidades que o usuário pode ver
+    // (administrador: todas; comum: só as vinculadas), nunca além disso.
+    const allUnits = req.nextUrl.searchParams.get("allUnits") === "1";
+    if (cfg.unitScoped && allUnits) {
+      if (allowed) where.unitId = { in: allowed };
+    } else if (unitId) where.unitId = unitId;
     if (q) {
       // Busca por CPF/telefone/CEP/CRO acha com ou sem pontuação: quem digita
       // só os dígitos encontra o registro gravado pontuado, e vice-versa.
@@ -173,7 +193,15 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ model: stri
       where.OR = cfg.search.flatMap((f) => terms.map((t) => ({ [f]: { contains: t, mode: "insensitive" } })));
     }
     // Filtro exato por tipo (ex.: kind=Atestado na lista de atestados).
-    if (kind && ["documents", "agreements", "financialAccounts"].includes(model)) where.kind = kind;
+    if (kind) where.kind = kind;
+    for (const f of ["status", "agreementId", "surveyId", "indicatorId", "campaignId", "clientName", "accountId", "professionalName", "origin", "groupName", "category", "sectionId", "recurrenceId"]) {
+      const v = req.nextUrl.searchParams.get(f);
+      if (v && sortableColumn(cfg.delegate, f)) where[f] = v;
+    }
+    for (const f of ["month", "year"]) {
+      const v = req.nextUrl.searchParams.get(f);
+      if (v && sortableColumn(cfg.delegate, f)) where[f] = Number(v);
+    }
     if (category && ["stockProducts", "procedures"].includes(model)) where.category = category;
     // Separação de blocos: cada bloco lista só os seus registros. No bloco
     // principal entram também os antigos (sourceBlock nulo, de antes da
@@ -207,6 +235,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ model: str
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
   if (ADMIN_MODELS.has(model) && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para esta operação." }, { status: 403 });
+  if (model === "auditLogs") return NextResponse.json({ error: "Auditoria é somente leitura." }, { status: 403 });
   const { cfg, d } = found;
   const raw = await req.json().catch(() => null);
   if (!isPlainObject(raw)) return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
@@ -230,6 +259,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ model: str
     if (unitIds) body.units = { create: unitIds.map((unitId) => ({ unitId })) };
     const row = await d.create({ data: body });
     if (model === "stockMovements") await applyStockMovement(row, 1);
+    await audit(user, "Criou", model, row.id, row.unitId ?? body.unitId);
     return NextResponse.json({ row: stripSecrets(row) });
   } catch (e) { return apiError(e, `crud ${model}`); }
 }
@@ -240,6 +270,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
   if (ADMIN_MODELS.has(model) && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para esta operação." }, { status: 403 });
+  if (model === "auditLogs") return NextResponse.json({ error: "Auditoria é somente leitura." }, { status: 403 });
   const { cfg, d } = found;
   const id = req.nextUrl.searchParams.get("id") || "";
   if (!id) return NextResponse.json({ error: "Informe o registro a editar." }, { status: 400 });
@@ -272,6 +303,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ model: stri
     const unitIds = readUnitIds(model, raw);
     if (unitIds) body.units = { deleteMany: {}, create: unitIds.map((unitId) => ({ unitId })) };
     const row = await d.update({ where: { id }, data: body });
+    await audit(user, "Editou", model, id, row.unitId);
     if (model === "stockMovements") {
       if (existingRow) await applyStockMovement(existingRow, -1);
       await applyStockMovement(row, 1);
@@ -286,6 +318,7 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: s
   const found = delegateFor(model);
   if (!found) return NextResponse.json({ error: "modelo inválido" }, { status: 400 });
   if (ADMIN_MODELS.has(model) && !isAdmin(user)) return NextResponse.json({ error: "Sem permissão para esta operação." }, { status: 403 });
+  if (model === "auditLogs") return NextResponse.json({ error: "Auditoria é somente leitura." }, { status: 403 });
   const id = req.nextUrl.searchParams.get("id") || "";
   if (!id) return NextResponse.json({ error: "Informe o registro a excluir." }, { status: 400 });
   if (model === "users" && id === user.id) return NextResponse.json({ error: "Você não pode excluir o próprio usuário." }, { status: 400 });
@@ -300,6 +333,7 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ model: s
       }
     }
     await found.d.delete({ where: { id } });
+    await audit(user, "Excluiu", model, id, existingRow?.unitId);
     if (model === "stockMovements" && existingRow) await applyStockMovement(existingRow, -1);
     return NextResponse.json({ ok: true });
   } catch (e) { return apiError(e, `crud ${model}`); }

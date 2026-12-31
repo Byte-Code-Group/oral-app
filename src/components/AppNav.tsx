@@ -36,9 +36,10 @@ function sectionOf(slug: string): string {
   return SECTIONS.find((s) => s.slugs.includes(slug))?.label ?? "Principal";
 }
 
-export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: { favSlugs: string[]; collapsed: boolean; mobileOpen: boolean; onNavigate: () => void }) {
+export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate, allowedSlugs }: { favSlugs: string[]; collapsed: boolean; mobileOpen: boolean; onNavigate: () => void; allowedSlugs?: string[] | null }) {
   const pathname = usePathname();
-  const favs = favSlugs.map(bySlug).filter((m) => m.slug !== "__dashboard");
+  const allowed = (slug: string) => !allowedSlugs || slug === "__dashboard" || allowedSlugs.includes(slug);
+  const favs = favSlugs.map(bySlug).filter((m) => m.slug !== "__dashboard" && allowed(m.slug));
 
   const activeSlug = useMemo(() => {
     if (pathname === "/oraldents/inicio") return "__dashboard";
@@ -161,7 +162,7 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
   }
 
   function sectionBlock(label: string, slugs: string[], title?: string) {
-    const items = slugs.map(bySlug).filter(matches);
+    const items = slugs.filter(allowed).map(bySlug).filter(matches);
     if (items.length === 0) return null;
     const open = q !== "" || openSections.includes(label);
     return (
@@ -225,7 +226,7 @@ export default function AppNav({ favSlugs, collapsed, mobileOpen, onNavigate }: 
       <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4" aria-label="Navegação principal">
         {favs.length > 0 && sectionBlock("Favoritos", favs.map((m) => m.slug), "Favoritos")}
         {SECTIONS.map((s) => sectionBlock(s.label, s.slugs))}
-        {q !== "" && SECTIONS.every((s) => s.slugs.map(bySlug).filter(matches).length === 0) && favs.filter(matches).length === 0 && (
+        {q !== "" && SECTIONS.every((s) => s.slugs.filter(allowed).map(bySlug).filter(matches).length === 0) && favs.filter(matches).length === 0 && (
           <p className="px-3 py-4 text-small text-blue-200/60 text-center">Nenhum módulo encontrado para “{filter}”.</p>
         )}
       </nav>
