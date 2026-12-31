@@ -366,25 +366,27 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
       <FilterBar onSearch={(v) => { setQ(v); setPage(1); }} />
       {showForm && (
         <Drawer
+          wide
           title={editing && title ? `Editar — ${title}` : createLabel}
           subtitle={editing ? "Altere os campos e salve." : "Preencha os campos para criar."}
           onClose={() => setShowForm(false)}
           footer={
             <div className="flex gap-2">
               <button type="submit" form="crud-form" disabled={saving} className="btn-primary flex-1"><Check size={16} />{saving ? "Salvando..." : "Salvar"}</button>
-              <button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancelar</button>
+              <button type="button" className="btn-ghost flex-1" onClick={() => setShowForm(false)}>Cancelar</button>
             </div>
           }
         >
-          <form id="crud-form" onSubmit={save} className="space-y-4">
+          <form id="crud-form" onSubmit={save} className="form-grid">
             {fields.map((f) => {
-              if (f.type === "units") return <UnitChecks key={f.key} label={f.label} value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} />;
+              if (f.type === "units") return <div key={f.key} className="field-wide"><UnitChecks label={f.label} value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} /></div>;
               // Tipo do bloco já vem definido (Atestado, Receita...): não pede de novo.
               if (f.key === "kind" && kindFilter) return null;
               // kind vem do bloco quando há kindFilter: não precisa ser digitado.
               const req = (((REQUIRED[model] ?? []).includes(f.key) || (editing !== null && REQUIRED_ON_EDIT.includes(f.key))) && !(f.key === "kind" && kindFilter)) || (f.key === "password" && !editing);
+              const wide = f.type === "textarea" || ["content", "message", "description", "name", "title", "documentTitle", "notes", "address"].includes(f.key);
               return (
-              <label key={f.key} className="field-label">{f.label}{req && <span className="text-red-600"> *</span>}
+              <label key={f.key} className={`field-label${wide ? " field-wide" : ""}`}>{f.label}{req && <span className="text-red-600"> *</span>}
                 {(f.options || SELECT_OPTIONS[`${model}.${f.key}`])
                   ? <ChoiceSelect label={f.label} value={form[f.key] ?? ""} onChange={(v) => setForm({ ...form, [f.key]: v })} required={req} allowCustom={f.allowCustom}
                       choices={(f.options ?? SELECT_OPTIONS[`${model}.${f.key}`]).map((v) => typeof v === "string" ? { value: v } : v)} />
@@ -416,8 +418,8 @@ export default function CrudTable({ model, columns, createLabel, fields = [], ti
           <button className="btn-ghost mt-3" onClick={load}>Tentar novamente</button>
         </div>
       ) : rows.length === 0 ? <p className="empty-state">Nenhum registro encontrado.</p> : (
-        <div className="table-wrap"><table className="data-table min-w-[560px]"><thead><tr>{columns.map((c) => th(c.key, c.label))}<th>Ações</th></tr></thead>
-        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onViewRow ? () => onViewRow(r) : undefined} className={onViewRow ? "cursor-pointer" : undefined}>{columns.map((c) => <td key={c.key}>{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td onClick={(e) => e.stopPropagation()}><span className="flex gap-1">{extraAction?.(r)}<button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-sm" onClick={() => { if (onEditRow) { onEditRow(r); return; } setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
+        <div className="table-wrap"><table className="data-table min-w-[560px]"><thead><tr>{columns.map((c) => th(c.key, c.label))}<th className="text-right w-[104px]">Ações</th></tr></thead>
+        <tbody>{rows.map((r) => (<tr key={String(r.id)} onClick={onViewRow ? () => onViewRow(r) : undefined} className={onViewRow ? "cursor-pointer" : undefined}>{columns.map((c) => <td key={c.key}>{fmt((r as Record<string, unknown>)[c.key], c.key, c.label)}</td>)}<td onClick={(e) => e.stopPropagation()}><span className="flex gap-1 justify-end">{extraAction?.(r)}<button title="Editar" aria-label={`Editar ${fmt((r as Record<string, unknown>)[columns[0]?.key ?? "id"])}`} className="btn-icon btn-icon-sm" onClick={() => { if (onEditRow) { onEditRow(r); return; } setEditing(String(r.id)); setForm(Object.fromEntries(Object.entries(r).map(([k, v]) => {
                   const f = fields.find((x) => x.key === k);
                   if (f?.type === "date" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return [k, v.slice(0, 10)];
                   return [k, f ? toFieldText(f, v) : typeof v === "string" ? v : v == null ? "" : String(v)];

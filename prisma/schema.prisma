@@ -24,6 +24,8 @@ model Unit {
   biValues BiIndicatorValue[]
   pdvAttendances PdvAttendance[]
   invoices Invoice[]
+  fiscalConfig FiscalConfig?
+  whatsappConfig WhatsAppConfig?
   documents Document[]
   userUnits UserUnit[]
   createdAt DateTime @default(now())
@@ -609,11 +611,73 @@ model Invoice {
   taxRate Decimal?
   taxAmount Decimal?
   xml String?
+  // Emissão oficial via provedor fiscal (Focus NFe). Registro interno sem
+  // chave/protocolo NÃO é nota válida: statusFiscal só vira "Autorizada"
+  // com a resposta do provedor/prefeitura/SEFAZ.
+  chave String?
+  protocolo String?
+  statusFiscal String @default("NaoEmitida")
+  pdfUrl String?
+  xmlUrl String?
+  providerRef String?
+  erroFiscal String?
+  ambiente String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([unitId])
   @@index([sourceBlock])
+  @@index([providerRef])
+}
+
+// Configuração fiscal da unidade (uma por unidade). Token do provedor e
+// certificado A1 NUNCA ficam aqui: token só em variável de ambiente do
+// servidor (FOCUS_NFE_TOKEN) e certificado cadastrado no painel do provedor.
+model FiscalConfig {
+  id String @id @default(cuid())
+  unitId String @unique
+  unit Unit @relation(fields: [unitId], references: [id])
+  cnpj String?
+  razaoSocial String?
+  inscricaoMunicipal String?
+  inscricaoEstadual String?
+  // simples_nacional | simples_excesso | lucro_presumido | lucro_real | mei
+  regime String @default("simples_nacional")
+  municipio String?
+  codigoMunicipioIbge String?
+  uf String?
+  // Código de tributação nacional do serviço (odontologia: 04.12.01).
+  codigoServico String @default("04.12.01")
+  aliquotaIss Decimal?
+  // homologacao (padrão, nota sem valor fiscal) | producao (nota válida)
+  ambiente String @default("homologacao")
+  provedor String @default("focus")
+  // Só a validade informada, para alerta; o certificado em si fica no provedor.
+  certificadoValidade DateTime?
+  // NF-e de produto (modelo 55): padrão aplicado ao item da nota.
+  cfopPadrao String @default("5102")
+  ncmPadrao String?
+  ativo Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// WhatsApp oficial (Cloud API da Meta) da unidade. Token NUNCA aqui: só em
+// variável de ambiente do servidor (WHATSAPP_TOKEN). Pode apontar para o
+// mesmo WABA/número do ByteCrew quando ele estiver registrado.
+model WhatsAppConfig {
+  id String @id @default(cuid())
+  unitId String @unique
+  unit Unit @relation(fields: [unitId], references: [id])
+  phoneNumberId String?
+  wabaId String?
+  displayNumber String?
+  templatePadrao String?
+  templateIdioma String @default("pt_BR")
+  // marketing | utilidade (categoria do template aprovado na Meta)
+  categoria String @default("marketing")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model MessageDispatch {
@@ -625,8 +689,13 @@ model MessageDispatch {
   message String
   status String @default("Pendente")
   unitId String?
+  // Id da mensagem na Meta (Cloud API), para o webhook casar entregue/lido.
+  providerMessageId String?
+  erroEnvio String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([providerMessageId])
 }
 model AuditLog {
   id String @id @default(cuid())

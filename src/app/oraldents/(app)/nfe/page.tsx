@@ -6,9 +6,9 @@ import SectionHeader from "@/components/SectionHeader";
 import VoltarButton from "@/components/VoltarButton";
 import BlockHub from "@/components/BlockHub";
 import InlineBlock from "@/components/InlineBlock";
-import { Invoices, NfPlans } from "@/components/config-estoque/Nfe";
+import { FiscalConfigPanel, Invoices, NfPlans } from "@/components/config-estoque/Nfe";
 
-const BLOCKS = ["Nota Fiscal Serviço da Matriz", "Nota Fiscal Produto", "Planos N F Disponíveis", "Nota Fiscal Serviço Avulsa"];
+const BLOCKS = ["Configuração Fiscal", "Nota Fiscal Serviço da Matriz", "Nota Fiscal Produto", "Planos N F Disponíveis", "Nota Fiscal Serviço Avulsa"];
 const SCOPE_BY_BLOCK: Record<string, string> = {
   "Nota Fiscal Serviço da Matriz": "nf-servico-matriz",
   "Nota Fiscal Produto": "nf-produto",
@@ -22,9 +22,11 @@ function NfePage() {
       <SectionHeader title="Emissão de NF-e" icon={<ModuleIcon slug="nfe" size={20} />} />
       {active ? (
         <InlineBlock title={active} onBack={() => setActive(null)}>
-          {active === "Planos N F Disponíveis"
-            ? <NfPlans />
-            : <Invoices key={active} scope={SCOPE_BY_BLOCK[active]} />}
+          {active === "Configuração Fiscal"
+            ? <FiscalConfigPanel />
+            : active === "Planos N F Disponíveis"
+              ? <NfPlans />
+              : <Invoices key={active} scope={SCOPE_BY_BLOCK[active]} />}
         </InlineBlock>
       ) : (
         <>

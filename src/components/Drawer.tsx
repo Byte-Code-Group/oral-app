@@ -39,8 +39,8 @@ export default function Drawer({ title, subtitle, onClose, children, footer, wid
             <X size={20} />
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5">{children}</div>
-        {footer && <footer className="px-5 sm:px-6 py-4 border-t border-slate-100 shrink-0 bg-white">{footer}</footer>}
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 [&_.btn-primary]:h-[var(--h-control)] [&_.btn-ghost]:h-[var(--h-control)]">{children}</div>
+        {footer && <footer className="px-5 sm:px-6 py-4 border-t border-slate-100 shrink-0 bg-white [&_button]:h-[var(--h-control)]">{footer}</footer>}
       </aside>
     </div>
   );

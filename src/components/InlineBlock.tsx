@@ -10,7 +10,7 @@ export default function InlineBlock({ title, onBack, children, action }: {
   action?: React.ReactNode;
 }) {
   return (
-    <div className="card p-5 sm:p-6 animate-fade-up">
+    <div className="card panel-card animate-fade-up">
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
           <button className="btn-icon btn-icon-box shrink-0" onClick={onBack} aria-label="Voltar aos blocos" title="Voltar">
