@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Archive, ArchiveRestore, Download, FileUp, Mail, MessageCircle, Pencil,
+  Archive, ArchiveRestore, Download, Mail, MessageCircle, Pencil,
   PenLine, Plus, Printer, Search, Trash2, X,
 } from "lucide-react";
 import { usePageParam } from "@/lib/usePageParam";
@@ -15,6 +15,7 @@ import Pagination from "@/components/Pagination";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import LoadError from "@/components/LoadError";
 import { SelectBusca } from "@/components/SelectBusca";
+import FileDrop from "@/components/FileDrop";
 import { fmtDate } from "@/lib/utils";
 import { maskPhone, onlyDigits } from "@/lib/masks";
 import { printSheet } from "@/lib/print";
@@ -387,23 +388,15 @@ function DocumentoForm({ block, initial, unitName, clients, professionals, templ
           )}
         </div>
         {isAnexo ? (
-          <div className="border border-dashed border-slate-300 rounded-card p-4">
-            <label className="field-label flex items-center gap-2">
-              <FileUp size={16} />Arquivo PDF ou imagem (até {Math.round(MAX_FILE_BYTES / 1024)} KB, guardado no registro do cliente)
-              <input type="file" accept="application/pdf,image/*" className="mt-2 block text-sm"
-                onChange={(e) => onFile(e.target.files?.[0])} />
-            </label>
-            {fileName && (
-              <p className="text-xs text-slate-500 mt-2">
-                {fileName} — {fileData ? "pronto, com download e envio pela lista." : "sem conteúdo guardado."}
-                <button className="text-red-600 ml-2" onClick={() => { setFileName(""); setFileData(""); }}>Remover</button>
-              </p>
-            )}
-            <p className="text-xs text-slate-500 mt-2">
-              Foto de RG/exame/radiografia ou PDF do termo assinado. Arquivo maior: reduza a foto
-              ou divida o PDF antes de anexar.
-            </p>
-          </div>
+          <FileDrop
+            accept="application/pdf,image/*"
+            fileName={fileName}
+            fileData={fileData}
+            maxLabel={`${Math.round(MAX_FILE_BYTES / 1024)} KB`}
+            hint="Foto de RG/exame/radiografia ou PDF do termo assinado, guardado no registro do cliente. Arquivo maior: reduza a foto ou divida o PDF antes de anexar."
+            onFile={onFile}
+            onRemove={() => { setFileName(""); setFileData(""); }}
+          />
         ) : (
           <>
             <div className="grid sm:grid-cols-2 gap-3 items-end">

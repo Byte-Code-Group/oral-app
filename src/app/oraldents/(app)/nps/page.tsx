@@ -197,8 +197,9 @@ const CHANNELS = ["WhatsApp", "SMS", "E-mail", "Ligação CRC"] as const;
 const SHOT_FIELD: Record<string, string> = { WhatsApp: "whatsappShots", SMS: "smsShots", "E-mail": "emailShots", "Ligação CRC": "crcCalls" };
 
 function Disparar({ survey, nps, onClose }: { survey: Survey; nps: Nps; onClose: () => void }) {
+  // Link público: vai para o cliente e NÃO pede login.
   const link = typeof window !== "undefined"
-    ? `${window.location.origin}/oraldents/nps?sub=${encodeURIComponent("Responder Pesquisa")}&campanha=${survey.id}` : "";
+    ? `${window.location.origin}/pesquisa/${survey.id}` : "";
   const attendedIds = useMemo(() => new Set(nps.appointments
     .filter((a) => inMonth(a.date, survey.month, survey.year) && str(a.status) === "Atendido")
     .map((a) => str(a.clientId)).filter(Boolean)), [nps.appointments, survey]);

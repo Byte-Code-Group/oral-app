@@ -3,6 +3,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import AppNav from "./AppNav";
 import Topbar, { type TopbarUnit } from "./Topbar";
+import Tutorial from "./Tutorial";
 
 /** Shell do app: navegação lateral sempre visível no desktop
  *  + topbar + conteúdo com animação suave de entrada a cada
@@ -28,6 +29,7 @@ export default function AppShell({ children, userName, units, currentUnitId, fav
           <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>
+      <Tutorial />
     </div>
   );
 }
